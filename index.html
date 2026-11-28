@@ -86,9 +86,22 @@
   }
 
   .brand-sub {
-    font-size: 9px;
-    font-weight: 600;
+    font-size: 9.5px;
+    font-weight: 700;
     color: var(--accent);
+    letter-spacing: 0.1px;
+  }
+
+  .btn-wa {
+    background-color: rgba(16, 185, 129, 0.14);
+    border-color: rgba(16, 185, 129, 0.45);
+    color: #34d399;
+    text-decoration: none;
+  }
+
+  .btn-wa:hover {
+    background-color: rgba(16, 185, 129, 0.25);
+    color: #6ee7b7;
   }
 
   .brand-badge {
@@ -868,7 +881,16 @@
     }
 
     .brand-sub {
+      font-size: 8.5px;
+    }
+
+    .wa-label-desktop {
       display: none;
+    }
+
+    .preset-select {
+      max-width: 128px;
+      font-size: 11px;
     }
 
     .preset-select {
@@ -995,6 +1017,10 @@
   </div>
 
   <div class="header-right">
+    <a href="https://wa.me/628551291055?text=Halo%20DmarchX%20Robotic%2C%20saya%20ingin%20bertanya%20tentang%20RoboCAD%20Design" target="_blank" rel="noopener noreferrer" class="btn btn-wa" title="Hubungi DmarchX Robotic via WhatsApp (+628551291055)">
+      <span>💬</span><span class="wa-label-desktop">Kontak</span>
+    </a>
+
     <div class="dropdown-wrap">
       <button type="button" class="btn" onclick="toggleDropdown('fileMenu', event)">
         📁 File ▾
@@ -1002,6 +1028,7 @@
       <div class="dropdown-menu" id="fileMenu">
         <button type="button" class="drop-item" onclick="closeDropdowns(); openProjectModal()">📂 Open Desain...</button>
         <button type="button" class="drop-item" onclick="closeDropdowns(); openSaveAsModal()">💾 Save As...</button>
+        <a href="https://wa.me/628551291055?text=Halo%20DmarchX%20Robotic%2C%20saya%20ingin%20bertanya%20tentang%20RoboCAD%20Design" target="_blank" rel="noopener noreferrer" class="drop-item" style="text-decoration:none; color:#34d399;">💬 WhatsApp DmarchX</a>
         <button type="button" class="drop-item" id="btnInstallPWA" style="display:none;" onclick="closeDropdowns(); triggerPWAInstall()">📲 Install Aplikasi (PWA)</button>
       </div>
     </div>
