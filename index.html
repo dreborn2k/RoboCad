@@ -872,6 +872,28 @@
   }
 
   @media (max-width: 767px) {
+    header {
+      padding: 0 6px;
+      gap: 4px;
+    }
+
+    .header-left, .header-right {
+      gap: 4px;
+    }
+
+    .header-left {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .header-right {
+      flex-shrink: 0;
+    }
+
+    .brand-badge {
+      display: none;
+    }
+
     .project-tag {
       display: none;
     }
@@ -889,13 +911,17 @@
     }
 
     .preset-select {
-      max-width: 128px;
+      flex: 1 1 auto;
+      min-width: 72px;
+      max-width: 116px;
       font-size: 11px;
+      padding: 0 5px;
     }
 
-    .preset-select {
-      max-width: 148px;
-      font-size: 11.5px;
+    header .btn {
+      padding: 0 7px;
+      font-size: 11px;
+      gap: 3px;
     }
 
     .workspace {
