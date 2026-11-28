@@ -1129,11 +1129,12 @@
                   <option value="jgb37_520">JGB37-520 / 555 High Torque (65×37×37 mm, shaft 6mm)</option>
                   <option value="tt_motor_lurus">TT Kuning Lurus (22.5×65×18 mm, memanjang)</option>
                   <option value="tt_motor_siku">TT Kuning Siku 90° (50.5×37×18 mm, L-shape)</option>
+                  <option value="tt_motor_vertikal">TT Kuning Vertikal (Pantat Atas + Bracket U)</option>
                   <option value="custom_motor">Custom Motor (Input Manual)</option>
                 </select>
               </div>
 
-              <div class="field">
+              <div class="field" id="motorFlipRow">
                 <label>Orientasi Flip Vertikal Gearbox</label>
                 <select id="motorFlipY" onchange="onParamChange()">
                   <option value="normal" selected>⬆️ Normal (Menghadap Depan)</option>
@@ -1580,13 +1581,14 @@
 // 1. DATABASE SPESIFIKASI FISIK KOMPONEN SKALA 1:1 (MILIMETER, VOLT & GRAM)
 // ============================================================================
 const MOTOR_DB = {
-  n20:            { name: "N20 Micro",       short: "N20",       l: 24.0, w: 12.0, h: 10.0, gbLen: 9.0,  shaftD: 3.0, holeD: 1.8, torqueBase: 0.7, weight: 10 },
-  ga12_enc:       { name: "GA12 Encoder",    short: "GA12-Enc",  l: 32.0, w: 12.0, h: 10.0, gbLen: 10.0, shaftD: 3.0, holeD: 1.8, torqueBase: 0.8, weight: 14 },
-  jga25_370:      { name: "JGA25-370",       short: "JGA25-370", l: 52.0, w: 25.0, h: 25.0, gbLen: 21.0, shaftD: 4.0, holeD: 3.2, torqueBase: 2.5, weight: 85 },
-  jgb37_520:      { name: "JGB37-520",       short: "JGB37-520", l: 65.0, w: 37.0, h: 37.0, gbLen: 26.0, shaftD: 6.0, holeD: 3.2, torqueBase: 6.5, weight: 155 },
-  tt_motor_lurus: { name: "TT Kuning Lurus", short: "TT-Lurus",  l: 22.5, w: 65.0, h: 18.0, gbLen: 37.0, shaftD: 5.4, holeD: 3.2, torqueBase: 1.2, weight: 32, form: "tt_lurus" },
-  tt_motor_siku:  { name: "TT Kuning Siku",  short: "TT-Siku",   l: 50.5, w: 37.0, h: 18.0, gbLen: 22.5, shaftD: 5.4, holeD: 3.2, torqueBase: 1.2, weight: 30, form: "tt_siku" },
-  custom_motor:   { name: "Custom Motor",    short: "Custom",    l: 48.0, w: 24.0, h: 24.0, gbLen: 18.0, shaftD: 4.0, holeD: 3.2, torqueBase: 2.2, weight: 65 }
+  n20:               { name: "N20 Micro",         short: "N20",         l: 24.0, w: 12.0, h: 10.0, gbLen: 9.0,  shaftD: 3.0, holeD: 1.8, torqueBase: 0.7, weight: 10 },
+  ga12_enc:          { name: "GA12 Encoder",      short: "GA12-Enc",    l: 32.0, w: 12.0, h: 10.0, gbLen: 10.0, shaftD: 3.0, holeD: 1.8, torqueBase: 0.8, weight: 14 },
+  jga25_370:         { name: "JGA25-370",         short: "JGA25-370",   l: 52.0, w: 25.0, h: 25.0, gbLen: 21.0, shaftD: 4.0, holeD: 3.2, torqueBase: 2.5, weight: 85 },
+  jgb37_520:         { name: "JGB37-520",         short: "JGB37-520",   l: 65.0, w: 37.0, h: 37.0, gbLen: 26.0, shaftD: 6.0, holeD: 3.2, torqueBase: 6.5, weight: 155 },
+  tt_motor_lurus:    { name: "TT Kuning Lurus",   short: "TT-Lurus",    l: 22.5, w: 65.0, h: 18.0, gbLen: 37.0, shaftD: 5.4, holeD: 3.2, torqueBase: 1.2, weight: 32, form: "tt_lurus" },
+  tt_motor_siku:     { name: "TT Kuning Siku",    short: "TT-Siku",     l: 50.5, w: 37.0, h: 18.0, gbLen: 22.5, shaftD: 5.4, holeD: 3.2, torqueBase: 1.2, weight: 30, form: "tt_siku" },
+  tt_motor_vertikal: { name: "TT Kuning Vertikal",short: "TT-Vertikal", l: 22.5, w: 18.8, h: 65.0, gbLen: 22.5, shaftD: 5.4, holeD: 3.2, torqueBase: 1.2, weight: 32, form: "tt_vertikal" },
+  custom_motor:      { name: "Custom Motor",      short: "Custom",      l: 48.0, w: 24.0, h: 24.0, gbLen: 18.0, shaftD: 4.0, holeD: 3.2, torqueBase: 2.2, weight: 65 }
 };
 
 const TIRE_PRESET_DB = {
@@ -2277,7 +2279,8 @@ function applyPreset(key, saveState = true) {
 function onMotorSelect(trigger = true) {
   const mKey = document.getElementById("motorPreset").value;
   document.getElementById("customMotorBox").style.display = mKey === "custom_motor" ? "grid" : "none";
-  if (mKey === "tt_motor_siku" || mKey === "tt_motor_lurus") {
+  document.getElementById("motorFlipRow").style.display = mKey === "tt_motor_vertikal" ? "none" : "flex";
+  if (mKey === "tt_motor_siku" || mKey === "tt_motor_lurus" || mKey === "tt_motor_vertikal") {
     document.getElementById("motorRatedV").value = "6";
   }
   if (trigger) onParamChange();
@@ -2346,7 +2349,9 @@ function readInputs() {
   }
 
   document.getElementById("motorSpecBox").textContent =
-    `Fisik: ${baseMotor.l}×${baseMotor.w}×${baseMotor.h} mm (GB ${baseMotor.gbLen.toFixed(0)}mm) | Shaft: Ø${baseMotor.shaftD}mm`;
+    baseMotor.form === "tt_vertikal"
+      ? `Vertikal (Pantat Atas): 22.5×18.8 mm (Tinggi 65mm) + Auto Potongan Bracket U`
+      : `Fisik: ${baseMotor.l}×${baseMotor.w}×${baseMotor.h} mm (GB ${baseMotor.gbLen.toFixed(0)}mm) | Shaft: Ø${baseMotor.shaftD}mm`;
 
   state = {
     role,
@@ -2507,6 +2512,9 @@ function computeGeometry() {
         yMinOff = -25.5;
         yMaxOff = 11.5;
       }
+    } else if (motor.form === "tt_vertikal") {
+      yMinOff = -9.4;
+      yMaxOff = 9.4;
     }
 
     const leftBox = {
@@ -3018,7 +3026,7 @@ function getWeightReductionPolygons() {
 
 function getAllDrillHoles() {
   const holes = [];
-  const { motor, genMotorMounts, W, wheelMountPos, driveType, motorFlipY } = state;
+  const { motor, genMotorMounts, W, wheelMountPos, driveType, motorFlipY, thickness } = state;
   const { axlesY, wellWidth } = geom;
 
   if (genMotorMounts) {
@@ -3032,6 +3040,11 @@ function getAllDrillHoles() {
           const bx = edgeX - dir * 11.25;
           holes.push({ x: bx, y: ay + dirY * 2.0, d: 3.2 });
           holes.push({ x: bx, y: ay + dirY * 19.5, d: 3.2 });
+        } else if (motor.form === "tt_vertikal") {
+          // 2 lubang baut M3 untuk mengunci bracket letter U secara vertikal
+          const bx = edgeX - dir * (thickness / 2 + 1.5);
+          holes.push({ x: bx, y: ay - 10.0, d: 3.2 });
+          holes.push({ x: bx, y: ay + 10.0, d: 3.2 });
         } else {
           const bx = edgeX - dir * (motor.gbLen * 0.55);
           const hy = motor.w * 0.52;
@@ -3043,6 +3056,66 @@ function getAllDrillHoles() {
   }
 
   return holes;
+}
+
+// ============================================================================
+// 8B. POTONGAN AKRILIK LETTER U (BRACKET TT VERTIKAL + 2 LUBANG BAUT + D-SHAFT)
+// ============================================================================
+function getTTVerticalUBrackets() {
+  if (!state.motor || state.motor.form !== "tt_vertikal") return [];
+  const count = state.driveType === "4wd" ? 4 : 2;
+  const baseW = 36.0;
+  const baseH = 44.0;
+  const slotW = 22.8;
+  const slotD = 12.0;
+  const startX = Math.max((geom.totalOuterWidth || state.W) / 2, state.W / 2) + 22;
+  const spacingY = baseH + 8;
+  const totalH = count * baseH + (count - 1) * 8;
+  const startY = totalH / 2 - baseH / 2;
+
+  const brackets = [];
+  for (let i = 0; i < count; i++) {
+    const cx = startX + baseW / 2;
+    const cy = startY - i * spacingY;
+    const hw = baseW / 2;
+    const hh = baseH / 2;
+    const sw = slotW / 2;
+
+    // Kontur Letter U (celah atas untuk bagian neck/pantat motor TT yang menonjol)
+    const outer = [
+      { x: cx - hw, y: cy - hh },
+      { x: cx + hw, y: cy - hh },
+      { x: cx + hw, y: cy + hh },
+      { x: cx + sw, y: cy + hh },
+      { x: cx + sw, y: cy + hh - slotD },
+      { x: cx - sw, y: cy + hh - slotD },
+      { x: cx - sw, y: cy + hh },
+      { x: cx - hw, y: cy + hh }
+    ];
+
+    // Posisi sumbu D-Shaft dan 2 lubang baut M3 (jarak kuping TT = 17.5mm)
+    const shaftY = cy - hh + 11.5;
+    const hole1 = { x: cx - 8.75, y: shaftY + 11.2, d: 3.2 };
+    const hole2 = { x: cx + 8.75, y: shaftY + 11.2, d: 3.2 };
+
+    // Geometri lubang Double-D Shaft TT Kuning (Ø5.5mm dengan dua sisi rata 3.7mm)
+    const dR = 2.75;
+    const flatHalf = 1.85;
+    const theta = Math.asin(flatHalf / dR);
+    const dShaftPts = [];
+    const segs = 12;
+    for (let s = 0; s <= segs; s++) {
+      const a = -theta + (2 * theta * s) / segs;
+      dShaftPts.push({ x: cx + Math.cos(a) * dR, y: shaftY + Math.sin(a) * dR });
+    }
+    for (let s = 0; s <= segs; s++) {
+      const a = (Math.PI - theta) + (2 * theta * s) / segs;
+      dShaftPts.push({ x: cx + Math.cos(a) * dR, y: shaftY + Math.sin(a) * dR });
+    }
+
+    brackets.push({ outer, holes: [hole1, hole2], dShaftPts, cx, cy });
+  }
+  return brackets;
 }
 
 // ============================================================================
@@ -3088,7 +3161,8 @@ function fitView() {
     ? state.sensorOverhang + 15
     : (state.role === "sumo" ? state.scoopLength + 6 : 16);
 
-  const totalWorldW = Math.max(geom.totalOuterWidth || 165, 100) + 92;
+  const uBracketExtraW = state.motor && state.motor.form === "tt_vertikal" ? 64 : 0;
+  const totalWorldW = Math.max(geom.totalOuterWidth || 165, 100) + 92 + uBracketExtraW;
   const totalWorldH = (state.L || 175) + extraFront + 95;
 
   const scaleX = (cW * 0.82) / totalWorldW;
@@ -3096,7 +3170,7 @@ function fitView() {
 
   view.zoom = Math.max(0.75, Math.min(scaleX, scaleY, 7.0));
   view.baseFitZoom = view.zoom;
-  view.panX = cW / 2;
+  view.panX = cW / 2 - (uBracketExtraW * 0.42 * view.zoom);
   view.panY = cH / 2 + (extraFront * 0.25 * view.zoom) + 10;
 
   renderCAD();
@@ -3144,6 +3218,7 @@ function renderCAD() {
   drawWeightSlots(bp);
   drawWheelWellsAndDogbones(bp);
   drawDrillHoles(bp);
+  drawTTVerticalUBrackets(bp);
 
   if (!bp) {
     drawMotors();
@@ -3290,6 +3365,54 @@ function drawDrillHoles(bp) {
   });
 }
 
+function drawTTVerticalUBrackets(bp) {
+  const brackets = getTTVerticalUBrackets();
+  if (!brackets.length) return;
+
+  const drawPolyPath = (pts, strokeCol, fillCol = null, lw = 1.6) => {
+    ctx.beginPath();
+    pts.forEach((p, i) => {
+      const sx = w2sX(p.x);
+      const sy = w2sY(p.y);
+      if (i === 0) ctx.moveTo(sx, sy);
+      else ctx.lineTo(sx, sy);
+    });
+    ctx.closePath();
+    if (fillCol) {
+      ctx.fillStyle = fillCol;
+      ctx.fill();
+    }
+    ctx.strokeStyle = strokeCol;
+    ctx.lineWidth = lw;
+    ctx.stroke();
+  };
+
+  brackets.forEach((b, idx) => {
+    drawPolyPath(b.outer, bp ? "#ffffff" : "#38bdf8", bp ? null : "rgba(30, 58, 138, 0.25)", bp ? 1.8 : 2.0);
+    drawPolyPath(b.dShaftPts, bp ? "#7dd3fc" : "#10b981", bp ? "#062846" : "#0B0F19", 1.3);
+
+    b.holes.forEach(h => {
+      const sx = w2sX(h.x);
+      const sy = w2sY(h.y);
+      const r = Math.max(1.8, (h.d / 2) * view.zoom);
+      ctx.fillStyle = bp ? "#062846" : "#0B0F19";
+      ctx.strokeStyle = bp ? "#fde047" : "#f59e0b";
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.arc(sx, sy, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    });
+
+    if (!bp) {
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "700 9px monospace";
+      ctx.textAlign = "center";
+      ctx.fillText(`U-BRK #${idx + 1}`, w2sX(b.cx), w2sY(b.cy - 25));
+    }
+  });
+}
+
 function drawMotors() {
   const { motor, wheelWidth } = state;
   const { motorBoxes, wheelCenterX } = geom;
@@ -3299,44 +3422,83 @@ function drawMotors() {
     const dirY = mb.dirY || 1;
     const mountEdge = mb.side === "L" ? mb.xMin : mb.xMax;
 
-    if (motor.form === "tt_lurus") {
-      const gx1 = w2sX(mb.xMin);
-      const gx2 = w2sX(mb.xMax);
-      const gy1 = w2sY(mb.ay + (dirY === 1 ? 25.5 : 11.5));
-      const gy2 = w2sY(mb.ay + (dirY === 1 ? -11.5 : -25.5));
+    if (motor.form === "tt_vertikal") {
+      const x1 = w2sX(mb.xMin);
+      const x2 = w2sX(mb.xMax);
+      const y1 = w2sY(mb.yMax);
+      const y2 = w2sY(mb.yMin);
+
+      ctx.fillStyle = mb.colliding ? "rgba(239, 68, 68, 0.34)" : "rgba(234, 179, 8, 0.26)";
+      ctx.strokeStyle = mb.colliding ? "#ef4444" : "#eab308";
+      ctx.lineWidth = mb.colliding ? 2.2 : 1.7;
+      ctx.fillRect(x1, y1, x2 - x1, y2 - y1);
+      ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
+
+      // Visualisasi pantat tabung dinamo yang menghadap ke atas (Top View Circle)
+      const capR = Math.min(8.5 * view.zoom, (x2 - x1) * 0.42);
+      const capCx = (x1 + x2) / 2;
+      const capCy = (y1 + y2) / 2;
+      ctx.fillStyle = "rgba(148, 163, 184, 0.32)";
+      ctx.strokeStyle = "#cbd5e1";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(capCx, capCy, capR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Garis posisi plat acrylic bracket U di sisi luar gearbox
+      const brkX = mb.side === "L" ? w2sX(mb.xMin + 1.5) : w2sX(mb.xMax - 1.5);
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(brkX, y1 - 6);
+      ctx.lineTo(brkX, y2 + 6);
+      ctx.stroke();
+    } else if (motor.form === "tt_lurus") {
+      const x1 = w2sX(mb.xMin);
+      const x2 = w2sX(mb.xMax);
+      const y1 = w2sY(mb.yMax);
+      const y2 = w2sY(mb.yMin);
 
       ctx.fillStyle = mb.colliding ? "rgba(239, 68, 68, 0.34)" : "rgba(234, 179, 8, 0.24)";
       ctx.strokeStyle = mb.colliding ? "#ef4444" : "#eab308";
       ctx.lineWidth = mb.colliding ? 2.2 : 1.6;
-      ctx.fillRect(gx1, gy1, gx2 - gx1, gy2 - gy1);
-      ctx.strokeRect(gx1, gy1, gx2 - gx1, gy2 - gy1);
+      ctx.fillRect(x1, y1, x2 - x1, y2 - y1);
+      ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
 
-      const mx1 = w2sX(mb.xMin + 2.25);
-      const mx2 = w2sX(mb.xMax - 2.25);
-      const my1 = w2sY(mb.ay + (dirY === 1 ? 53.5 : -25.5));
-      const my2 = w2sY(mb.ay + (dirY === 1 ? 25.5 : -53.5));
-      ctx.fillStyle = mb.colliding ? "rgba(239, 68, 68, 0.25)" : "rgba(148, 163, 184, 0.22)";
-      ctx.fillRect(mx1, my1, mx2 - mx1, my2 - my1);
-      ctx.strokeRect(mx1, my1, mx2 - mx1, my2 - my1);
+      const gbEndY = dirY === 1 ? w2sY(mb.ay + 25.5) : w2sY(mb.ay - 25.5);
+      ctx.beginPath();
+      ctx.moveTo(x1, gbEndY);
+      ctx.lineTo(x2, gbEndY);
+      ctx.stroke();
+
+      const mCx = (x1 + x2) / 2;
+      const mW = 18 * view.zoom;
+      const mY1 = dirY === 1 ? w2sY(mb.yMax) : w2sY(mb.ay - 25.5);
+      const mH = 28 * view.zoom;
+      ctx.fillStyle = "rgba(148, 163, 184, 0.28)";
+      ctx.fillRect(mCx - mW / 2, mY1, mW, mH);
     } else if (motor.form === "tt_siku") {
-      const gbX1 = mb.side === "L" ? mountEdge : mountEdge - 22.5;
-      const gbX2 = mb.side === "L" ? mountEdge + 22.5 : mountEdge;
-      const gy1 = w2sY(mb.ay + (dirY === 1 ? 25.5 : 11.5));
-      const gy2 = w2sY(mb.ay + (dirY === 1 ? -11.5 : -25.5));
+      const gbX1 = mb.side === "L" ? w2sX(mountEdge) : w2sX(mountEdge - 22.5);
+      const gbX2 = mb.side === "L" ? w2sX(mountEdge + 22.5) : w2sX(mountEdge);
+      const gbY1 = w2sY(mb.yMax);
+      const gbY2 = w2sY(mb.yMin);
 
       ctx.fillStyle = mb.colliding ? "rgba(239, 68, 68, 0.34)" : "rgba(234, 179, 8, 0.24)";
       ctx.strokeStyle = mb.colliding ? "#ef4444" : "#eab308";
       ctx.lineWidth = mb.colliding ? 2.2 : 1.6;
-      ctx.fillRect(w2sX(gbX1), gy1, w2sX(gbX2) - w2sX(gbX1), gy2 - gy1);
-      ctx.strokeRect(w2sX(gbX1), gy1, w2sX(gbX2) - w2sX(gbX1), gy2 - gy1);
+      ctx.fillRect(gbX1, gbY1, gbX2 - gbX1, gbY2 - gbY1);
+      ctx.strokeRect(gbX1, gbY1, gbX2 - gbX1, gbY2 - gbY1);
 
-      const motX1 = mb.side === "L" ? gbX2 : gbX1 - 28.0;
-      const motX2 = mb.side === "L" ? gbX2 + 28.0 : gbX1;
-      const my1 = w2sY(mb.ay + (dirY === 1 ? 24.5 : -6.5));
-      const my2 = w2sY(mb.ay + (dirY === 1 ? 6.5 : -24.5));
-      ctx.fillStyle = mb.colliding ? "rgba(239, 68, 68, 0.25)" : "rgba(148, 163, 184, 0.22)";
-      ctx.fillRect(w2sX(motX1), my1, w2sX(motX2) - w2sX(motX1), my2 - my1);
-      ctx.strokeRect(w2sX(motX1), my1, w2sX(motX2) - w2sX(motX1), my2 - my1);
+      const armCenterY = mb.ay + dirY * 14.5;
+      const armX1 = mb.side === "L" ? w2sX(mountEdge + 22.5) : w2sX(mountEdge - 50.5);
+      const armX2 = mb.side === "L" ? w2sX(mountEdge + 50.5) : w2sX(mountEdge - 22.5);
+      const armY1 = w2sY(armCenterY + 9);
+      const armY2 = w2sY(armCenterY - 9);
+
+      ctx.fillStyle = mb.colliding ? "rgba(239, 68, 68, 0.34)" : "rgba(148, 163, 184, 0.28)";
+      ctx.fillRect(armX1, armY1, armX2 - armX1, armY2 - armY1);
+      ctx.strokeRect(armX1, armY1, armX2 - armX1, armY2 - armY1);
     } else {
       const x1 = w2sX(mb.xMin);
       const x2 = w2sX(mb.xMax);
@@ -3363,7 +3525,7 @@ function drawMotors() {
     const sy1 = w2sY(mb.ay + motor.shaftD / 2);
     const sy2 = w2sY(mb.ay - motor.shaftD / 2);
 
-    ctx.fillStyle = "#e2e8f0";
+    ctx.fillStyle = "#cbd5e1";
     ctx.fillRect(sx1, sy1, sx2 - sx1, sy2 - sy1);
   });
 }
@@ -3817,21 +3979,29 @@ function exportDXF() {
     writeCircle(h.x, h.y, h.d / 2, "DRILL");
   });
 
+  getTTVerticalUBrackets().forEach(b => {
+    writePoly(b.outer, "CUT_OUTER");
+    writePoly(b.dShaftPts, "CUT_INNER");
+    b.holes.forEach(h => writeCircle(h.x, h.y, h.d / 2, "DRILL"));
+  });
+
   add(0, "ENDSEC");
   add(0, "EOF");
 
   const safeName = currentProjectName.replace(/[^a-zA-Z0-9_-]/g, "_");
   const blob = new Blob([lines.join("\n")], { type: "application/dxf" });
   triggerDownload(blob, `${safeName}_${state.L}x${state.W}mm.dxf`);
-  showToast("DXF R12 (Outer Tercoak Ban) berhasil diekspor!");
+  showToast("DXF R12 (Outer Tercoak Ban + Bracket) berhasil diekspor!");
 }
 
 function exportSVG1to1() {
+  const uBrackets = getTTVerticalUBrackets();
+  const extraRightW = uBrackets.length ? 65 : 0;
   const pad = 20;
-  const wMm = state.W + pad * 2;
-  const hMm = state.L + pad * 2 + 20;
-  const minX = -wMm / 2;
-  const minY = -state.L / 2 - pad;
+  const wMm = state.W + pad * 2 + extraRightW;
+  const hMm = Math.max(state.L, uBrackets.length ? uBrackets.length * 52 : 0) + pad * 2 + 20;
+  const minX = -state.W / 2 - pad;
+  const minY = -hMm / 2 + 6;
 
   const polyPoints = getChassisPolygon().map(p => `${p.x.toFixed(3)},${(-p.y).toFixed(3)}`).join(" ");
 
@@ -3846,12 +4016,24 @@ function exportSVG1to1() {
     holesXml += `<circle cx="${h.x.toFixed(3)}" cy="${(-h.y).toFixed(3)}" r="${(h.d / 2).toFixed(3)}" fill="none" stroke="#dc2626" stroke-width="0.25"/>\n`;
   });
 
+  let bracketXml = "";
+  uBrackets.forEach(b => {
+    const oStr = b.outer.map(p => `${p.x.toFixed(3)},${(-p.y).toFixed(3)}`).join(" ");
+    const dStr = b.dShaftPts.map(p => `${p.x.toFixed(3)},${(-p.y).toFixed(3)}`).join(" ");
+    bracketXml += `<polygon points="${oStr}" fill="none" stroke="#000000" stroke-width="0.3"/>\n`;
+    bracketXml += `<polygon points="${dStr}" fill="none" stroke="#0284c7" stroke-width="0.25"/>\n`;
+    b.holes.forEach(h => {
+      bracketXml += `<circle cx="${h.x.toFixed(3)}" cy="${(-h.y).toFixed(3)}" r="${(h.d / 2).toFixed(3)}" fill="none" stroke="#dc2626" stroke-width="0.25"/>\n`;
+    });
+  });
+
   const calY = state.L / 2 + 9;
   const svg = `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="${wMm}mm" height="${hMm}mm" viewBox="${minX} ${minY} ${wMm} ${hMm}">
   <polygon points="${polyPoints}" fill="none" stroke="#000000" stroke-width="0.3"/>
   ${innerXml}
   ${holesXml}
+  ${bracketXml}
   <rect x="-25" y="${calY}" width="50" height="7" fill="none" stroke="#000000" stroke-width="0.25"/>
   <text x="0" y="${calY + 5}" font-family="sans-serif" font-size="3.2" text-anchor="middle">SKALA 1:1 = 50.0 mm (${state.L}×${state.W}mm)</text>
 </svg>`;
