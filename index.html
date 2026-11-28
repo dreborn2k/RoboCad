@@ -7,6 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="RoboCAD">
+<link rel="manifest" href="./manifest.json">
 <title>RoboCAD Design — By DmarchX Robotic</title>
 <style>
   :root {
@@ -1054,6 +1055,8 @@
       <div class="dropdown-menu" id="fileMenu">
         <button type="button" class="drop-item" onclick="closeDropdowns(); openProjectModal()">📂 Open Desain...</button>
         <button type="button" class="drop-item" onclick="closeDropdowns(); openSaveAsModal()">💾 Save As...</button>
+        <button type="button" class="drop-item" onclick="closeDropdowns(); openBomModal()">📋 Daftar Material & BOM</button>
+        <button type="button" class="drop-item" onclick="closeDropdowns(); openHelpModal()">❓ Panduan & Shortcut</button>
         <a href="https://wa.me/628551291055?text=Halo%20DmarchX%20Robotic%2C%20saya%20ingin%20bertanya%20tentang%20RoboCAD%20Design" target="_blank" rel="noopener noreferrer" class="drop-item" style="text-decoration:none; color:#34d399;">💬 WhatsApp DmarchX</a>
         <button type="button" class="drop-item" id="btnInstallPWA" style="display:none;" onclick="closeDropdowns(); triggerPWAInstall()">📲 Install Aplikasi (PWA)</button>
       </div>
@@ -1066,6 +1069,7 @@
       <div class="dropdown-menu" id="exportMenu">
         <button type="button" class="drop-item" onclick="closeDropdowns(); exportDXF()">📐 Export DXF R12 (mm)</button>
         <button type="button" class="drop-item" onclick="closeDropdowns(); exportSVG1to1()">🖨️ Export SVG Skala 1:1</button>
+        <button type="button" class="drop-item" onclick="closeDropdowns(); openBomModal()">📋 Ringkasan BOM & Potong</button>
       </div>
     </div>
   </div>
@@ -1750,6 +1754,55 @@
   </div>
 </div>
 
+<!-- MODAL BILL OF MATERIALS (BOM) -->
+<div class="modal-backdrop" id="bomModal" onclick="if(event.target===this) closeModals()">
+  <div class="modal-box" style="max-width:460px;">
+    <div class="modal-header">
+      <span>📋 Bill of Materials (BOM) & Manufaktur</span>
+      <button type="button" class="btn" onclick="closeModals()">✕</button>
+    </div>
+    <div id="bomContentBox" class="spec-box" style="max-height:270px; overflow-y:auto; white-space:pre-line; font-size:11px; line-height:1.55;"></div>
+    <div class="grid-2">
+      <button type="button" class="btn btn-primary" onclick="copyBomToClipboard()">
+        📋 Salin Daftar BOM
+      </button>
+      <button type="button" class="btn btn-success" onclick="sendBomToWhatsApp()">
+        💬 Kirim BOM ke WhatsApp
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL PANDUAN & SHORTCUT -->
+<div class="modal-backdrop" id="helpModal" onclick="if(event.target===this) closeModals()">
+  <div class="modal-box" style="max-width:450px;">
+    <div class="modal-header">
+      <span>❓ Panduan Cepat & Shortcut CAD</span>
+      <button type="button" class="btn" onclick="closeModals()">✕</button>
+    </div>
+    <div class="spec-box" style="font-size:11px; line-height:1.55;">
+      <b>1. Atur Dimensi & Kategori (Tab 📐 Sasis):</b><br>
+      Pilih kategori <i>Soccer</i>, <i>Line Follower</i>, atau <i>Sumo</i>. Aktifkan <b>Sasis Tumpuk</b> jika membutuhkan 2 dek bertingkat.<br><br>
+      <b>2. Geser Komponen ke Target CoG (🎯):</b><br>
+      Sentuh &amp; geser baterai/MCU/driver langsung di kanvas hingga tanda kuning <b>Current CoG</b> mendekati bidik hijau <b>Target CoG</b>.<br><br>
+      <b>3. Ekspor Siap Laser / CNC (📤 Export):</b><br>
+      • <b>DXF R12:</b> Layer warna otomatis (Merah = <code>CUT_OUTER</code>, Cyan = <code>CUT_INNER</code>, Kuning = <code>DRILL</code>, Magenta = <code>ENGRAVE</code>).<br>
+      • <b>SVG 1:1:</b> Dilengkapi kotak kalibrasi <code>50.0 mm</code>.<br><br>
+      <b>⌨️ Keyboard Shortcut (Desktop):</b><br>
+      • <code>Ctrl + Z</code> : Undo perubahan terakhir<br>
+      • <code>Panah Atas/Bawah/Kiri/Kanan</code> : Geser komponen ±1 mm<br>
+      • <code>R</code> : Putar komponen terpilih 0° / 90°
+    </div>
+    <button type="button" class="btn btn-primary" style="width:100%;" onclick="closeModals()">Mengerti</button>
+  </div>
+</div>
+
+<!-- BANNER UPDATE PWA -->
+<div id="swUpdateBanner" style="display:none; position:fixed; bottom:44px; left:50%; transform:translateX(-50%); background:#0284c7; color:#fff; padding:8px 14px; border-radius:8px; font-size:12px; font-weight:700; box-shadow:0 8px 24px rgba(0,0,0,0.6); z-index:95; align-items:center; gap:10px;">
+  <span>🔄 Versi baru RoboCAD tersedia!</span>
+  <button type="button" class="btn" style="height:26px; background:#0B0F19; color:#38bdf8;" onclick="window.location.reload()">Muat Ulang</button>
+</div>
+
 <div id="toast">Notifikasi</div>
 
 <script>
@@ -2081,6 +2134,74 @@ function openProjectModal() {
 function closeModals() {
   document.getElementById("saveAsModal").classList.remove("show");
   document.getElementById("openDesignModal").classList.remove("show");
+  document.getElementById("bomModal").classList.remove("show");
+  document.getElementById("helpModal").classList.remove("show");
+}
+
+function generateBomText() {
+  const numMotors = state.driveType === "4wd" ? 4 : 2;
+  const batM = getBatteryPackMetrics();
+  const mcu = MCU_DB[state.mcuKey];
+  const drv = DRIVER_DB[state.driverKey];
+  const reg = REG_DB[state.regKey];
+  const holesCount = getAllDrillHoles().length + (geom.stackedDeck ? geom.stackedDeck.holes.length : 0);
+  const cutLenText = document.getElementById("teleCutLen") ? document.getElementById("teleCutLen").textContent : "-";
+
+  const lines = [
+    `=== BOM & SPESIFIKASI MANUFAKTUR ROBOCAD ===`,
+    `Proyek : ${currentProjectName}`,
+    `Desainer: DmarchX Robotic`,
+    ``,
+    `[1] PLAT & STRUKTUR MEKANIK`,
+    `• 1× Plat Sasis Utama: ${state.L} × ${state.W} × ${state.thickness} mm (${state.shape.toUpperCase()})`,
+    state.stackedChassis
+      ? `• 1× Plat Deck Atas (${geom.stackedDeck && geom.stackedDeck.isRearOnly ? "Body Blkg LF" : "Full Area"}): Tebal ${state.thickness} mm + 4× Spacer H=${state.spacerHeight}mm`
+      : null,
+    state.motor && state.motor.form === "tt_vertikal"
+      ? `• ${numMotors}× Set Bracket Akrilik 3-Sisi TT Vertikal (Sisi Luar + 2 Samping)`
+      : null,
+    `• Estimasi Jalur Laser/CNC: ${cutLenText} | Total Lubang Bor: ${holesCount} titik`,
+    ``,
+    `[2] PENGGERAK & RODA`,
+    `• ${numMotors}× Dinamo ${state.motor.name} (${state.motorRpm} RPM @ ${state.motorRatedV}V)`,
+    `• ${numMotors}× Ban ${TIRE_DB[state.tireType].name} (Ø${state.wheelDia} × ${state.wheelWidth} mm)`,
+    ``,
+    `[3] ELEKTRONIK & DAYA`,
+    `• 1× Baterai ${batM.label} (${batM.totalVolt}V • ~${batM.totalWeight}g)`,
+    `• 1× Mikrokontroler ${mcu.name}`,
+    `• 1× Driver Motor ${drv.name}`,
+    state.regKey !== "none" ? `• 1× Regulator ${reg.name}` : null,
+    ``,
+    `[4] TELEMETRI & KESEIMBANGAN`,
+    `• Estimasi Berat Total : ${geom.totalWeight || 0} gram`,
+    `• Kecepatan Maksimum  : ${(geom.speedMs || 0).toFixed(2)} m/s`,
+    `• Current CoG (X, Y)   : (${(geom.cogX || 0).toFixed(1)}, ${(geom.cogY || 0).toFixed(1)}) mm`
+  ].filter(Boolean);
+
+  return lines.join("\n");
+}
+
+function openBomModal() {
+  document.getElementById("bomContentBox").textContent = generateBomText();
+  document.getElementById("bomModal").classList.add("show");
+}
+
+function openHelpModal() {
+  document.getElementById("helpModal").classList.add("show");
+}
+
+function copyBomToClipboard() {
+  const txt = generateBomText();
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(() => showToast("Daftar BOM berhasil disalin!"));
+  } else {
+    showToast("Silakan salin teks BOM dari kotak di atas.");
+  }
+}
+
+function sendBomToWhatsApp() {
+  const txt = encodeURIComponent(generateBomText());
+  window.open(`https://wa.me/628551291055?text=${txt}`, "_blank", "noopener,noreferrer");
 }
 
 function getSavedLibrary() {
@@ -5163,8 +5284,32 @@ function exportDXF() {
 
   add(0, "SECTION");
   add(2, "HEADER");
+  add(9, "$ACADVER");
+  add(1, "AC1009");
   add(9, "$INSUNITS");
   add(70, 4);
+  add(0, "ENDSEC");
+
+  // Tabel Layer & Kode Warna Standar AutoCAD/LightBurn/RDWorks
+  add(0, "SECTION");
+  add(2, "TABLES");
+  add(0, "TABLE");
+  add(2, "LAYER");
+  add(70, 4);
+
+  const writeLayerDef = (name, aciColor) => {
+    add(0, "LAYER");
+    add(2, name);
+    add(70, 0);
+    add(62, aciColor);
+    add(6, "CONTINUOUS");
+  };
+  writeLayerDef("CUT_OUTER", 1); // Merah
+  writeLayerDef("CUT_INNER", 4); // Cyan
+  writeLayerDef("DRILL", 2);     // Kuning
+  writeLayerDef("ENGRAVE", 6);   // Magenta
+
+  add(0, "ENDTAB");
   add(0, "ENDSEC");
 
   add(0, "SECTION");
@@ -5402,7 +5547,40 @@ if (document.readyState === "loading") {
 }
 
 // ============================================================================
-// 15. PROGRESSIVE WEB APP (PWA) MANIFEST, ICON & SERVICE WORKER
+// 15. KEYBOARD SHORTCUTS (DESKTOP CAD PRODUCTIVITY)
+// ============================================================================
+window.addEventListener("keydown", e => {
+  const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : "";
+  if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") return;
+
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
+    e.preventDefault();
+    undoAction();
+    return;
+  }
+
+  if (e.key === "Escape") {
+    closeModals();
+    closeDropdowns();
+    hideCtxBar();
+    return;
+  }
+
+  if (e.key.toLowerCase() === "r") {
+    e.preventDefault();
+    rotateSelectedComp();
+    return;
+  }
+
+  const step = e.shiftKey ? 5 : 1;
+  if (e.key === "ArrowLeft") { e.preventDefault(); nudgeComp(-step, 0); }
+  else if (e.key === "ArrowRight") { e.preventDefault(); nudgeComp(step, 0); }
+  else if (e.key === "ArrowUp") { e.preventDefault(); nudgeComp(0, step); }
+  else if (e.key === "ArrowDown") { e.preventDefault(); nudgeComp(0, -step); }
+});
+
+// ============================================================================
+// 16. PROGRESSIVE WEB APP (PWA) REGISTRATION & UPDATE LIFECYCLE
 // ============================================================================
 let deferredPWAPrompt = null;
 
@@ -5418,54 +5596,24 @@ function setupPWA() {
   </svg>`;
   const iconUrl = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(iconSvg);
 
-  const manifestObj = {
-    name: "RoboCAD Design — By DmarchX Robotic",
-    short_name: "RoboCAD 2D",
-    description: "Aplikasi CAD 2D Presisi 1:1 untuk Desain Sasis & Layout Komponen Robotika",
-    start_url: "./",
-    display: "standalone",
-    orientation: "any",
-    background_color: "#0B0F19",
-    theme_color: "#0B0F19",
-    icons: [
-      { src: iconUrl, sizes: "192x192", type: "image/svg+xml", purpose: "any maskable" },
-      { src: iconUrl, sizes: "512x512", type: "image/svg+xml", purpose: "any maskable" }
-    ]
-  };
-
-  const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: "application/manifest+json" });
-  const manifestLink = document.createElement("link");
-  manifestLink.rel = "manifest";
-  manifestLink.href = URL.createObjectURL(manifestBlob);
-  document.head.appendChild(manifestLink);
-
   const appleIcon = document.createElement("link");
   appleIcon.rel = "apple-touch-icon";
   appleIcon.href = iconUrl;
   document.head.appendChild(appleIcon);
 
   if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
-    const swCode = `
-      const CACHE_NAME = 'robocad-dmarchx-v8';
-      self.addEventListener('install', event => {
-        self.skipWaiting();
-        event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(['./']).catch(() => {})));
+    navigator.serviceWorker.register("./sw.js").then(reg => {
+      reg.addEventListener("updatefound", () => {
+        const newWorker = reg.installing;
+        if (!newWorker) return;
+        newWorker.addEventListener("statechange", () => {
+          if (newWorker.state === "installed" && navigator.serviceWorker.controller) {
+            const banner = document.getElementById("swUpdateBanner");
+            if (banner) banner.style.display = "flex";
+          }
+        });
       });
-      self.addEventListener('activate', event => {
-        event.waitUntil(self.clients.claim());
-      });
-      self.addEventListener('fetch', event => {
-        event.respondWith(
-          fetch(event.request).then(res => {
-            const copy = res.clone();
-            caches.open(CACHE_NAME).then(c => c.put(event.request, copy)).catch(() => {});
-            return res;
-          }).catch(() => caches.match(event.request))
-        );
-      });
-    `;
-    const swBlob = new Blob([swCode], { type: "application/javascript" });
-    navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
+    }).catch(() => {});
   }
 }
 
@@ -5473,7 +5621,7 @@ window.addEventListener("beforeinstallprompt", e => {
   e.preventDefault();
   deferredPWAPrompt = e;
   const btn = document.getElementById("btnInstallPWA");
-  if (btn) btn.style.display = "block";
+  if (btn) btn.style.display = "flex";
 });
 
 window.addEventListener("appinstalled", () => {
