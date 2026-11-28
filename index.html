@@ -1055,18 +1055,25 @@
                 <input type="range" id="frontTaperRatio" min="30" max="90" value="50" oninput="onParamChange()">
               </div>
 
-              <label class="check-row">
-                <input type="checkbox" id="weightSlots" checked onchange="onParamChange()">
-                Lubang Ringan (Weight Reduction Slots)
-              </label>
-
-              <div class="field" id="slotCountRow">
-                <label>Pola Slot Ringan</label>
-                <select id="slotPattern" onchange="onParamChange()">
-                  <option value="2">2 Slot Oval (Kiri-Kanan)</option>
-                  <option value="4" selected>4 Slot Grid (Depan-Belakang)</option>
-                  <option value="6">6 Slot Truss</option>
+              <div class="field">
+                <label>Pola Pengurang Berat (Weight Reduction)</label>
+                <select id="weightPattern" onchange="onParamChange()">
+                  <option value="none">None (Plat Penuh Tanpa Lubang)</option>
+                  <option value="hexagon" selected>Hexagon (Sarang Lebah / Truss)</option>
+                  <option value="octagon">Octagon (Segi Delapan)</option>
+                  <option value="rounded_slot">Rounded Slot (Kapsul)</option>
                 </select>
+              </div>
+
+              <div class="grid-2" id="weightGridRow">
+                <div class="field">
+                  <label>Jumlah Baris (Rows)</label>
+                  <input type="number" id="weightRows" value="3" min="1" max="8" step="1" oninput="onParamChange()">
+                </div>
+                <div class="field">
+                  <label>Jumlah Kolom (Cols)</label>
+                  <input type="number" id="weightCols" value="2" min="1" max="6" step="1" oninput="onParamChange()">
+                </div>
               </div>
             </div>
           </div>
@@ -1101,7 +1108,7 @@
                 <div class="field">
                   <label>Posisi Roda</label>
                   <select id="wheelMountPos" onchange="onParamChange()">
-                    <option value="inboard" selected>Inboard (Coakan Dalam)</option>
+                    <option value="inboard" selected>Inboard (Coakan Outer)</option>
                     <option value="outboard">Outboard (Luar Sasis)</option>
                   </select>
                 </div>
@@ -1125,7 +1132,7 @@
         </div>
       </div>
 
-      <!-- CARD 3: DINAMO / GEARBOX (SKALA FISIK AKURAT) -->
+      <!-- CARD 3: DATABASE DINAMO / GEARBOX & RPM -->
       <div class="acc-card" id="card3">
         <button type="button" class="acc-header" onclick="toggleCard('card3')">
           <div class="acc-title-wrap">
@@ -1141,29 +1148,29 @@
           <div class="acc-body-inner">
             <div class="acc-content">
               <div class="field">
-                <label>Model Dinamo / Gearbox (Ukuran Fisik 1:1)</label>
+                <label>Model Dinamo / Gearbox (Skala 1:1)</label>
                 <select id="motorPreset" onchange="onMotorSelect()">
-                  <option value="n20">N20 Micro Metal (24×12×10 mm • 6V-12V)</option>
-                  <option value="ga12_enc">GA12-N20 Encoder (32×12×10 mm • 6V-12V)</option>
-                  <option value="jga25_370" selected>JGA25-370 Gearmotor (52×25×25 mm • 6V-12V)</option>
-                  <option value="jgb37_520">JGB37-520 High Torque (65×37×37 mm • 12V)</option>
-                  <option value="tt_motor_siku">TT Motor Kuning Siku 90° (65×22.5×18 mm • 3V-6V)</option>
-                  <option value="tt_motor_lurus">TT Motor Kuning Lurus (82×22.5×18 mm • 3V-6V)</option>
-                  <option value="custom_motor">Custom Motor (Input Dimensi mm)</option>
+                  <option value="n20">N20 Micro Metal (24×12×10 mm, shaft 3mm)</option>
+                  <option value="ga12_enc">GA12-N20 Encoder (32×12×10 mm, shaft 3mm)</option>
+                  <option value="jga25_370" selected>JGA25-370 DC Gearmotor (52×25×25 mm, shaft 4mm)</option>
+                  <option value="jgb37_520">JGB37-520 / 555 High Torque (65×37×37 mm, shaft 6mm)</option>
+                  <option value="tt_motor_lurus">TT Kuning Lurus (22.5×65×18 mm, memanjang)</option>
+                  <option value="tt_motor_siku">TT Kuning Siku 90° (50.5×37×18 mm, L-shape)</option>
+                  <option value="custom_motor">Custom Motor (Input Manual)</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label>Orientasi Flip Vertikal Gearbox</label>
+                <select id="motorFlipY" onchange="onParamChange()">
+                  <option value="normal" selected>⬆️ Normal (Menghadap Depan)</option>
+                  <option value="flip_all">⬇️ Flip Vertikal (Menghadap Belakang)</option>
+                  <option value="back_to_back">↕️ 4WD Saling Membelakangi (Back-to-Back)</option>
                 </select>
               </div>
 
               <div class="spec-box" id="motorSpecBox">
-                Fisik: 52×25×25 mm (Gearbox 21mm) | Shaft: Ø4.0mm | Rating: 6-12V
-              </div>
-
-              <div class="field">
-                <label>Orientasi Vertikal Gearbox (TT / L-Shape)</label>
-                <select id="motorFlipY" onchange="onParamChange()">
-                  <option value="normal" selected>⬆️ Normal (Menghadap Depan)</option>
-                  <option value="flip_all">⬇️ Flip Vertikal (Menghadap Belakang)</option>
-                  <option value="back_to_back">↕️ 4WD Saling Membelakangi (Ruang Tengah Lega)</option>
-                </select>
+                Fisik: 52×25×25 mm (GB 21mm) | Shaft: Ø4mm
               </div>
 
               <div id="customMotorBox" class="grid-3" style="display:none;">
@@ -1172,7 +1179,7 @@
                   <input type="number" id="custMotorL" value="48" min="15" max="120" oninput="onParamChange()">
                 </div>
                 <div class="field">
-                  <label>Lebar/Dia</label>
+                  <label>Dia/Lebar</label>
                   <input type="number" id="custMotorW" value="24" min="8" max="60" oninput="onParamChange()">
                 </div>
                 <div class="field">
@@ -1189,8 +1196,8 @@
                 <div class="field">
                   <label>Rating Volt</label>
                   <select id="motorRatedV" onchange="onParamChange()">
-                    <option value="6">6V Nominal</option>
-                    <option value="12" selected>12V Nominal</option>
+                    <option value="6">6V DC</option>
+                    <option value="12" selected>12V DC</option>
                   </select>
                 </div>
                 <div class="field">
@@ -1254,10 +1261,6 @@
               <label class="check-row">
                 <input type="checkbox" id="genMotorMounts" checked onchange="onParamChange()">
                 Lubang Baut Bracket Motor Otomatis
-              </label>
-              <label class="check-row">
-                <input type="checkbox" id="genElecHoles" checked onchange="onParamChange()">
-                Lubang Standoff PCB Modul (MCU, Driver, Reg)
               </label>
             </div>
           </div>
@@ -1456,7 +1459,7 @@
             <div class="acc-icon">🎛️</div>
             <div class="acc-text">
               <span class="acc-title">7. Tata Letak Komponen & Sumbu</span>
-              <span class="acc-summary" id="sumCard7">Aktif: Baterai (0, 24 mm • 0°)</span>
+              <span class="acc-summary" id="sumCard7">Aktif: Baterai (0, 26 mm • 0°)</span>
             </div>
           </div>
           <svg class="acc-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
@@ -1497,7 +1500,7 @@
                   </div>
                   <div class="field">
                     <label>Y (mm)</label>
-                    <input type="number" id="compPosY" value="24" step="1" oninput="onManualPosInput()">
+                    <input type="number" id="compPosY" value="26" step="1" oninput="onManualPosInput()">
                   </div>
                   <div class="field">
                     <label>Rotasi</label>
@@ -1643,32 +1646,32 @@ const BATTERY_CELL_DB = {
 };
 
 const MCU_DB = {
-  esp01:         { name: "ESP-01",        w: 14.3, l: 24.7, holeInset: 0,   holeD: 0,   color: "#ec4899", weight: 2 },
-  esp32_c3:      { name: "ESP32-C3",      w: 18.0, l: 22.5, holeInset: 0,   holeD: 0,   color: "#ec4899", weight: 4 },
-  wemos_d1_mini: { name: "WeMos D1 Mini", w: 25.6, l: 34.2, holeInset: 2.2, holeD: 2.2, color: "#ec4899", weight: 5 },
-  arduino_nano:  { name: "Arduino Nano",  w: 18.0, l: 45.0, holeInset: 1.8, holeD: 1.8, color: "#ec4899", weight: 7 },
-  esp32_devkit:  { name: "ESP32 DevKit",  w: 28.0, l: 51.5, holeInset: 2.5, holeD: 2.5, color: "#ec4899", weight: 10 },
-  esp32_s3:      { name: "ESP32-S3",      w: 25.4, l: 62.7, holeInset: 2.5, holeD: 2.5, color: "#ec4899", weight: 11 },
-  stm32_bp:      { name: "STM32 Pill",    w: 22.8, l: 53.0, holeInset: 0,   holeD: 0,   color: "#ec4899", weight: 8 },
-  rpi_pico:      { name: "RPi Pico",      w: 21.0, l: 51.0, holeInset: 2.0, holeD: 2.1, color: "#ec4899", weight: 7 },
-  arduino_uno:   { name: "Arduino Uno",   w: 53.4, l: 68.6, holeInset: 3.2, holeD: 3.2, color: "#ec4899", weight: 25 }
+  esp01:         { name: "ESP-01",        w: 14.3, l: 24.7, color: "#ec4899", weight: 2 },
+  esp32_c3:      { name: "ESP32-C3",      w: 18.0, l: 22.5, color: "#ec4899", weight: 4 },
+  wemos_d1_mini: { name: "WeMos D1 Mini", w: 25.6, l: 34.2, color: "#ec4899", weight: 5 },
+  arduino_nano:  { name: "Arduino Nano",  w: 18.0, l: 45.0, color: "#ec4899", weight: 7 },
+  esp32_devkit:  { name: "ESP32 DevKit",  w: 28.0, l: 51.5, color: "#ec4899", weight: 10 },
+  esp32_s3:      { name: "ESP32-S3",      w: 25.4, l: 62.7, color: "#ec4899", weight: 11 },
+  stm32_bp:      { name: "STM32 Pill",    w: 22.8, l: 53.0, color: "#ec4899", weight: 8 },
+  rpi_pico:      { name: "RPi Pico",      w: 21.0, l: 51.0, color: "#ec4899", weight: 7 },
+  arduino_uno:   { name: "Arduino Uno",   w: 53.4, l: 68.6, color: "#ec4899", weight: 25 }
 };
 
 const DRIVER_DB = {
-  drv8833: { name: "DRV8833",   w: 16.0, l: 18.5, holeInset: 2.0, holeD: 2.0, color: "#06b6d4", weight: 3 },
-  tb6612:  { name: "TB6612FNG", w: 20.5, l: 20.5, holeInset: 2.2, holeD: 2.2, color: "#06b6d4", weight: 4 },
-  mx1508:  { name: "MX1508",    w: 21.0, l: 24.7, holeInset: 2.2, holeD: 2.2, color: "#06b6d4", weight: 5 },
-  l298n:   { name: "L298N",     w: 43.0, l: 43.0, holeInset: 3.0, holeD: 3.2, color: "#06b6d4", weight: 26 },
-  bts7960: { name: "BTS7960",   w: 50.0, l: 50.0, holeInset: 3.5, holeD: 3.2, color: "#06b6d4", weight: 65 }
+  drv8833: { name: "DRV8833",   w: 16.0, l: 18.5, color: "#06b6d4", weight: 3 },
+  tb6612:  { name: "TB6612FNG", w: 20.5, l: 20.5, color: "#06b6d4", weight: 4 },
+  mx1508:  { name: "MX1508",    w: 21.0, l: 24.7, color: "#06b6d4", weight: 5 },
+  l298n:   { name: "L298N",     w: 43.0, l: 43.0, color: "#06b6d4", weight: 26 },
+  bts7960: { name: "BTS7960",   w: 50.0, l: 50.0, color: "#06b6d4", weight: 65 }
 };
 
 const REG_DB = {
-  none:      { name: "Direct",      w: 0,    l: 0,    holeInset: 0,   holeD: 0,   mode: "none", color: "#f97316", weight: 0 },
-  mt3608:    { name: "MT3608 Up",   w: 17.0, l: 36.0, holeInset: 0,   holeD: 0,   mode: "up",   color: "#f97316", weight: 5 },
-  xl6009:    { name: "XL6009 Up",   w: 21.0, l: 43.0, holeInset: 2.5, holeD: 3.0, mode: "up",   color: "#f97316", weight: 11 },
-  lm2596:    { name: "LM2596 Down", w: 21.0, l: 43.0, holeInset: 2.5, holeD: 3.0, mode: "down", color: "#f97316", weight: 11 },
-  mini360:   { name: "Mini360 Buck",w: 11.0, l: 17.0, holeInset: 0,   holeD: 0,   mode: "down", color: "#f97316", weight: 3 },
-  pololu_5v: { name: "Pololu S7V7", w: 11.4, l: 17.8, holeInset: 2.0, holeD: 2.0, mode: "both", color: "#f97316", weight: 3 }
+  none:      { name: "Direct",      w: 0,    l: 0,    mode: "none", color: "#f97316", weight: 0 },
+  mt3608:    { name: "MT3608 Up",   w: 17.0, l: 36.0, mode: "up",   color: "#f97316", weight: 5 },
+  xl6009:    { name: "XL6009 Up",   w: 21.0, l: 43.0, mode: "up",   color: "#f97316", weight: 11 },
+  lm2596:    { name: "LM2596 Down", w: 21.0, l: 43.0, mode: "down", color: "#f97316", weight: 11 },
+  mini360:   { name: "Mini360 Buck",w: 11.0, l: 17.0, mode: "down", color: "#f97316", weight: 3 },
+  pololu_5v: { name: "Pololu S7V7", w: 11.4, l: 17.8, mode: "both", color: "#f97316", weight: 3 }
 };
 
 // ============================================================================
@@ -1729,7 +1732,7 @@ function setProjectName(name) {
 function serializeDesign(customName) {
   return {
     app: "RoboCAD2D",
-    version: 1,
+    version: 2,
     projectName: customName || currentProjectName,
     savedAt: new Date().toISOString(),
     inputs: {
@@ -1740,8 +1743,9 @@ function serializeDesign(customName) {
       chassisThickness: document.getElementById("chassisThickness").value,
       cornerRadius: document.getElementById("cornerRadius").value,
       frontTaperRatio: document.getElementById("frontTaperRatio").value,
-      weightSlots: document.getElementById("weightSlots").checked,
-      slotPattern: document.getElementById("slotPattern").value,
+      weightPattern: document.getElementById("weightPattern").value,
+      weightRows: document.getElementById("weightRows").value,
+      weightCols: document.getElementById("weightCols").value,
       driveType: document.getElementById("driveType").value,
       axleOffsetPct: document.getElementById("axleOffsetPct").value,
       wheelbase4wd: document.getElementById("wheelbase4wd").value,
@@ -1761,7 +1765,6 @@ function serializeDesign(customName) {
       wheelWidth: document.getElementById("wheelWidth").value,
       tireType: document.getElementById("tireType").value,
       genMotorMounts: document.getElementById("genMotorMounts").checked,
-      genElecHoles: document.getElementById("genElecHoles").checked,
       ballDia: document.getElementById("ballDia").value,
       pocketDepth: document.getElementById("pocketDepth").value,
       pocketWidth: document.getElementById("pocketWidth").value,
@@ -1803,6 +1806,10 @@ function loadDesignPayload(data, notifyMsg = null) {
       el.value = inp[id];
     }
   });
+
+  if (inp.weightPattern === undefined && inp.weightSlots !== undefined) {
+    document.getElementById("weightPattern").value = inp.weightSlots ? "hexagon" : "none";
+  }
 
   if (data.compTransform) {
     ["battery", "mcu", "driver", "reg"].forEach(k => {
@@ -2150,7 +2157,6 @@ function applyPreset(key, saveState = true) {
   if (key === "custom") return;
 
   const setV = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
-  const setC = (id, v) => { const el = document.getElementById(id); if (el) el.checked = v; };
 
   if (key === "sumo_10x10") {
     setProjectName("Sumo_10x10cm");
@@ -2160,13 +2166,16 @@ function applyPreset(key, saveState = true) {
     setV("chassisWidth", 100);
     setV("chassisThickness", "3.0");
     setV("cornerRadius", 5);
-    setC("weightSlots", false);
+    setV("weightPattern", "none");
+    setV("weightRows", 2);
+    setV("weightCols", 2);
     setV("driveType", "2wd_rear");
     setV("axleOffsetPct", -16);
     setV("wheelMountPos", "inboard");
     setV("wheelClearance", 2.5);
     setV("endmillDia", "2.0");
     setV("motorPreset", "n20");
+    setV("motorFlipY", "normal");
     setV("motorRpm", 1000);
     setV("motorRatedV", "12");
     setV("extGearRatio", 1.0);
@@ -2191,8 +2200,9 @@ function applyPreset(key, saveState = true) {
     setV("chassisWidth", 165);
     setV("chassisThickness", "3.0");
     setV("cornerRadius", 12);
-    setC("weightSlots", true);
-    setV("slotPattern", "4");
+    setV("weightPattern", "hexagon");
+    setV("weightRows", 3);
+    setV("weightCols", 2);
     setV("driveType", "4wd");
     setV("axleOffsetPct", 0);
     setV("wheelbase4wd", 90);
@@ -2200,6 +2210,7 @@ function applyPreset(key, saveState = true) {
     setV("wheelClearance", 3.0);
     setV("endmillDia", "2.0");
     setV("motorPreset", "jga25_370");
+    setV("motorFlipY", "normal");
     setV("motorRpm", 800);
     setV("motorRatedV", "12");
     setV("extGearRatio", 1.0);
@@ -2224,14 +2235,16 @@ function applyPreset(key, saveState = true) {
     setV("chassisWidth", 140);
     setV("chassisThickness", "3.0");
     setV("cornerRadius", 14);
-    setC("weightSlots", true);
-    setV("slotPattern", "2");
+    setV("weightPattern", "octagon");
+    setV("weightRows", 2);
+    setV("weightCols", 2);
     setV("driveType", "2wd_rear");
     setV("axleOffsetPct", -20);
     setV("wheelMountPos", "inboard");
     setV("wheelClearance", 3.0);
     setV("endmillDia", "2.0");
     setV("motorPreset", "jga25_370");
+    setV("motorFlipY", "normal");
     setV("motorRpm", 600);
     setV("motorRatedV", "12");
     setV("extGearRatio", 1.0);
@@ -2257,14 +2270,16 @@ function applyPreset(key, saveState = true) {
     setV("frontTaperRatio", 48);
     setV("chassisThickness", "2.0");
     setV("cornerRadius", 8);
-    setC("weightSlots", true);
-    setV("slotPattern", "4");
+    setV("weightPattern", "hexagon");
+    setV("weightRows", 3);
+    setV("weightCols", 2);
     setV("driveType", "2wd_rear");
     setV("axleOffsetPct", -24);
     setV("wheelMountPos", "inboard");
     setV("wheelClearance", 2.5);
     setV("endmillDia", "1.5");
     setV("motorPreset", "n20");
+    setV("motorFlipY", "normal");
     setV("motorRpm", 1500);
     setV("motorRatedV", "12");
     setV("extGearRatio", 1.0);
@@ -2338,8 +2353,8 @@ function readInputs() {
   const shape = document.getElementById("chassisShape").value;
   document.getElementById("taperRow").style.display = shape === "tapered" ? "flex" : "none";
 
-  const weightSlots = document.getElementById("weightSlots").checked;
-  document.getElementById("slotCountRow").style.display = weightSlots ? "flex" : "none";
+  const weightPattern = document.getElementById("weightPattern").value;
+  document.getElementById("weightGridRow").style.display = weightPattern !== "none" ? "grid" : "none";
 
   const driveType = document.getElementById("driveType").value;
   document.getElementById("wheelbaseRow").style.display = driveType === "4wd" ? "flex" : "none";
@@ -2373,8 +2388,9 @@ function readInputs() {
     thickness: parseFloat(document.getElementById("chassisThickness").value) || 3.0,
     cornerRadius: parseFloat(document.getElementById("cornerRadius").value) || 12,
     frontTaperRatio: parseFloat(document.getElementById("frontTaperRatio").value) || 50,
-    weightSlots,
-    slotPattern: parseInt(document.getElementById("slotPattern").value) || 4,
+    weightPattern,
+    weightRows: Math.max(1, Math.min(8, parseInt(document.getElementById("weightRows").value) || 3)),
+    weightCols: Math.max(1, Math.min(6, parseInt(document.getElementById("weightCols").value) || 2)),
 
     driveType,
     axleOffsetPct: parseFloat(document.getElementById("axleOffsetPct").value) || 0,
@@ -2394,7 +2410,6 @@ function readInputs() {
     wheelDia: parseFloat(document.getElementById("wheelDia").value) || 48,
     wheelWidth: parseFloat(document.getElementById("wheelWidth").value) || 19,
     genMotorMounts: document.getElementById("genMotorMounts").checked,
-    genElecHoles: document.getElementById("genElecHoles").checked,
 
     ballDia: parseFloat(document.getElementById("ballDia").value) || 42.7,
     pocketDepth: parseFloat(document.getElementById("pocketDepth").value) || 18,
@@ -2624,7 +2639,7 @@ function computeGeometry() {
   const relTorque = (motor.torqueBase * extGearRatio * voltRatio * (numMotors / 2));
 
   const plateAreaCm2 = (L * W) / 100;
-  const plateWeight = plateAreaCm2 * (thickness / 10) * 1.25 * (state.weightSlots ? 0.85 : 1.0);
+  const plateWeight = plateAreaCm2 * (thickness / 10) * 1.25 * (state.weightPattern !== "none" ? 0.84 : 1.0);
   const motorsWeight = motor.weight * numMotors;
   const wheelsWeight = Math.round((Math.PI * Math.pow(wheelDia / 20, 2) * (wheelWidth / 10) * TIRE_DB[tireType].density * 1000 + 8) * numMotors);
   const elecWeightSum = elecBoxes.reduce((acc, b) => acc + b.weight, 0);
@@ -2688,9 +2703,9 @@ function computeGeometry() {
 }
 
 // ============================================================================
-// 8. CHASSIS OUTLINE, WEIGHT SLOTS & MOUNTING HOLES (SKALA 1:1 CUTTING)
+// 8. CHASSIS OUTLINE (INTEGRATED WHEEL CUTOUTS), WEIGHT POCKETS & DRILL HOLES
 // ============================================================================
-function getChassisPolygon() {
+function getBaseChassisOutline() {
   const { L, W, shape, cornerRadius, frontTaperRatio, role, pocketDepth, pocketWidth } = state;
   const hw = W / 2;
   const hl = L / 2;
@@ -2709,7 +2724,7 @@ function getChassisPolygon() {
       { x: -hw, y: splitY }
     ];
   } else if (shape === "oval") {
-    const segs = 40;
+    const segs = 48;
     for (let i = 0; i < segs; i++) {
       const a = (Math.PI * 2 * i) / segs - Math.PI / 2;
       pts.push({ x: Math.cos(a) * hw, y: Math.sin(a) * hl });
@@ -2746,6 +2761,7 @@ function getChassisPolygon() {
     ];
   }
 
+  // Soccer Bot Front Ball Pocket Cutout (menyatu dengan garis luar)
   if (role === "soccer" && pocketDepth > 2 && shape !== "oval") {
     const pHalfW = Math.min(hw - 6, pocketWidth / 2);
     const out = [];
@@ -2769,31 +2785,252 @@ function getChassisPolygon() {
   return pts;
 }
 
-function getWeightReductionSlots() {
-  if (!state.weightSlots) return [];
-  const { L, W, slotPattern, role, pocketDepth } = state;
-  const slots = [];
-  const topLimit = (L / 2) - (role === "soccer" ? pocketDepth + 12 : 16);
-  const botLimit = -(L / 2) + 16;
-  const spanY = topLimit - botLimit;
-  if (spanY < 25) return [];
-
-  const rows = slotPattern === 2 ? 1 : (slotPattern === 4 ? 2 : 3);
-  const slotW = Math.min(14, W * 0.12);
-  const slotH = Math.min(20, (spanY / rows) * 0.55);
-  const offsetX = W * 0.16;
-
-  for (let r = 0; r < rows; r++) {
-    const cy = botLimit + (spanY * (r + 0.5)) / rows;
-    slots.push({ x: -offsetX - slotW / 2, y: cy - slotH / 2, w: slotW, h: slotH });
-    slots.push({ x: offsetX - slotW / 2, y: cy - slotH / 2, w: slotW, h: slotH });
+function getEdgeXAtY(poly, side, targetY) {
+  let bestX = side === "R" ? state.W / 2 : -state.W / 2;
+  let found = false;
+  for (let i = 0; i < poly.length; i++) {
+    const p1 = poly[i];
+    const p2 = poly[(i + 1) % poly.length];
+    if ((p1.y <= targetY && p2.y >= targetY) || (p2.y <= targetY && p1.y >= targetY)) {
+      if (Math.abs(p2.y - p1.y) < 1e-6) continue;
+      const t = (targetY - p1.y) / (p2.y - p1.y);
+      const x = p1.x + t * (p2.x - p1.x);
+      if (side === "R" && x >= 0) {
+        if (!found || x > bestX) { bestX = x; found = true; }
+      } else if (side === "L" && x <= 0) {
+        if (!found || x < bestX) { bestX = x; found = true; }
+      }
+    }
   }
-  return slots;
+  return bestX;
+}
+
+function makeDogboneNotchVertices(side, outerY1, outerY2, innerX, yLow, yHigh, emDia) {
+  const pts = [];
+  const r = emDia / 2;
+  if (r <= 0.05) {
+    pts.push({ x: innerX, y: outerY1 });
+    pts.push({ x: innerX, y: outerY2 });
+    return pts;
+  }
+
+  const d = r * 0.70710678;
+  const dir = side === "R" ? -1 : 1;
+  const segs = 8;
+
+  const isLow1 = Math.abs(outerY1 - yLow) < 0.01;
+  const cx1 = innerX + dir * d;
+  const cy1 = outerY1 + (isLow1 ? -d : d);
+  const startA1 = isLow1 ? Math.atan2(d, -dir * d) : Math.atan2(-d, -dir * d);
+  const endA1 = isLow1 ? Math.atan2(-d, dir * d) : Math.atan2(d, dir * d);
+  let sweep1 = endA1 - startA1;
+  if (side === "R") {
+    if (isLow1 && sweep1 > 0) sweep1 -= Math.PI * 2;
+    if (!isLow1 && sweep1 < 0) sweep1 += Math.PI * 2;
+  } else {
+    if (isLow1 && sweep1 < 0) sweep1 += Math.PI * 2;
+    if (!isLow1 && sweep1 > 0) sweep1 -= Math.PI * 2;
+  }
+
+  pts.push({ x: innerX, y: outerY1 });
+  for (let s = 0; s <= segs; s++) {
+    const a = startA1 + sweep1 * (s / segs);
+    pts.push({ x: cx1 + Math.cos(a) * r, y: cy1 + Math.sin(a) * r });
+  }
+
+  const isLow2 = Math.abs(outerY2 - yLow) < 0.01;
+  const cx2 = innerX + dir * d;
+  const cy2 = outerY2 + (isLow2 ? -d : d);
+  const startA2 = isLow2 ? Math.atan2(-d, dir * d) : Math.atan2(d, dir * d);
+  const endA2 = isLow2 ? Math.atan2(d, -dir * d) : Math.atan2(-d, -dir * d);
+  let sweep2 = endA2 - startA2;
+  if (side === "R") {
+    if (isLow2 && sweep2 > 0) sweep2 -= Math.PI * 2;
+    if (!isLow2 && sweep2 < 0) sweep2 += Math.PI * 2;
+  } else {
+    if (isLow2 && sweep2 < 0) sweep2 += Math.PI * 2;
+    if (!isLow2 && sweep2 > 0) sweep2 -= Math.PI * 2;
+  }
+
+  for (let s = 0; s <= segs; s++) {
+    const a = startA2 + sweep2 * (s / segs);
+    pts.push({ x: cx2 + Math.cos(a) * r, y: cy2 + Math.sin(a) * r });
+  }
+  pts.push({ x: innerX, y: outerY2 });
+
+  return pts;
+}
+
+function getChassisPolygon() {
+  const basePts = getBaseChassisOutline();
+  if (state.wheelMountPos !== "inboard" || !geom.wheelWells || !geom.wheelWells.length) {
+    return basePts;
+  }
+
+  const { L, endmillDia } = state;
+  const hl = L / 2;
+
+  const rWells = geom.wheelWells
+    .filter(w => w.side === "R")
+    .map(w => ({
+      yMin: Math.max(-hl + 2, w.yMin),
+      yMax: Math.min(hl - 2, w.yMax),
+      innerX: w.xMin
+    }))
+    .filter(w => w.yMax > w.yMin + 2)
+    .sort((a, b) => a.yMin - b.yMin);
+
+  const lWells = geom.wheelWells
+    .filter(w => w.side === "L")
+    .map(w => ({
+      yMin: Math.max(-hl + 2, w.yMin),
+      yMax: Math.min(hl - 2, w.yMax),
+      innerX: w.xMax
+    }))
+    .filter(w => w.yMax > w.yMin + 2)
+    .sort((a, b) => b.yMax - a.yMax);
+
+  const rightIntervals = rWells.map(w => [w.yMin, w.yMax]);
+  const leftIntervals = lWells.map(w => [w.yMin, w.yMax]);
+
+  const inAnyInterval = (y, side) => {
+    const list = side === "R" ? rightIntervals : leftIntervals;
+    for (const [a, b] of list) {
+      if (y > a + 0.05 && y < b - 0.05) return true;
+    }
+    return false;
+  };
+
+  const poly = [];
+  const n = basePts.length;
+
+  for (let i = 0; i < n; i++) {
+    const p1 = basePts[i];
+    const p2 = basePts[(i + 1) % n];
+    const side1 = p1.x >= 0 ? "R" : "L";
+    const side2 = p2.x >= 0 ? "R" : "L";
+
+    if (!inAnyInterval(p1.y, side1)) {
+      poly.push({ x: p1.x, y: p1.y });
+    }
+
+    if (side1 === side2 && Math.abs(p2.y - p1.y) > 0.01) {
+      const wells = side1 === "R" ? rWells : lWells;
+      const events = [];
+
+      wells.forEach(w => {
+        const xEntry = getEdgeXAtY(basePts, side1, w.yMin);
+        const xExit = getEdgeXAtY(basePts, side1, w.yMax);
+
+        if (side1 === "R" && p2.y > p1.y) {
+          if (p1.y <= w.yMin && p2.y >= w.yMin) events.push({ t: (w.yMin - p1.y) / (p2.y - p1.y), type: "enter", y: w.yMin, xEdge: xEntry, well: w });
+          if (p1.y <= w.yMax && p2.y >= w.yMax) events.push({ t: (w.yMax - p1.y) / (p2.y - p1.y), type: "exit", y: w.yMax, xEdge: xExit, well: w });
+        } else if (side1 === "L" && p2.y < p1.y) {
+          if (p1.y >= w.yMax && p2.y <= w.yMax) events.push({ t: (w.yMax - p1.y) / (p2.y - p1.y), type: "enter", y: w.yMax, xEdge: xExit, well: w });
+          if (p1.y >= w.yMin && p2.y <= w.yMin) events.push({ t: (w.yMin - p1.y) / (p2.y - p1.y), type: "exit", y: w.yMin, xEdge: xEntry, well: w });
+        }
+      });
+
+      events.sort((a, b) => a.t - b.t);
+      events.forEach(ev => {
+        if (ev.type === "enter") {
+          poly.push({ x: ev.xEdge, y: ev.y });
+          const oy1 = side1 === "R" ? ev.well.yMin : ev.well.yMax;
+          const oy2 = side1 === "R" ? ev.well.yMax : ev.well.yMin;
+          const notchPts = makeDogboneNotchVertices(side1, oy1, oy2, ev.well.innerX, ev.well.yMin, ev.well.yMax, endmillDia);
+          notchPts.forEach(np => poly.push(np));
+        } else if (ev.type === "exit") {
+          poly.push({ x: ev.xEdge, y: ev.y });
+        }
+      });
+    }
+  }
+
+  return poly.length >= 4 ? poly : basePts;
+}
+
+function makeRegularPolygon(cx, cy, radius, sides, rotationRad = 0) {
+  const pts = [];
+  for (let i = 0; i < sides; i++) {
+    const a = rotationRad + (Math.PI * 2 * i) / sides;
+    pts.push({
+      x: cx + Math.cos(a) * radius,
+      y: cy + Math.sin(a) * radius
+    });
+  }
+  return pts;
+}
+
+function makeRoundedRectPoly(cx, cy, w, h, r) {
+  const pts = [];
+  const hw = w / 2;
+  const hl = h / 2;
+  const cr = Math.min(r, hw * 0.85, hl * 0.85);
+  const segs = 5;
+  const corners = [
+    { x: hw - cr, y: -hl + cr, a0: -Math.PI / 2, a1: 0 },
+    { x: hw - cr, y: hl - cr, a0: 0, a1: Math.PI / 2 },
+    { x: -hw + cr, y: hl - cr, a0: Math.PI / 2, a1: Math.PI },
+    { x: -hw + cr, y: -hl + cr, a0: Math.PI, a1: 1.5 * Math.PI }
+  ];
+  corners.forEach(c => {
+    for (let i = 0; i <= segs; i++) {
+      const a = c.a0 + (c.a1 - c.a0) * (i / segs);
+      pts.push({ x: cx + c.x + Math.cos(a) * cr, y: cy + c.y + Math.sin(a) * cr });
+    }
+  });
+  return pts;
+}
+
+function getWeightReductionPolygons() {
+  const { weightPattern, weightRows, weightCols, L, W, role, pocketDepth, wheelMountPos } = state;
+  if (weightPattern === "none") return [];
+
+  const wellW = wheelMountPos === "inboard" ? (geom.wellWidth || 24) : 4;
+  const innerHalfW = (W / 2) - wellW - 6;
+  const topY = (L / 2) - (role === "soccer" ? pocketDepth + 10 : 12);
+  const botY = -(L / 2) + 12;
+
+  const usableW = innerHalfW * 2;
+  const usableH = topY - botY;
+  if (usableW < 18 || usableH < 18) return [];
+
+  const cellW = usableW / weightCols;
+  const cellH = usableH / weightRows;
+  const gap = 3.2;
+  const maxR = Math.min((cellW - gap) / 2, (cellH - gap) / 2, 16);
+  if (maxR < 3.2) return [];
+
+  const polys = [];
+  for (let r = 0; r < weightRows; r++) {
+    for (let c = 0; c < weightCols; c++) {
+      const staggerX = (weightPattern === "hexagon" && weightCols > 1 && r % 2 === 1)
+        ? Math.min(cellW * 0.14, 2.5)
+        : ((weightPattern === "hexagon" && weightCols > 1) ? -Math.min(cellW * 0.14, 2.5) : 0);
+
+      const cx = -innerHalfW + cellW * (c + 0.5) + staggerX;
+      const cy = botY + cellH * (r + 0.5);
+
+      if (Math.abs(cx) + maxR > innerHalfW + 1) continue;
+
+      if (weightPattern === "hexagon") {
+        polys.push(makeRegularPolygon(cx, cy, maxR, 6, Math.PI / 6));
+      } else if (weightPattern === "octagon") {
+        polys.push(makeRegularPolygon(cx, cy, maxR, 8, Math.PI / 8));
+      } else {
+        const sw = Math.min(cellW - gap, 18);
+        const sh = Math.min(cellH - gap, 24);
+        polys.push(makeRoundedRectPoly(cx, cy, sw, sh, Math.min(sw, sh) * 0.35));
+      }
+    }
+  }
+
+  return polys;
 }
 
 function getAllDrillHoles() {
   const holes = [];
-  const { motor, genMotorMounts, genElecHoles, W, wheelMountPos, driveType, motorFlipY } = state;
+  const { motor, genMotorMounts, W, wheelMountPos, driveType, motorFlipY } = state;
   const { axlesY, wellWidth } = geom;
 
   if (genMotorMounts) {
@@ -2815,33 +3052,6 @@ function getAllDrillHoles() {
         }
       });
     });
-  }
-
-  if (genElecHoles) {
-    const addModuleHoles = (spec, tr) => {
-      if (!spec || spec.holeD <= 0 || spec.holeInset <= 0) return;
-      const effW = tr.rot === 90 ? spec.l : spec.w;
-      const effL = tr.rot === 90 ? spec.w : spec.l;
-      const hw = effW / 2 - spec.holeInset;
-      const hl = effL / 2 - spec.holeInset;
-      if (hw <= 1 || hl <= 1) return;
-
-      if (spec === REG_DB.xl6009 || spec === REG_DB.lm2596) {
-        [[-hw, -hl], [hw, hl]].forEach(([dx, dy]) => {
-          holes.push({ x: tr.x + dx, y: tr.y + dy, d: spec.holeD });
-        });
-      } else {
-        [[-hw, -hl], [hw, -hl], [hw, hl], [-hw, hl]].forEach(([dx, dy]) => {
-          holes.push({ x: tr.x + dx, y: tr.y + dy, d: spec.holeD });
-        });
-      }
-    };
-
-    addModuleHoles(MCU_DB[state.mcuKey], compTransform.mcu);
-    addModuleHoles(DRIVER_DB[state.driverKey], compTransform.driver);
-    if (state.regKey !== "none") {
-      addModuleHoles(REG_DB[state.regKey], compTransform.reg);
-    }
   }
 
   return holes;
@@ -3034,55 +3244,44 @@ function drawChassisOutline(bp) {
 }
 
 function drawWeightSlots(bp) {
-  const slots = getWeightReductionSlots();
-  slots.forEach(s => {
-    const x = w2sX(s.x);
-    const y = w2sY(s.y + s.h);
-    const w = s.w * view.zoom;
-    const h = s.h * view.zoom;
-
+  const polys = getWeightReductionPolygons();
+  polys.forEach(pts => {
+    if (!pts.length) return;
     ctx.beginPath();
-    ctx.roundRect(x, y, w, h, Math.min(w, h) * 0.35);
+    pts.forEach((p, i) => {
+      const sx = w2sX(p.x);
+      const sy = w2sY(p.y);
+      if (i === 0) ctx.moveTo(sx, sy);
+      else ctx.lineTo(sx, sy);
+    });
+    ctx.closePath();
+
     if (!bp) {
       ctx.fillStyle = "#0B0F19";
       ctx.fill();
     }
-    ctx.strokeStyle = bp ? "#7dd3fc" : "rgba(56, 189, 248, 0.55)";
-    ctx.lineWidth = 1.2;
+    ctx.strokeStyle = bp ? "#7dd3fc" : "rgba(56, 189, 248, 0.58)";
+    ctx.lineWidth = 1.25;
     ctx.stroke();
   });
 }
 
 function drawWheelWellsAndDogbones(bp) {
-  const { wheelWells } = geom;
-  const { endmillDia } = state;
-  const dbRadiusPx = (endmillDia / 2) * view.zoom;
+  if (bp) return;
 
+  const { wheelWells } = geom;
   wheelWells.forEach(w => {
     const x1 = w2sX(w.xMin);
     const x2 = w2sX(w.xMax);
     const y1 = w2sY(w.yMax);
     const y2 = w2sY(w.yMin);
 
-    if (!bp) {
-      ctx.fillStyle = "#0B0F19";
-      ctx.fillRect(x1, y1, x2 - x1, y2 - y1);
-    }
-
-    ctx.strokeStyle = bp ? "#ffffff" : "#f59e0b";
-    ctx.lineWidth = 1.6;
+    ctx.save();
+    ctx.strokeStyle = "rgba(245, 158, 11, 0.42)";
+    ctx.setLineDash([3, 3]);
+    ctx.lineWidth = 1;
     ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
-
-    if (endmillDia > 0) {
-      const innerX = w.side === "L" ? x2 : x1;
-      [y1, y2].forEach(cy => {
-        ctx.fillStyle = bp ? "#062846" : "#0B0F19";
-        ctx.beginPath();
-        ctx.arc(innerX, cy, Math.max(2.2, dbRadiusPx), 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-      });
-    }
+    ctx.restore();
   });
 }
 
@@ -3108,46 +3307,57 @@ function drawMotors() {
   const { motorBoxes, wheelCenterX } = geom;
 
   motorBoxes.forEach(mb => {
-    const x1 = w2sX(mb.xMin);
-    const x2 = w2sX(mb.xMax);
-    const y1 = w2sY(mb.yMax);
-    const y2 = w2sY(mb.yMin);
-
-    ctx.fillStyle = mb.colliding ? "rgba(239, 68, 68, 0.34)" : "rgba(250, 204, 21, 0.16)";
-    ctx.strokeStyle = mb.colliding ? "#ef4444" : (motor.form ? "#facc15" : "#10b981");
-    ctx.lineWidth = mb.colliding ? 2.2 : 1.5;
+    const dir = mb.side === "L" ? -1 : 1;
+    const dirY = mb.dirY || 1;
+    const mountEdge = mb.side === "L" ? mb.xMin : mb.xMax;
 
     if (motor.form === "tt_lurus") {
-      const gbSplitY = w2sY(mb.ay + mb.dirY * 25.5);
-      const gbY1 = mb.dirY === 1 ? gbSplitY : y1;
-      const gbY2 = mb.dirY === 1 ? y2 : gbSplitY;
-      ctx.fillRect(x1, gbY1, x2 - x1, gbY2 - gbY1);
-      ctx.strokeRect(x1, gbY1, x2 - x1, gbY2 - gbY1);
+      const gx1 = w2sX(mb.xMin);
+      const gx2 = w2sX(mb.xMax);
+      const gy1 = w2sY(mb.ay + (dirY === 1 ? 25.5 : 11.5));
+      const gy2 = w2sY(mb.ay + (dirY === 1 ? -11.5 : -25.5));
 
-      const mY1 = mb.dirY === 1 ? y1 : gbSplitY;
-      const mY2 = mb.dirY === 1 ? gbSplitY : y2;
-      ctx.fillStyle = mb.colliding ? "rgba(239, 68, 68, 0.4)" : "rgba(203, 213, 225, 0.25)";
-      const mInset = 2 * view.zoom;
-      ctx.fillRect(x1 + mInset, mY1, (x2 - x1) - mInset * 2, mY2 - mY1);
-      ctx.strokeRect(x1 + mInset, mY1, (x2 - x1) - mInset * 2, mY2 - mY1);
+      ctx.fillStyle = mb.colliding ? "rgba(239, 68, 68, 0.34)" : "rgba(234, 179, 8, 0.24)";
+      ctx.strokeStyle = mb.colliding ? "#ef4444" : "#eab308";
+      ctx.lineWidth = mb.colliding ? 2.2 : 1.6;
+      ctx.fillRect(gx1, gy1, gx2 - gx1, gy2 - gy1);
+      ctx.strokeRect(gx1, gy1, gx2 - gx1, gy2 - gy1);
+
+      const mx1 = w2sX(mb.xMin + 2.25);
+      const mx2 = w2sX(mb.xMax - 2.25);
+      const my1 = w2sY(mb.ay + (dirY === 1 ? 53.5 : -25.5));
+      const my2 = w2sY(mb.ay + (dirY === 1 ? 25.5 : -53.5));
+      ctx.fillStyle = mb.colliding ? "rgba(239, 68, 68, 0.25)" : "rgba(148, 163, 184, 0.22)";
+      ctx.fillRect(mx1, my1, mx2 - mx1, my2 - my1);
+      ctx.strokeRect(mx1, my1, mx2 - mx1, my2 - my1);
     } else if (motor.form === "tt_siku") {
-      const gbSplitX = mb.side === "L" ? w2sX(mb.xMin + 22.5) : w2sX(mb.xMax - 22.5);
-      const gbX1 = mb.side === "L" ? x1 : gbSplitX;
-      const gbX2 = mb.side === "L" ? gbSplitX : x2;
+      const gbX1 = mb.side === "L" ? mountEdge : mountEdge - 22.5;
+      const gbX2 = mb.side === "L" ? mountEdge + 22.5 : mountEdge;
+      const gy1 = w2sY(mb.ay + (dirY === 1 ? 25.5 : 11.5));
+      const gy2 = w2sY(mb.ay + (dirY === 1 ? -11.5 : -25.5));
 
-      ctx.fillRect(gbX1, y1, gbX2 - gbX1, y2 - y1);
-      ctx.strokeRect(gbX1, y1, gbX2 - gbX1, y2 - y1);
+      ctx.fillStyle = mb.colliding ? "rgba(239, 68, 68, 0.34)" : "rgba(234, 179, 8, 0.24)";
+      ctx.strokeStyle = mb.colliding ? "#ef4444" : "#eab308";
+      ctx.lineWidth = mb.colliding ? 2.2 : 1.6;
+      ctx.fillRect(w2sX(gbX1), gy1, w2sX(gbX2) - w2sX(gbX1), gy2 - gy1);
+      ctx.strokeRect(w2sX(gbX1), gy1, w2sX(gbX2) - w2sX(gbX1), gy2 - gy1);
 
-      const mTipX1 = mb.side === "L" ? gbSplitX : x1;
-      const mTipX2 = mb.side === "L" ? x2 : gbSplitX;
-      const mSplitY = w2sY(mb.ay + mb.dirY * 7.5);
-      const mY1 = mb.dirY === 1 ? y1 : mSplitY;
-      const mY2 = mb.dirY === 1 ? mSplitY : y2;
-      ctx.fillStyle = mb.colliding ? "rgba(239, 68, 68, 0.4)" : "rgba(203, 213, 225, 0.25)";
-      ctx.fillRect(mTipX1, mY1, mTipX2 - mTipX1, mY2 - mY1);
-      ctx.strokeRect(mTipX1, mY1, mTipX2 - mTipX1, mY2 - mY1);
+      const motX1 = mb.side === "L" ? gbX2 : gbX1 - 28.0;
+      const motX2 = mb.side === "L" ? gbX2 + 28.0 : gbX1;
+      const my1 = w2sY(mb.ay + (dirY === 1 ? 24.5 : -6.5));
+      const my2 = w2sY(mb.ay + (dirY === 1 ? 6.5 : -24.5));
+      ctx.fillStyle = mb.colliding ? "rgba(239, 68, 68, 0.25)" : "rgba(148, 163, 184, 0.22)";
+      ctx.fillRect(w2sX(motX1), my1, w2sX(motX2) - w2sX(motX1), my2 - my1);
+      ctx.strokeRect(w2sX(motX1), my1, w2sX(motX2) - w2sX(motX1), my2 - my1);
     } else {
+      const x1 = w2sX(mb.xMin);
+      const x2 = w2sX(mb.xMax);
+      const y1 = w2sY(mb.yMax);
+      const y2 = w2sY(mb.yMin);
+
       ctx.fillStyle = mb.colliding ? "rgba(239, 68, 68, 0.34)" : "rgba(16, 185, 129, 0.18)";
+      ctx.strokeStyle = mb.colliding ? "#ef4444" : "#10b981";
+      ctx.lineWidth = mb.colliding ? 2.2 : 1.5;
       ctx.fillRect(x1, y1, x2 - x1, y2 - y1);
       ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
 
@@ -3158,15 +3368,15 @@ function drawMotors() {
       ctx.stroke();
     }
 
-    const dir = mb.side === "L" ? -1 : 1;
-    const shaftStart = mb.side === "L" ? mb.xMin : mb.xMax;
+    // Poros Roda (Shaft)
+    const shaftStart = mountEdge;
     const shaftEnd = dir * (wheelCenterX + wheelWidth * 0.25);
     const sx1 = w2sX(Math.min(shaftStart, shaftEnd));
     const sx2 = w2sX(Math.max(shaftStart, shaftEnd));
     const sy1 = w2sY(mb.ay + motor.shaftD / 2);
     const sy2 = w2sY(mb.ay - motor.shaftD / 2);
 
-    ctx.fillStyle = (motor.form === "tt_lurus" || motor.form === "tt_siku") ? "#f8fafc" : "#cbd5e1";
+    ctx.fillStyle = "#e2e8f0";
     ctx.fillRect(sx1, sy1, sx2 - sx1, sy2 - sy1);
   });
 }
@@ -3282,15 +3492,14 @@ function drawElectronics() {
     const y2 = w2sY(eb.yMin);
     const wPx = x2 - x1;
     const hPx = y2 - y1;
-    const isSel = eb.key === selectedCompKey;
-    const isBad = eb.colliding || eb.outOfBounds;
+    const isSelected = eb.key === selectedCompKey;
+    const hasErr = eb.colliding || eb.outOfBounds;
 
     ctx.save();
-    ctx.fillStyle = isBad ? "rgba(239, 68, 68, 0.34)" : (eb.color + "2c");
-    ctx.strokeStyle = isBad ? "#ef4444" : (isSel ? "#facc15" : eb.color);
-    ctx.lineWidth = isSel ? 2.4 : (isBad ? 2.0 : 1.4);
-
-    if (!isSel) ctx.setLineDash([4, 2]);
+    ctx.fillStyle = hasErr ? "rgba(239, 68, 68, 0.36)" : (eb.color + "28");
+    ctx.strokeStyle = hasErr ? "#ef4444" : (isSelected ? "#ffffff" : eb.color);
+    ctx.lineWidth = isSelected ? 2.2 : 1.4;
+    if (!isSelected) ctx.setLineDash([4, 2]);
     ctx.fillRect(x1, y1, wPx, hPx);
     ctx.strokeRect(x1, y1, wPx, hPx);
     ctx.setLineDash([]);
@@ -3299,36 +3508,23 @@ function drawElectronics() {
       const { cols, rows } = eb.extra;
       const effCols = eb.rot === 90 ? rows : cols;
       const effRows = eb.rot === 90 ? cols : rows;
-      ctx.strokeStyle = "rgba(216, 180, 254, 0.45)";
+      ctx.strokeStyle = "rgba(255,255,255,0.28)";
       ctx.lineWidth = 1;
       for (let c = 1; c < effCols; c++) {
-        const gx = x1 + (wPx * c) / effCols;
-        ctx.beginPath(); ctx.moveTo(gx, y1 + 2); ctx.lineTo(gx, y2 - 2); ctx.stroke();
+        const lx = x1 + (wPx * c) / effCols;
+        ctx.beginPath(); ctx.moveTo(lx, y1); ctx.lineTo(lx, y2); ctx.stroke();
       }
       for (let r = 1; r < effRows; r++) {
-        const gy = y1 + (hPx * r) / effRows;
-        ctx.beginPath(); ctx.moveTo(x1 + 2, gy); ctx.lineTo(x2 - 2, gy); ctx.stroke();
+        const ly = y1 + (hPx * r) / effRows;
+        ctx.beginPath(); ctx.moveTo(x1, ly); ctx.lineTo(x2, ly); ctx.stroke();
       }
     }
 
-    if (isSel) {
-      ctx.fillStyle = "#facc15";
-      [[x1, y1], [x2, y1], [x2, y2], [x1, y2]].forEach(([cx, cy]) => {
-        ctx.fillRect(cx - 2.5, cy - 2.5, 5, 5);
-      });
-    }
-
-    if (wPx > 22 && hPx > 12) {
-      ctx.fillStyle = isBad ? "#fca5a5" : "#f8fafc";
+    if (wPx > 24 && hPx > 14) {
+      ctx.fillStyle = hasErr ? "#fca5a5" : "#f8fafc";
       ctx.font = "700 9.5px sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText(eb.label, (x1 + x2) / 2, (y1 + y2) / 2 + 2);
-
-      if (hPx > 24 && wPx > 34) {
-        ctx.fillStyle = "#cbd5e1";
-        ctx.font = "600 8px monospace";
-        ctx.fillText(`${eb.w.toFixed(0)}×${eb.l.toFixed(0)}mm`, (x1 + x2) / 2, (y1 + y2) / 2 + 11);
-      }
+      ctx.fillText(eb.label, (x1 + x2) / 2, (y1 + y2) / 2 + 3);
     }
     ctx.restore();
   });
@@ -3417,7 +3613,7 @@ function drawDimV(x, yTop, yBot, label) {
 // 11. DESKTOP MOUSE & MOBILE MULTI-TOUCH GESTURES (1MM GRID SNAP)
 // ============================================================================
 function hitTestElec(wx, wy) {
-  if (!layers.elec || layers.cleanBlueprint) return null;
+  if (!layers.elec || layers.cleanBlueprint || !geom.elecBoxes) return null;
   for (let i = geom.elecBoxes.length - 1; i >= 0; i--) {
     const eb = geom.elecBoxes[i];
     if (wx >= eb.xMin && wx <= eb.xMax && wy >= eb.yMin && wy <= eb.yMax) {
@@ -3626,28 +3822,8 @@ function exportDXF() {
 
   writePoly(getChassisPolygon(), "CUT_OUTER");
 
-  getWeightReductionSlots().forEach(s => {
-    writePoly([
-      { x: s.x, y: s.y },
-      { x: s.x + s.w, y: s.y },
-      { x: s.x + s.w, y: s.y + s.h },
-      { x: s.x, y: s.y + s.h }
-    ], "CUT_INNER");
-  });
-
-  geom.wheelWells.forEach(w => {
-    writePoly([
-      { x: w.xMin, y: w.yMin },
-      { x: w.xMax, y: w.yMin },
-      { x: w.xMax, y: w.yMax },
-      { x: w.xMin, y: w.yMax }
-    ], "CUT_INNER");
-
-    if (state.endmillDia > 0) {
-      const ix = w.side === "L" ? w.xMax : w.xMin;
-      writeCircle(ix, w.yMin, state.endmillDia / 2, "CUT_INNER");
-      writeCircle(ix, w.yMax, state.endmillDia / 2, "CUT_INNER");
-    }
+  getWeightReductionPolygons().forEach(polyPts => {
+    writePoly(polyPts, "CUT_INNER");
   });
 
   getAllDrillHoles().forEach(h => {
@@ -3660,7 +3836,7 @@ function exportDXF() {
   const safeName = currentProjectName.replace(/[^a-zA-Z0-9_-]/g, "_");
   const blob = new Blob([lines.join("\n")], { type: "application/dxf" });
   triggerDownload(blob, `${safeName}_${state.L}x${state.W}mm.dxf`);
-  showToast("DXF R12 (mm) berhasil diekspor!");
+  showToast("DXF R12 (Outer Tercoak Ban) berhasil diekspor!");
 }
 
 function exportSVG1to1() {
@@ -3673,18 +3849,9 @@ function exportSVG1to1() {
   const polyPoints = getChassisPolygon().map(p => `${p.x.toFixed(3)},${(-p.y).toFixed(3)}`).join(" ");
 
   let innerXml = "";
-  getWeightReductionSlots().forEach(s => {
-    innerXml += `<rect x="${s.x.toFixed(3)}" y="${(-(s.y + s.h)).toFixed(3)}" width="${s.w.toFixed(3)}" height="${s.h.toFixed(3)}" rx="3" fill="none" stroke="#0284c7" stroke-width="0.25"/>\n`;
-  });
-
-  geom.wheelWells.forEach(w => {
-    innerXml += `<rect x="${w.xMin.toFixed(3)}" y="${(-w.yMax).toFixed(3)}" width="${w.w.toFixed(3)}" height="${w.l.toFixed(3)}" fill="none" stroke="#0284c7" stroke-width="0.25"/>\n`;
-    if (state.endmillDia > 0) {
-      const ix = w.side === "L" ? w.xMax : w.xMin;
-      const r = state.endmillDia / 2;
-      innerXml += `<circle cx="${ix.toFixed(3)}" cy="${(-w.yMin).toFixed(3)}" r="${r.toFixed(3)}" fill="none" stroke="#0284c7" stroke-width="0.2"/>\n`;
-      innerXml += `<circle cx="${ix.toFixed(3)}" cy="${(-w.yMax).toFixed(3)}" r="${r.toFixed(3)}" fill="none" stroke="#0284c7" stroke-width="0.2"/>\n`;
-    }
+  getWeightReductionPolygons().forEach(pts => {
+    const pStr = pts.map(p => `${p.x.toFixed(3)},${(-p.y).toFixed(3)}`).join(" ");
+    innerXml += `<polygon points="${pStr}" fill="none" stroke="#0284c7" stroke-width="0.25"/>\n`;
   });
 
   let holesXml = "";
@@ -3844,7 +4011,7 @@ function setupPWA() {
 
   if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
     const swCode = `
-      const CACHE_NAME = 'robocad-dmarchx-v1';
+      const CACHE_NAME = 'robocad-dmarchx-v2';
       self.addEventListener('install', event => {
         self.skipWaiting();
         event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(['./']).catch(() => {})));
