@@ -1288,11 +1288,37 @@
             <div class="grid-2" id="lfTboneSpecRow">
               <div class="field">
                 <label>Panjang Dek Blkg (mm)</label>
-                <input type="number" id="lfDeckLength" value="68" min="40" max="120" oninput="onParamChange()">
+                <input type="number" id="lfDeckLength" value="68" min="40" max="140" oninput="onParamChange()">
               </div>
               <div class="field">
                 <label>Lebar Leher Truss (mm)</label>
-                <input type="number" id="lfNeckWidth" value="30" min="18" max="55" oninput="onParamChange()">
+                <input type="number" id="lfNeckWidth" value="30" min="18" max="60" oninput="onParamChange()">
+              </div>
+            </div>
+
+            <div class="grid-3" id="lfNeckHolesRow1">
+              <div class="field">
+                <label>Offset Y Lubang</label>
+                <input type="number" id="lfNeckHoleOffsetY" value="5" min="0" max="60" step="1" oninput="onParamChange()">
+              </div>
+              <div class="field">
+                <label>Jumlah Lubang</label>
+                <input type="number" id="lfNeckHoleCount" value="2" min="0" max="8" step="1" oninput="onParamChange()">
+              </div>
+              <div class="field">
+                <label>Panjang Lubang</label>
+                <input type="number" id="lfNeckHoleLen" value="14" min="4" max="50" step="1" oninput="onParamChange()">
+              </div>
+            </div>
+
+            <div class="grid-2" id="lfNeckHolesRow2">
+              <div class="field">
+                <label>Lebar Lubang Leher (mm)</label>
+                <input type="number" id="lfNeckHoleWidth" value="18" min="6" max="45" step="1" oninput="onParamChange()">
+              </div>
+              <div class="field">
+                <label>Jarak Antar Lubang (mm)</label>
+                <input type="number" id="lfNeckHoleGap" value="4" min="2" max="20" step="1" oninput="onParamChange()">
               </div>
             </div>
 
@@ -1966,6 +1992,11 @@ function serializeDesign(customName) {
       sensorCurveDir: document.getElementById("sensorCurveDir").value,
       lfDeckLength: document.getElementById("lfDeckLength").value,
       lfNeckWidth: document.getElementById("lfNeckWidth").value,
+      lfNeckHoleOffsetY: document.getElementById("lfNeckHoleOffsetY").value,
+      lfNeckHoleCount: document.getElementById("lfNeckHoleCount").value,
+      lfNeckHoleLen: document.getElementById("lfNeckHoleLen").value,
+      lfNeckHoleWidth: document.getElementById("lfNeckHoleWidth").value,
+      lfNeckHoleGap: document.getElementById("lfNeckHoleGap").value,
       lfBallCaster: document.getElementById("lfBallCaster").checked,
       scoopLength: document.getElementById("scoopLength").value,
       sumoSensors: document.getElementById("sumoSensors").value,
@@ -2324,19 +2355,28 @@ function autoArrangeElectronics(doRender = true) {
   const maxAllowedW = Math.max(25, usableHalfW * 2);
 
   if (state.shape === "lf_tbone") {
-    const deckL = Math.max(40, Math.min(L - 25, state.lfDeckLength || 68));
+    const batM = getBatteryPackMetrics();
+    const minRequiredDeck = Math.min(L - 20, Math.max(40, Math.min(batM.w, batM.l) + 10));
+    if ((state.lfDeckLength || 68) < minRequiredDeck) {
+      document.getElementById("lfDeckLength").value = Math.ceil(minRequiredDeck);
+      state.lfDeckLength = Math.ceil(minRequiredDeck);
+    }
+    const deckL = Math.max(40, Math.min(L - 20, state.lfDeckLength || 68));
     const deckCenterY = -(L / 2) + deckL / 2;
-    compTransform.battery = { x: 0, y: Math.round(deckCenterY + 8), rot: 90 };
-    compTransform.mcu = { x: -16, y: Math.round(deckCenterY - 12), rot: 0 };
-    compTransform.driver = { x: 16, y: Math.round(deckCenterY - 12), rot: 0 };
-    compTransform.reg = { x: 0, y: Math.round(deckCenterY - 12), rot: 90 };
+    const batRot = (batM.w > batM.l && batM.w <= W - 12) ? 0 : (batM.l <= W - 12 ? 90 : 0);
+    const effBatH = batRot === 90 ? batM.w : batM.l;
+    const batY = Math.round(Math.min(-(L / 2) + deckL - effBatH / 2 - 4, deckCenterY + 6));
+    compTransform.battery = { x: 0, y: batY, rot: batRot };
+    compTransform.mcu = { x: -16, y: Math.round(-(L / 2) + 16), rot: 0 };
+    compTransform.driver = { x: 16, y: Math.round(-(L / 2) + 16), rot: 0 };
+    compTransform.reg = { x: 0, y: Math.round(-(L / 2) + 16), rot: 90 };
 
     syncCompInspectorUI();
     if (doRender) {
       computeGeometry();
       renderCAD();
       persistLastActiveDesign();
-      showToast("Komponen Line Follower ditata pada dek belakang!");
+      showToast("Komponen & dek belakang LF disesuaikan dengan ukuran baterai!");
     }
     return;
   }
@@ -2635,6 +2675,8 @@ function readInputs() {
   const sensorShape = document.getElementById("sensorShape").value;
   document.getElementById("lfCurveRow").style.display = sensorShape === "curved" ? "grid" : "none";
   document.getElementById("lfTboneSpecRow").style.display = shape === "lf_tbone" ? "grid" : "none";
+  document.getElementById("lfNeckHolesRow1").style.display = shape === "lf_tbone" ? "grid" : "none";
+  document.getElementById("lfNeckHolesRow2").style.display = shape === "lf_tbone" ? "grid" : "none";
   document.getElementById("sensorCurveVal").textContent = (document.getElementById("sensorCurveDepth").value || 14) + " mm";
 
   const stackedChassis = document.getElementById("stackedChassis").checked;
@@ -2721,6 +2763,11 @@ function readInputs() {
     sensorCurveDir: document.getElementById("sensorCurveDir").value || "forward",
     lfDeckLength: parseFloat(document.getElementById("lfDeckLength").value) || 68,
     lfNeckWidth: parseFloat(document.getElementById("lfNeckWidth").value) || 30,
+    lfNeckHoleOffsetY: Math.max(0, parseFloat(document.getElementById("lfNeckHoleOffsetY").value) || 0),
+    lfNeckHoleCount: Math.max(0, parseInt(document.getElementById("lfNeckHoleCount").value) || 0),
+    lfNeckHoleLen: Math.max(3, parseFloat(document.getElementById("lfNeckHoleLen").value) || 14),
+    lfNeckHoleWidth: Math.max(4, parseFloat(document.getElementById("lfNeckHoleWidth").value) || 18),
+    lfNeckHoleGap: Math.max(1.5, parseFloat(document.getElementById("lfNeckHoleGap").value) || 4),
     lfBallCaster: document.getElementById("lfBallCaster").checked,
     scoopLength: parseFloat(document.getElementById("scoopLength").value) || 16,
     sumoSensors: parseInt(document.getElementById("sumoSensors").value) || 5,
@@ -3076,9 +3123,16 @@ function computeGeometry() {
       }
     } else {
       const validMaxY = state.shape === "lf_tbone"
-        ? -(L / 2) + Math.min(L - 24, state.lfDeckLength) - 1
+        ? -(L / 2) + Math.min(L - 20, state.lfDeckLength) - 1
         : (L / 2) - 1;
-      if (eb.xMin < -W / 2 + 1 || eb.xMax > W / 2 - 1 || eb.yMin < -L / 2 + 1 || eb.yMax > validMaxY) {
+      // Izinkan baterai memanjang melewati dek belakang jika masuk ke dalam lebar leher LF
+      const fitsInNeck = state.shape === "lf_tbone" &&
+        eb.key === "battery" &&
+        eb.xMin >= -(state.lfNeckWidth / 2 - 2) &&
+        eb.xMax <= (state.lfNeckWidth / 2 - 2) &&
+        eb.yMax <= (L / 2) + (state.sensorOverhang || 58) - 22;
+
+      if (eb.xMin < -W / 2 + 1 || eb.xMax > W / 2 - 1 || eb.yMin < -L / 2 + 1 || (!fitsInNeck && eb.yMax > validMaxY)) {
         eb.outOfBounds = true;
         elecOutOfBounds = true;
       }
@@ -3786,35 +3840,20 @@ function getWeightReductionPolygons() {
     }
 
     const casterZoneBot = state.lfBallCaster ? (headBaseY - 36) : (headBaseY - 22);
-    const trussBot = deckTopY + 5;
-    const trussSpan = casterZoneBot - trussBot;
-    if (trussSpan > 14 && neckHalfW >= 11) {
-      const bays = Math.max(1, Math.min(3, Math.floor(trussSpan / 18)));
-      const bayH = (trussSpan - (bays - 1) * 3.5) / bays;
-      const holeW = (neckHalfW - 4.5) * 2;
-      for (let b = 0; b < bays; b++) {
-        const by = trussBot + b * (bayH + 3.5) + bayH / 2;
-        polys.push(makeRoundedRectPoly(0, by, holeW, Math.max(6, bayH - 2), 2.2));
-      }
-    }
+    const holeCount = state.lfNeckHoleCount !== undefined ? state.lfNeckHoleCount : 2;
+    const startOffsetY = state.lfNeckHoleOffsetY !== undefined ? state.lfNeckHoleOffsetY : 5;
+    const holeLen = state.lfNeckHoleLen || 14;
+    const holeGap = state.lfNeckHoleGap || 4;
+    const maxSafeHoleW = Math.max(4, (neckHalfW - 2.5) * 2);
+    const holeW = Math.min(maxSafeHoleW, state.lfNeckHoleWidth || 18);
 
-    if (weightPattern !== "none") {
-      const wellW = wheelMountPos === "inboard" ? (geom.wellWidth || 20) : 4;
-      const innerHalfW = (W / 2) - wellW - 14;
-      const rTop = deckTopY - 8;
-      const rBot = -hl + 8;
-      if (innerHalfW > 10 && (rTop - rBot) > 14) {
-        const cols = Math.min(weightCols, 3);
-        const cellW = (innerHalfW * 2) / cols;
-        const rad = Math.min((cellW - 4) / 2, (rTop - rBot - 4) / 2, 11);
-        if (rad >= 3) {
-          for (let c = 0; c < cols; c++) {
-            const cx = -innerHalfW + cellW * (c + 0.5);
-            const cy = (rTop + rBot) / 2;
-            if (weightPattern === "hexagon") polys.push(makeRegularPolygon(cx, cy, rad, 6, Math.PI / 6));
-            else if (weightPattern === "octagon") polys.push(makeRegularPolygon(cx, cy, rad, 8, Math.PI / 8));
-            else polys.push(makeRoundedRectPoly(cx, cy, rad * 1.6, rad * 1.6, 2.5));
-          }
+    if (holeCount > 0 && neckHalfW >= 7) {
+      for (let b = 0; b < holeCount; b++) {
+        const yBot = deckTopY + startOffsetY + b * (holeLen + holeGap);
+        const yTop = yBot + holeLen;
+        if (yTop <= casterZoneBot) {
+          const by = (yBot + yTop) / 2;
+          polys.push(makeRoundedRectPoly(0, by, holeW, holeLen, Math.min(2.2, holeW * 0.25, holeLen * 0.25)));
         }
       }
     }
