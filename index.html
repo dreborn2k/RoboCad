@@ -1095,6 +1095,31 @@
           </div>
 
           <label class="check-row">
+            <input type="checkbox" id="stackedChassis" onchange="onParamChange()">
+            Sasis Tumpuk (2-Deck Upper Plate + 4× Spacer M3)
+          </label>
+
+          <div id="stackedOptsBox" style="display:none; flex-direction:column; gap:6px;">
+            <div class="grid-2">
+              <div class="field">
+                <label>Tinggi Spacer (mm)</label>
+                <input type="number" id="spacerHeight" value="25" min="10" max="80" step="1" oninput="onParamChange()">
+              </div>
+              <div class="field">
+                <label>Lubang Spacer</label>
+                <select id="spacerHoleDia" onchange="onParamChange()">
+                  <option value="2.5">M2.5 (Ø2.6 mm)</option>
+                  <option value="3.2" selected>M3 (Ø3.2 mm)</option>
+                  <option value="4.2">M4 (Ø4.2 mm)</option>
+                </select>
+              </div>
+            </div>
+            <div class="spec-box" id="stackedScopeNote">
+              Mode Deck Atas: Full Area Sasis (Soccer / Sumo)
+            </div>
+          </div>
+
+          <label class="check-row">
             <input type="checkbox" id="engraveFrontMark" checked onchange="onParamChange()">
             Ukiran Tanda Depan (▲ FRONT) pada Layer ENGRAVE
           </label>
@@ -1828,7 +1853,7 @@ function setProjectName(name) {
 function serializeDesign(customName) {
   return {
     app: "RoboCAD2D",
-    version: 6,
+    version: 7,
     projectName: customName || currentProjectName,
     savedAt: new Date().toISOString(),
     inputs: {
@@ -1839,6 +1864,9 @@ function serializeDesign(customName) {
       chassisThickness: document.getElementById("chassisThickness").value,
       cornerRadius: document.getElementById("cornerRadius").value,
       frontTaperRatio: document.getElementById("frontTaperRatio").value,
+      stackedChassis: document.getElementById("stackedChassis").checked,
+      spacerHeight: document.getElementById("spacerHeight").value,
+      spacerHoleDia: document.getElementById("spacerHoleDia").value,
       engraveFrontMark: document.getElementById("engraveFrontMark").checked,
       weightPattern: document.getElementById("weightPattern").value,
       weightRows: document.getElementById("weightRows").value,
@@ -2332,6 +2360,9 @@ function applyPreset(key, saveState = true) {
     setV("chassisWidth", 100);
     setV("chassisThickness", "3.0");
     setV("cornerRadius", 5);
+    setC("stackedChassis", false);
+    setV("spacerHeight", 25);
+    setV("spacerHoleDia", "3.2");
     setC("engraveFrontMark", true);
     setV("weightPattern", "none");
     setV("weightRows", 2);
@@ -2369,6 +2400,9 @@ function applyPreset(key, saveState = true) {
     setV("chassisWidth", 165);
     setV("chassisThickness", "3.0");
     setV("cornerRadius", 12);
+    setC("stackedChassis", false);
+    setV("spacerHeight", 25);
+    setV("spacerHoleDia", "3.2");
     setC("engraveFrontMark", true);
     setV("weightPattern", "hexagon");
     setV("weightRows", 3);
@@ -2407,6 +2441,9 @@ function applyPreset(key, saveState = true) {
     setV("chassisWidth", 140);
     setV("chassisThickness", "3.0");
     setV("cornerRadius", 14);
+    setC("stackedChassis", false);
+    setV("spacerHeight", 25);
+    setV("spacerHoleDia", "3.2");
     setC("engraveFrontMark", true);
     setV("weightPattern", "octagon");
     setV("weightRows", 2);
@@ -2446,6 +2483,9 @@ function applyPreset(key, saveState = true) {
     setV("lfNeckWidth", 30);
     setV("chassisThickness", "2.0");
     setV("cornerRadius", 6);
+    setC("stackedChassis", false);
+    setV("spacerHeight", 20);
+    setV("spacerHoleDia", "3.2");
     setC("engraveFrontMark", true);
     setV("weightPattern", "hexagon");
     setV("weightRows", 2);
@@ -2556,6 +2596,9 @@ function readInputs() {
   const shape = document.getElementById("chassisShape").value;
   document.getElementById("taperRow").style.display = shape === "tapered" ? "flex" : "none";
 
+  const stackedChassis = document.getElementById("stackedChassis").checked;
+  document.getElementById("stackedOptsBox").style.display = stackedChassis ? "flex" : "none";
+
   const weightPattern = document.getElementById("weightPattern").value;
   document.getElementById("weightGridRow").style.display = weightPattern === "none" ? "none" : "grid";
 
@@ -2571,6 +2614,13 @@ function readInputs() {
   document.getElementById("roleSoccerBox").style.display = (role === "soccer" && !showLfModule) ? "flex" : "none";
   document.getElementById("roleLfBox").style.display = showLfModule ? "flex" : "none";
   document.getElementById("roleSumoBox").style.display = (role === "sumo" && !showLfModule) ? "flex" : "none";
+
+  const scopeEl = document.getElementById("stackedScopeNote");
+  if (scopeEl) {
+    scopeEl.textContent = showLfModule
+      ? "Mode Deck Atas LF: Hanya Body Belakang (Rear Deck) + 4× Spacer"
+      : "Mode Deck Atas: Full Area Sasis (Soccer / Sumo) + 4× Spacer";
+  }
 
   const sensorShape = document.getElementById("sensorShape").value;
   document.getElementById("lfCurveRow").style.display = sensorShape === "curved" ? "grid" : "none";
@@ -2599,6 +2649,9 @@ function readInputs() {
     thickness: parseFloat(document.getElementById("chassisThickness").value) || 3.0,
     cornerRadius: parseFloat(document.getElementById("cornerRadius").value) || 12,
     frontTaperRatio: parseFloat(document.getElementById("frontTaperRatio").value) || 50,
+    stackedChassis,
+    spacerHeight: parseFloat(document.getElementById("spacerHeight").value) || 25,
+    spacerHoleDia: parseFloat(document.getElementById("spacerHoleDia").value) || 3.2,
     engraveFrontMark: document.getElementById("engraveFrontMark").checked,
     weightPattern,
     weightRows: Math.max(1, Math.min(8, parseInt(document.getElementById("weightRows").value) || 3)),
@@ -2712,7 +2765,6 @@ function computeRecommendedCoG(axlesY) {
     const rearAxleY = axlesY.length ? Math.min(...axlesY) : -(L / 2) * 0.68;
     const frontCasterY = (L / 2) + (sensorOverhang || 58) - 26;
     const span = Math.max(20, frontCasterY - rearAxleY);
-    // ~22% di depan poros belakang => ~78% traksi pada roda penggerak & ~22% tekanan pada caster depan
     const targetY = rearAxleY + span * 0.22;
     return {
       x: targetX,
@@ -2731,7 +2783,6 @@ function computeRecommendedCoG(axlesY) {
     };
   }
 
-  // Soccer Bot (2WD / 4WD): sejajar titik tengah sumbu roda agar rotasi 360° seimbang
   const axleMidY = axlesY.length ? axlesY.reduce((a, b) => a + b, 0) / axlesY.length : 0;
   return {
     x: targetX,
@@ -2996,13 +3047,29 @@ function computeGeometry() {
   const plateCentroidY = areaMomentY / netAreaMm2;
   const plateWeight = (netAreaMm2 / 100) * (thickness / 10) * 1.25;
 
+  // Hitung massa tambahan Deck Atas & 4x Spacer jika opsi Sasis Tumpuk aktif
+  const stackedDeck = getStackedUpperDeckData();
+  let upperDeckWeight = 0;
+  let upperDeckCentroidY = 0;
+  if (stackedDeck) {
+    const uAreaInfo = computePolygonAreaAndCentroid(stackedDeck.localPoly);
+    let uNetArea = uAreaInfo.area;
+    stackedDeck.localInnerPolys.forEach(p => {
+      uNetArea -= computePolygonAreaAndCentroid(p).area;
+    });
+    uNetArea = Math.max(150, uNetArea);
+    const spacerUnitW = 1.2 + (state.spacerHeight || 25) * 0.14;
+    upperDeckWeight = (uNetArea / 100) * (thickness / 10) * 1.25 + spacerUnitW * 4;
+    upperDeckCentroidY = uAreaInfo.cy;
+  }
+
   const motorsWeight = motor.weight * numMotors;
   const wheelsWeight = Math.round((Math.PI * Math.pow(wheelDia / 20, 2) * (wheelWidth / 10) * TIRE_DB[tireType].density * 1000 + 8) * numMotors);
   const sensorFrontWeight = (state.shape === "lf_tbone" || state.role === "line_follower") ? (8 + state.sensorChannels * 0.6) : 0;
   const sensorFrontY = (L / 2) + (state.sensorOverhang || 58) - 8;
   const elecWeightSum = elecBoxes.reduce((acc, b) => acc + b.weight, 0);
 
-  const totalWeight = Math.round(plateWeight + motorsWeight + wheelsWeight + elecWeightSum + sensorFrontWeight + 15);
+  const totalWeight = Math.round(plateWeight + upperDeckWeight + motorsWeight + wheelsWeight + elecWeightSum + sensorFrontWeight + 15);
 
   let sumWX = 0;
   let sumWY = 0;
@@ -3010,6 +3077,9 @@ function computeGeometry() {
   if (state.realCogMode) {
     sumWX += plateCentroidX * plateWeight;
     sumWY += plateCentroidY * plateWeight;
+    if (stackedDeck && upperDeckWeight > 0) {
+      sumWY += upperDeckCentroidY * upperDeckWeight;
+    }
   }
 
   motorBoxes.forEach(mb => {
@@ -3057,6 +3127,7 @@ function computeGeometry() {
   geom.frontLoadPct = frontLoadPct;
   geom.rearLoadPct = rearLoadPct;
   geom.tireRec = tireRec;
+  geom.stackedDeck = stackedDeck;
 
   const cogSignX = cogX >= 0 ? "+" : "";
   const cogSignY = cogY >= 0 ? "+" : "";
@@ -3092,6 +3163,24 @@ function computeGeometry() {
   getAllDrillHoles().forEach(h => {
     cutLen += Math.PI * h.d;
   });
+
+  if (stackedDeck) {
+    for (let i = 0; i < stackedDeck.poly.length; i++) {
+      const p1 = stackedDeck.poly[i];
+      const p2 = stackedDeck.poly[(i + 1) % stackedDeck.poly.length];
+      cutLen += Math.hypot(p2.x - p1.x, p2.y - p1.y);
+    }
+    stackedDeck.innerPolys.forEach(poly => {
+      for (let i = 0; i < poly.length; i++) {
+        const p1 = poly[i];
+        const p2 = poly[(i + 1) % poly.length];
+        cutLen += Math.hypot(p2.x - p1.x, p2.y - p1.y);
+      }
+    });
+    stackedDeck.holes.forEach(h => {
+      cutLen += Math.PI * h.d;
+    });
+  }
 
   document.getElementById("teleSpeed").textContent = speedMs.toFixed(2) + " m/s";
   document.getElementById("teleCogY").textContent = `${cogErrorDist.toFixed(1)} mm`;
@@ -3647,6 +3736,117 @@ function getWeightReductionPolygons() {
   return polys;
 }
 
+function getStackedSpacerHoles() {
+  if (!state.stackedChassis) return [];
+  const { L, W, shape, role, pocketDepth, spacerHoleDia, wheelMountPos } = state;
+  const hl = L / 2;
+  const hw = W / 2;
+  const d = spacerHoleDia || 3.2;
+  const wellW = (wheelMountPos === "inboard" && shape !== "lf_tbone") ? (geom.wellWidth || 22) : 0;
+
+  if (shape === "lf_tbone" || role === "line_follower") {
+    const deckL = Math.max(40, Math.min(L - 25, state.lfDeckLength || 68));
+    const yBot = -hl + 5.5;
+    const yTop = -hl + deckL - 5.5;
+    const xPos = Math.max(12, hw - 6.0);
+    return [
+      { x: -xPos, y: yBot, d },
+      { x: xPos, y: yBot, d },
+      { x: xPos, y: yTop, d },
+      { x: -xPos, y: yTop, d }
+    ];
+  }
+
+  const xMargin = Math.max(8, wellW + 6.5);
+  const xPos = Math.max(12, hw - xMargin);
+  const yBot = -hl + 8.0;
+  const frontSafe = role === "soccer" ? pocketDepth + 8.0 : 8.0;
+  const yTop = Math.max(yBot + 20, hl - frontSafe);
+
+  return [
+    { x: -xPos, y: yBot, d },
+    { x: xPos, y: yBot, d },
+    { x: xPos, y: yTop, d },
+    { x: -xPos, y: yTop, d }
+  ];
+}
+
+function getStackedUpperDeckData() {
+  if (!state.stackedChassis) return null;
+  const { L, W, shape, role, cornerRadius, spacerHeight } = state;
+  const hl = L / 2;
+  const hw = W / 2;
+  const baseHoles = getStackedSpacerHoles();
+
+  let localPoly = [];
+  let localInnerPolys = [];
+
+  if (shape === "lf_tbone" || role === "line_follower") {
+    const deckL = Math.max(40, Math.min(L - 25, state.lfDeckLength || 68));
+    const yBot = -hl;
+    const yTop = -hl + deckL;
+    const ch = Math.min(cornerRadius || 6, 8);
+    localPoly = [
+      { x: -hw + ch, y: yBot },
+      { x: hw - ch, y: yBot },
+      { x: hw, y: yBot + ch },
+      { x: hw, y: yTop - ch },
+      { x: hw - ch, y: yTop },
+      { x: -hw + ch, y: yTop },
+      { x: -hw, y: yTop - ch },
+      { x: -hw, y: yBot + ch }
+    ];
+    localInnerPolys = getWeightReductionPolygons().filter(poly => {
+      const c = computePolygonAreaAndCentroid(poly);
+      return c.cy < yTop - 4;
+    });
+  } else {
+    // Full area untuk Soccer & Sumo (mengikuti kontur luar sasis termasuk coakan roda & ball pocket)
+    localPoly = getChassisPolygon().map(p => ({ x: p.x, y: p.y }));
+    const wellW = state.wheelMountPos === "inboard" ? (geom.wellWidth || 25) : 4;
+    const innerHalfW = hw - wellW - 10;
+    const topY = hl - (role === "soccer" ? (state.pocketDepth || 18) + 12 : 14);
+    const botY = -hl + 14;
+    if (state.weightPattern !== "none" && innerHalfW > 14 && (topY - botY) > 16) {
+      const cellW = innerHalfW * 2 / state.weightCols;
+      const cellH = (topY - botY) / state.weightRows;
+      const maxR = Math.min((cellW - 4) / 2, (cellH - 4) / 2, 15);
+      if (maxR >= 2.8) {
+        for (let r = 0; r < state.weightRows; r++) {
+          for (let c = 0; c < state.weightCols; c++) {
+            const cx = -innerHalfW + cellW * (c + 0.5);
+            const cy = botY + cellH * (r + 0.5);
+            if (state.weightPattern === "hexagon") localInnerPolys.push(makeRegularPolygon(cx, cy, maxR, 6, Math.PI / 6));
+            else if (state.weightPattern === "octagon") localInnerPolys.push(makeRegularPolygon(cx, cy, maxR, 8, Math.PI / 8));
+            else localInnerPolys.push(makeRoundedRectPoly(cx, cy, Math.min(cellW - 4, 18), Math.min(cellH - 4, 24), 4));
+          }
+        }
+      }
+    }
+  }
+
+  const uBracketOffset = (state.motor && state.motor.form === "tt_vertikal") ? 96 : 0;
+  const shiftX = Math.max((geom.totalOuterWidth || W) / 2, W / 2) + uBracketOffset + hw + 22;
+
+  const poly = localPoly.map(p => ({ x: p.x + shiftX, y: p.y }));
+  const innerPolys = localInnerPolys.map(pl => pl.map(p => ({ x: p.x + shiftX, y: p.y })));
+  const holes = baseHoles.map(h => ({ x: h.x + shiftX, y: h.y, d: h.d }));
+
+  const cInfo = computePolygonAreaAndCentroid(poly);
+  return {
+    localPoly,
+    localInnerPolys,
+    poly,
+    innerPolys,
+    holes,
+    shiftX,
+    centerX: cInfo.cx,
+    centerY: cInfo.cy,
+    spacerHeight: spacerHeight || 25,
+    isRearOnly: (shape === "lf_tbone" || role === "line_follower")
+  };
+}
+
 function getAllDrillHoles() {
   const holes = [];
   const { motor, genMotorMounts, W, L, wheelMountPos, driveType, motorFlipY } = state;
@@ -3690,6 +3890,8 @@ function getAllDrillHoles() {
       });
     });
   }
+
+  getStackedSpacerHoles().forEach(sh => holes.push(sh));
 
   return holes;
 }
@@ -3820,15 +4022,17 @@ function fitView() {
     : (state.role === "sumo" ? state.scoopLength + 6 : 16);
 
   const uBracketExtraW = state.motor && state.motor.form === "tt_vertikal" ? 105 : 0;
-  const totalWorldW = Math.max(geom.totalOuterWidth || 165, state.sensorBarWidth || 100, 100) + 92 + uBracketExtraW;
+  const stackedExtraW = state.stackedChassis ? (state.W + 28) : 0;
+  const rightSideExtras = uBracketExtraW + stackedExtraW;
+  const totalWorldW = Math.max(geom.totalOuterWidth || 165, state.sensorBarWidth || 100, 100) + 92 + rightSideExtras;
   const totalWorldH = (state.L || 175) + extraFront + 95;
 
   const scaleX = (cW * 0.82) / totalWorldW;
   const scaleY = (cH * 0.80) / totalWorldH;
 
-  view.zoom = Math.max(0.75, Math.min(scaleX, scaleY, 7.0));
+  view.zoom = Math.max(0.65, Math.min(scaleX, scaleY, 7.0));
   view.baseFitZoom = view.zoom;
-  view.panX = cW / 2 - (uBracketExtraW * 0.44 * view.zoom);
+  view.panX = cW / 2 - (rightSideExtras * 0.46 * view.zoom);
   view.panY = cH / 2 + (extraFront * 0.36 * view.zoom) + 10;
 
   renderCAD();
@@ -3878,6 +4082,7 @@ function renderCAD() {
   drawWheelWellsAndDogbones(bp);
   drawDrillHoles(bp);
   drawTTVerticalUBrackets(bp);
+  drawStackedUpperDeck(bp);
 
   if (!bp) {
     drawMotors();
@@ -4104,6 +4309,72 @@ function drawTTVerticalUBrackets(bp) {
       ctx.fillText(`Smp2`, w2sX(b.cxSide2), w2sY(b.cy - 24.5));
     }
   });
+}
+
+function drawStackedUpperDeck(bp) {
+  const deck = geom.stackedDeck || getStackedUpperDeckData();
+  if (!deck) return;
+
+  ctx.save();
+  ctx.beginPath();
+  deck.poly.forEach((p, i) => {
+    const sx = w2sX(p.x);
+    const sy = w2sY(p.y);
+    if (i === 0) ctx.moveTo(sx, sy);
+    else ctx.lineTo(sx, sy);
+  });
+  ctx.closePath();
+
+  if (!bp) {
+    ctx.fillStyle = "rgba(168, 85, 247, 0.16)";
+    ctx.fill();
+  }
+  ctx.strokeStyle = bp ? "#ffffff" : "#c084fc";
+  ctx.lineWidth = bp ? 1.9 : 2.1;
+  ctx.stroke();
+
+  deck.innerPolys.forEach(pts => {
+    ctx.beginPath();
+    pts.forEach((p, i) => {
+      const sx = w2sX(p.x);
+      const sy = w2sY(p.y);
+      if (i === 0) ctx.moveTo(sx, sy);
+      else ctx.lineTo(sx, sy);
+    });
+    ctx.closePath();
+    if (!bp) {
+      ctx.fillStyle = "#0B0F19";
+      ctx.fill();
+    }
+    ctx.strokeStyle = bp ? "#7dd3fc" : "rgba(192, 132, 252, 0.65)";
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+  });
+
+  deck.holes.forEach(h => {
+    const sx = w2sX(h.x);
+    const sy = w2sY(h.y);
+    const r = Math.max(1.8, (h.d / 2) * view.zoom);
+    ctx.fillStyle = bp ? "#062846" : "#0B0F19";
+    ctx.strokeStyle = bp ? "#fde047" : "#f59e0b";
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.arc(sx, sy, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  });
+
+  if (!bp) {
+    ctx.fillStyle = "#e9d5ff";
+    ctx.font = "700 9.5px monospace";
+    ctx.textAlign = "center";
+    const subLabel = deck.isRearOnly ? "DECK ATAS (BLKG LF)" : "DECK ATAS (FULL)";
+    ctx.fillText(subLabel, w2sX(deck.centerX), w2sY(deck.centerY) - 3);
+    ctx.fillStyle = "#c084fc";
+    ctx.font = "600 8.5px monospace";
+    ctx.fillText(`Spacer H: ${deck.spacerHeight}mm`, w2sX(deck.centerX), w2sY(deck.centerY) + 9);
+  }
+  ctx.restore();
 }
 
 function drawMotors() {
@@ -4391,14 +4662,12 @@ function drawCoG() {
 
   ctx.save();
 
-  // 1. Gambar Target CoG Rekomendasi (Lingkaran Bidik Hijau) & Garis Selisih
   if (state.realCogMode && geom.recCoG) {
     const tx = w2sX(geom.recCoG.x);
     const ty = w2sY(geom.recCoG.y);
     const tr = 8.5;
     const isOptimal = (geom.cogErrorDist || 0) <= 3.0;
 
-    // Garis panduan antara Current CoG & Target CoG
     if (Math.hypot(tx - sx, ty - sy) > 2.5) {
       ctx.strokeStyle = isOptimal ? "#10b981" : "rgba(52, 211, 153, 0.78)";
       ctx.setLineDash([4, 3]);
@@ -4410,7 +4679,6 @@ function drawCoG() {
       ctx.setLineDash([]);
     }
 
-    // Lingkaran bidik Target CoG Rekomendasi
     ctx.strokeStyle = "#10b981";
     ctx.fillStyle = "rgba(16, 185, 129, 0.16)";
     ctx.lineWidth = 1.6;
@@ -4419,7 +4687,6 @@ function drawCoG() {
     ctx.fill();
     ctx.stroke();
 
-    // Crosshair Target CoG
     ctx.beginPath();
     ctx.moveTo(tx - tr - 3.5, ty);
     ctx.lineTo(tx + tr + 3.5, ty);
@@ -4435,7 +4702,6 @@ function drawCoG() {
     }
   }
 
-  // 2. Gambar Current CoG Aktual (Kuning-Hitam)
   ctx.strokeStyle = "#facc15";
   ctx.fillStyle = "#facc15";
   ctx.lineWidth = 1.5;
@@ -4762,6 +5028,13 @@ function exportDXF() {
     b.holes.forEach(h => writeCircle(h.x, h.y, h.d / 2, "DRILL"));
   });
 
+  const deck = getStackedUpperDeckData();
+  if (deck) {
+    writePoly(deck.poly, "CUT_OUTER");
+    deck.innerPolys.forEach(p => writePoly(p, "CUT_INNER"));
+    deck.holes.forEach(h => writeCircle(h.x, h.y, h.d / 2, "DRILL"));
+  }
+
   add(0, "ENDSEC");
   add(0, "EOF");
 
@@ -4773,7 +5046,8 @@ function exportDXF() {
 
 function exportSVG1to1() {
   const uBrackets = getTTVerticalUBrackets();
-  const extraRightW = uBrackets.length ? 105 : 0;
+  const deck = getStackedUpperDeckData();
+  const extraRightW = (uBrackets.length ? 105 : 0) + (deck ? state.W + 28 : 0);
   const extraFrontH = state.shape === "lf_tbone" ? (state.sensorOverhang || 58) + 25 : 0;
   const maxW = Math.max(state.W, state.shape === "lf_tbone" ? (state.sensorBarWidth || 96) + 20 : 0);
   const pad = 20;
@@ -4818,6 +5092,19 @@ function exportSVG1to1() {
     });
   });
 
+  let stackedXml = "";
+  if (deck) {
+    const dStr = deck.poly.map(p => `${p.x.toFixed(3)},${(-p.y).toFixed(3)}`).join(" ");
+    stackedXml += `<polygon points="${dStr}" fill="none" stroke="#000000" stroke-width="0.3"/>\n`;
+    deck.innerPolys.forEach(pts => {
+      const ipStr = pts.map(p => `${p.x.toFixed(3)},${(-p.y).toFixed(3)}`).join(" ");
+      stackedXml += `<polygon points="${ipStr}" fill="none" stroke="#0284c7" stroke-width="0.25"/>\n`;
+    });
+    deck.holes.forEach(h => {
+      stackedXml += `<circle cx="${h.x.toFixed(3)}" cy="${(-h.y).toFixed(3)}" r="${(h.d / 2).toFixed(3)}" fill="none" stroke="#dc2626" stroke-width="0.25"/>\n`;
+    });
+  }
+
   const calY = state.L / 2 + 9;
   const svg = `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="${wMm}mm" height="${hMm}mm" viewBox="${minX} ${minY} ${wMm} ${hMm}">
@@ -4826,6 +5113,7 @@ function exportSVG1to1() {
   ${holesXml}
   ${engraveXml}
   ${bracketXml}
+  ${stackedXml}
   <rect x="-25" y="${calY}" width="50" height="7" fill="none" stroke="#000000" stroke-width="0.25"/>
   <text x="0" y="${calY + 5}" font-family="sans-serif" font-size="3.2" text-anchor="middle">SKALA 1:1 = 50.0 mm (${state.L}×${state.W}mm)</text>
 </svg>`;
@@ -4967,7 +5255,7 @@ function setupPWA() {
 
   if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
     const swCode = `
-      const CACHE_NAME = 'robocad-dmarchx-v6';
+      const CACHE_NAME = 'robocad-dmarchx-v7';
       self.addEventListener('install', event => {
         self.skipWaiting();
         event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(['./']).catch(() => {})));
