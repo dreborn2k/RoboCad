@@ -9,6 +9,13 @@
 
 ---
 
+## 🌐 Akses Aplikasi (Live Web App & PWA)
+
+* **🚀 Buka Live App (GitHub Pages):** [**https://dmarchx.github.io/robocad-design/**](https://dmarchx.github.io/robocad-design/) *(sesuaikan `username/nama-repo` dengan URL repositori GitHub Anda)*
+* **📲 Install PWA:** Buka tautan di atas melalui browser Android/iOS/Desktop, lalu klik tombol **📲 Install** di pojok kanan atas aplikasi untuk menjalankannya secara *offline*.
+
+---
+
 ## ✨ Fitur Utama
 
 ### 1. Parametric Chassis & Drivetrain Generator
@@ -44,15 +51,17 @@ Seluruh komponen digambar berdasarkan dimensi fisik aktual untuk memastikan akur
 
 ---
 
-## 🚀 Cara Menjalankan & Instalasi
+## 🚀 Cara Menjalankan & Hosting di GitHub Pages
 
-### Menjalankan Secara Lokal
+### A. Mengaktifkan GitHub Pages
+1. Unggah `index.html` dan `README.md` ke repositori GitHub Anda.
+2. Buka menu **Settings** → **Pages** di repositori tersebut.
+3. Pada bagian **Build and deployment** → **Branch**, pilih `main` (folder `/root`), lalu klik **Save**.
+4. Tunggu 1–2 menit hingga tautan GitHub Pages aktif dan dapat langsung diakses dari HP maupun PC.
+
+### B. Menjalankan Secara Lokal
 1. Unduh atau *clone* repositori ini.
 2. Buka file `index.html` secara langsung menggunakan browser modern (Chrome, Edge, Safari, atau Firefox) tanpa perlu *build step* atau server tambahan.
-
-### Instalasi sebagai Aplikasi (PWA)
-1. Buka aplikasi melalui HTTPS atau `localhost`.
-2. Klik tombol **📲 Install** pada pojok kanan atas header (atau pilih **Add to Home Screen / Install App** pada menu browser).
 
 ---
 
