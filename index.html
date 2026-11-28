@@ -2453,6 +2453,53 @@ function boxesOverlap(a, b, margin = 1.0) {
   );
 }
 
+// Menghitung batas Y coakan roda dan radius sudut sasis yang menyesuaikan agar clearance ban tidak bertabrakan dengan sudut sasis
+function computeCornerAndWellBounds(L, W, shape, cornerRadius, axlesY, wellLength, inboard) {
+  const hw = W / 2;
+  const hl = L / 2;
+  const baseMaxR = Math.min(hw * 0.44, hl * 0.44);
+  const requestedR = Math.min(cornerRadius, baseMaxR);
+
+  if (!inboard || !axlesY.length) {
+    return {
+      effectiveCornerRadius: requestedR,
+      safeLimitY: hl - (shape === "rounded" || shape === "chamfer" ? Math.max(requestedR, 6) : 3.0),
+      maxHalfWellSpan: Math.max(6, hl - 4)
+    };
+  }
+
+  // Cari jangkauan Y terluar dari seluruh clearance ban + coakan
+  let minRawY = Infinity;
+  let maxRawY = -Infinity;
+  axlesY.forEach(ay => {
+    minRawY = Math.min(minRawY, ay - wellLength / 2);
+    maxRawY = Math.max(maxRawY, ay + wellLength / 2);
+  });
+
+  const overhangBottom = Math.max(0, -hl - minRawY);
+  const overhangTop = Math.max(0, maxRawY - hl);
+  const maxOverhang = Math.max(overhangBottom, overhangTop);
+
+  // Jika clearance ban mendekati/melewati ujung sasis, radius sudut otomatis menyesuaikan ke bawah agar clearance tetap utuh
+  let effectiveCornerRadius = requestedR;
+  if (shape === "rounded" || shape === "chamfer") {
+    const allowedByClearance = Math.max(0, Math.min(requestedR, (L / 2) - Math.max(minRawY, -hl) - 2, hl - Math.min(maxRawY, hl) - 2));
+    if (maxOverhang > 0) {
+      effectiveCornerRadius = Math.max(0, Math.min(requestedR, baseMaxR - maxOverhang - 2));
+    } else {
+      effectiveCornerRadius = Math.min(requestedR, allowedByClearance > 0 ? allowedByClearance : requestedR);
+    }
+  }
+
+  const endPad = (shape === "rounded" || shape === "chamfer")
+    ? Math.max(2.0, Math.min(effectiveCornerRadius * 0.5, 4.0))
+    : 2.5;
+  const safeLimitY = Math.max(4, hl - endPad);
+  const maxHalfWellSpan = Math.max(6, hl - 2.0);
+
+  return { effectiveCornerRadius, safeLimitY, maxHalfWellSpan };
+}
+
 function computeGeometry() {
   const { L, W, wheelDia, wheelWidth, wheelClearance, wheelMountPos, driveType, axleOffsetPct, wheelbase4wd, motor, motorRpm, motorRatedV, extGearRatio, tireType, thickness } = state;
 
@@ -2460,14 +2507,13 @@ function computeGeometry() {
   const wellWidth = wheelWidth + wheelClearance * 2;
   const wellLength = wheelDia + wheelClearance * 2;
 
-  // Pada posisi inboard, pusat ban berada di dalam coakan roda dengan jarak aman dari dinding sasis & coakan
   const wheelCenterX = inboard
-    ? (W / 2) - wellWidth + wheelClearance + (wheelWidth / 2)
+    ? (W / 2) - (wellWidth / 2)
     : (W / 2) + (wheelWidth / 2) + 2.5;
 
   const trackWidth = wheelCenterX * 2;
   const totalOuterWidth = inboard
-    ? Math.max(W, (wheelCenterX + wheelWidth / 2) * 2)
+    ? W
     : (wheelCenterX + wheelWidth / 2) * 2;
 
   const baseAy = (axleOffsetPct / 100) * L;
@@ -2480,14 +2526,13 @@ function computeGeometry() {
     axlesY = [baseAy];
   }
 
-  // Batasi rentang Y coakan roda agar tetap berada di dalam panjang sasis (tidak menembus ujung depan/belakang)
-  const maxHalfWellSpan = Math.max(6, (L / 2) - 4);
+  const bounds = computeCornerAndWellBounds(L, W, state.shape, state.cornerRadius, axlesY, wellLength, inboard);
   const wheelWells = [];
 
   if (inboard) {
     axlesY.forEach(ay => {
-      const yMin = Math.max(-maxHalfWellSpan, ay - wellLength / 2);
-      const yMax = Math.min(maxHalfWellSpan, ay + wellLength / 2);
+      const yMin = Math.max(-bounds.maxHalfWellSpan, ay - wellLength / 2);
+      const yMax = Math.min(bounds.maxHalfWellSpan, ay + wellLength / 2);
       if (yMax > yMin + 2) {
         wheelWells.push({ side: "L", xMin: -W / 2, xMax: -W / 2 + wellWidth, yMin, yMax, w: wellWidth, l: yMax - yMin, ay });
         wheelWells.push({ side: "R", xMin: W / 2 - wellWidth, xMax: W / 2, yMin, yMax, w: wellWidth, l: yMax - yMin, ay });
@@ -2651,6 +2696,9 @@ function computeGeometry() {
     wheelWells,
     wellWidth,
     wellLength,
+    effectiveCornerRadius: bounds.effectiveCornerRadius,
+    safeLimitY: bounds.safeLimitY,
+    maxHalfWellSpan: bounds.maxHalfWellSpan,
     motorBoxes,
     elecBoxes,
     motorCollision,
@@ -2692,10 +2740,12 @@ function computeGeometry() {
 // 8. CHASSIS OUTLINE (CLEAN CLOSED OUTER LOOP WITH WHEEL CUTOUTS), POCKETS & DRILL
 // ============================================================================
 function getBaseChassisOutline() {
-  const { L, W, shape, cornerRadius, frontTaperRatio, role, pocketDepth, pocketWidth } = state;
+  const { L, W, shape, frontTaperRatio, role, pocketDepth, pocketWidth } = state;
   const hw = W / 2;
   const hl = L / 2;
-  const r = Math.min(cornerRadius, hw * 0.44, hl * 0.44);
+  const r = geom.effectiveCornerRadius !== undefined
+    ? geom.effectiveCornerRadius
+    : Math.min(state.cornerRadius, hw * 0.44, hl * 0.44);
   let pts = [];
 
   if (shape === "tapered") {
@@ -2734,7 +2784,7 @@ function getBaseChassisOutline() {
       });
     }
   } else {
-    const ch = Math.max(r, 8);
+    const ch = Math.max(r, 4);
     pts = [
       { x: -hw + ch * 0.6, y: -hl },
       { x: hw - ch * 0.6, y: -hl },
@@ -2771,10 +2821,13 @@ function getBaseChassisOutline() {
 }
 
 function getSideXAtY(side, targetY) {
-  const { L, W, shape, cornerRadius, frontTaperRatio } = state;
+  const { L, W, shape, frontTaperRatio } = state;
   const hw = W / 2;
   const hl = L / 2;
   const dir = side === "R" ? 1 : -1;
+  const r = geom.effectiveCornerRadius !== undefined
+    ? geom.effectiveCornerRadius
+    : Math.min(state.cornerRadius, hw * 0.44, hl * 0.44);
 
   if (shape === "oval") {
     const ratio = Math.min(0.99, Math.abs(targetY) / hl);
@@ -2790,7 +2843,6 @@ function getSideXAtY(side, targetY) {
   }
 
   if (shape === "rounded") {
-    const r = Math.min(cornerRadius, hw * 0.44, hl * 0.44);
     if (r <= 0.5) return dir * hw;
     if (targetY > hl - r) {
       const dy = targetY - (hl - r);
@@ -2803,7 +2855,7 @@ function getSideXAtY(side, targetY) {
     return dir * hw;
   }
 
-  const ch = Math.max(Math.min(cornerRadius, hw * 0.44, hl * 0.44), 8);
+  const ch = Math.max(r, 4);
   if (targetY > hl - ch) {
     const t = (targetY - (hl - ch)) / ch;
     return dir * (hw - t * ch);
@@ -2875,14 +2927,10 @@ function getChassisPolygon() {
     return basePts;
   }
 
-  const { L, W, shape, cornerRadius, endmillDia } = state;
+  const { L, W, endmillDia } = state;
   const hl = L / 2;
   const hw = W / 2;
-
-  const cornerMargin = (shape === "rounded" || shape === "chamfer")
-    ? Math.min(Math.max(cornerRadius, 6) + 2, hl * 0.25)
-    : 4.0;
-  const safeLimitY = hl - cornerMargin;
+  const safeLimitY = geom.safeLimitY !== undefined ? geom.safeLimitY : hl - 3.0;
 
   const rWells = mergeWheelIntervals(geom.wheelWells.filter(w => w.side === "R"), safeLimitY);
   const lWells = mergeWheelIntervals(geom.wheelWells.filter(w => w.side === "L"), safeLimitY);
@@ -2991,7 +3039,6 @@ function getWeightReductionPolygons() {
   const { weightPattern, weightRows, weightCols, L, W, role, pocketDepth, wheelMountPos, motor } = state;
   const polys = [];
 
-  // Coakan dasar akrilik sasis utama untuk TT Kuning Vertikal (18.7 x 22.3 mm + toleransi 0.5mm)
   if (motor && motor.form === "tt_vertikal" && geom.motorBoxes) {
     geom.motorBoxes.forEach(mb => {
       const cw = (mb.xMax - mb.xMin) + 0.5;
@@ -3077,12 +3124,6 @@ function getAllDrillHoles() {
   return holes;
 }
 
-// ============================================================================
-// 8B. 3-SISI BRACKET AKRILIK PER GEARBOX TT VERTIKAL (DIPASANG LEM PERMANEN)
-//     - Sisi Luar (1x per motor): 28.5 x 41.0 mm + 2 lubang M3 + lubang bulat +2.5mm
-//     - 2 Sisi Samping (2x per motor): 18.7 x 41.0 mm (mengapit depan & belakang gearbox)
-//     - Sisi Belakang: TERBUKA agar gearbox TT bisa masuk/lepas setelah dilem!
-// ============================================================================
 function getTTVerticalUBrackets() {
   if (!state.motor || state.motor.form !== "tt_vertikal") return [];
   const count = state.driveType === "4wd" ? 4 : 2;
@@ -3125,7 +3166,6 @@ function getTTVerticalUBrackets() {
       { x: cxOuter + 8.75, y: boltY, d: 3.0 }
     ];
 
-    // Lubang poros bulat dengan offset radial +2.5 mm agar as bebas berputar tanpa terjepit
     const shaftRadius = (state.motor && state.motor.shaftD ? state.motor.shaftD : 5.5) / 2;
     const holeR = shaftRadius + 2.5;
     const dShaftPts = [];
