@@ -159,7 +159,7 @@ details.adv .inner{padding:4px 10px 10px}
 .stchip{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:10.5px;color:var(--ink2);padding:4px 9px;border-radius:99px;border:1px solid var(--line);background:var(--surf);white-space:nowrap}
 .stchip b{color:var(--ink);font-weight:600}
 .stchip .dot{width:6px;height:6px;border-radius:50%;background:var(--cyan);box-shadow:0 0 6px var(--cyan)}
-.stchip.ok .dot{background:var(--green);box-shadow:0 0 6px var(--green)}
+.stchip.ok .dot{background:var(--green);box-shadow:0 0 6 var(--green)}
 .stchip.warn .dot{background:var(--amber);box-shadow:0 0 6px var(--amber)}
 .stchip.err .dot{background:var(--red);box-shadow:0 0 6px var(--red)}
 .stchip.click{cursor:pointer}
@@ -217,13 +217,13 @@ details.adv .inner{padding:4px 10px 10px}
 .lchip.off{opacity:.35;text-decoration:line-through}
 .lchip:hover{border-color:var(--lc)}
 #wwrap{flex:1;overflow:auto;background:#081120;background-image:radial-gradient(rgba(96,165,250,.10) 1px,transparent 1px);background-size:22px 22px;position:relative;min-height:0}
-#wsVG{padding:20px;display:inline-block;min-width:100%}
-#wsVG svg{display:block}
-#wsVG svg.hovering [data-net]:not(.hl){opacity:.16}
-#wsVG svg [data-net].hl{filter:drop-shadow(0 0 4px currentColor)}
-#wsVG svg.hide-power [data-cls=power],#wsVG svg.hide-gnd [data-cls=gnd],#wsVG svg.hide-pwm [data-cls=pwm],
-#wsVG svg.hide-logic [data-cls=logic],#wsVG svg.hide-i2c [data-cls=i2c],#wsVG svg.hide-analog [data-cls=analog],
-#wsVG svg.hide-motor [data-cls=motor]{display:none}
+#wsSVG{padding:20px;display:inline-block;min-width:100%}
+#wsSVG svg{display:block}
+#wsSVG svg.hovering [data-net]:not(.hl){opacity:.16}
+#wsSVG svg [data-net].hl{filter:drop-shadow(0 0 4px currentColor)}
+#wsSVG svg.hide-power [data-cls=power],#wsSVG svg.hide-gnd [data-cls=gnd],#wsSVG svg.hide-pwm [data-cls=pwm],
+#wsSVG svg.hide-logic [data-cls=logic],#wsSVG svg.hide-i2c [data-cls=i2c],#wsSVG svg.hide-analog [data-cls=analog],
+#wsSVG svg.hide-motor [data-cls=motor]{display:none}
 #netlist{flex:none;border-top:1px solid var(--line);background:var(--bg2);max-height:180px;overflow-y:auto}
 #netlist summary{padding:8px 14px;font-size:11px;font-weight:700;color:var(--ink2);cursor:pointer;position:sticky;top:0;background:var(--bg2)}
 #netlist table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:10.5px}
@@ -378,9 +378,9 @@ details.adv .inner{padding:4px 10px 10px}
             <option value="ga12">GA12-N20 Encoder (GB Ø12 + can 12×10)</option>
             <option value="jga25">JGA25-370 (GB Ø25×22.5 + can Ø24×30)</option>
             <option value="jgb37">JGB37-520 (GB Ø36×26 + can Ø27.5×37)</option>
-            <option value="tt">TT Kuning Lurus (64.4×22.3×18.7 · GB 42)</option>
+            <option value="tt">TT Kuning Lurus (64.4×22.3 · GB 42×18.7)</option>
             <option value="tt90">TT Kuning Siku 90° (can horizontal inboard)</option>
-            <option value="ttv">TT Kuning Vertikal (can tegak Ø atas)</option>
+            <option value="ttv">TT Kuning Vertikal (can tegak + 3 bracket)</option>
             <option value="custom">Custom Motor (Manual)</option></select></div>
           <div class="note" data-read="minfo">—</div>
           <div class="row"><label>Balik Arah Can / Tab (flip)</label><span class="sw"><input type="checkbox" data-bind="motor.flip"><i></i></span></div>
@@ -411,7 +411,7 @@ details.adv .inner{padding:4px 10px 10px}
           <div class="row"><label>Rasio Gear (ref)</label><input type="number" data-bind="motor.gear" data-type="num" min="1" max="1000" step="1"></div>
         </div></details>
         <div class="note" data-read="speed">—</div>
-        <div class="note">📐 TT mengikuti drawing SunFounder: body <b>64.4×22.3</b>, gearbox <b>42×18.7</b> tebal, can <b>22.6</b> tebal (bulge inboard), shaft keluar <b>9.1</b> dua sisi pada <b>31.1</b> dari ujung, tab <b>5.0</b> + 3-Ø2.8. Varian supplier bisa berbeda — semua field editable.</div>
+        <div class="note">📐 TT mengikuti drawing SunFounder: body <b>64.4×22.3</b>, gearbox <b>42×18.7</b> tebal, can <b>22.6</b> tebal (bulge inboard), shaft keluar <b>9.1</b> dua sisi pada <b>31.1</b> dari ujung, tab <b>5.0</b> + 3-Ø2.8. <b>TT Vertikal:</b> can tegak (Z), 3 bracket akrilik menjepit (2 samping + 1 belakang dengan 2 baut + 1 shaft). Varian supplier bisa berbeda — semua field editable.</div>
       </section>
 
       <section class="psec" id="sec-wheel">
@@ -632,7 +632,7 @@ details.adv .inner{padding:4px 10px 10px}
 
       <section class="view" id="view-wire">
         <div id="wireBanner"></div>
-        <div id="wwrap"><div id="wsVG"></div></div>
+        <div id="wwrap"><div id="wsSVG"></div></div>
         <details id="netlist" open>
           <summary>📋 Netlist (<span id="netlistCount">0</span> koneksi) — hover untuk highlight jalur</summary>
           <table><thead><tr><th>Net</th><th>Kelas</th><th>Dari</th><th>Ke</th><th>GPIO</th></tr></thead><tbody id="netlistBody"></tbody></table>
@@ -707,7 +707,7 @@ function rangeArr(n,f){var a=[];for(var i=0;i<n;i++)a.push(f(i));return a;}
    TT (SunFounder drawing): large face 64.4×22.3 vertical; shaft ⊥ large face.
    TOP VIEW (shaft along X): GB 42(Y)×18.7(X) · can 22.4(Y)×22.6(X) flush outboard,
    bulge 3.9 inboard · shaft Ø5.4 (flat 3.7) out 9.1 both sides @31.1 from tab end ·
-   tab 5.0 + hole Ø2.8 @2.4 · 3-Ø2.8 · aux Ø1.9 @11.0 from shaft · screw heads span 17.8. */
+   tab 5.0 + hole Ø2.8 @2.4 · 3-Ø2.8 · aux Ø1.9 @11.0 · screw heads span 17.8. */
 var DB={
  motors:{
   n20:{name:'N20 Micro Metal',kind:'inline',gb:{shape:'rect',d:12,len:9},can:{shape:'rect',d:12,len:15},shaft:{d:3,len:7,off:0},rear:2,face:{n:2,d:1.6,span:9},rpm:600,volt:6,stall:0.6,weight:9,gear:100,src:'N20: GB 12×10×9 · can 12×10×15 · shaft Ø3×7 · 2×M1.6 @9'},
@@ -730,8 +730,9 @@ var DB={
    gb:{l:42,t:18.7,h:22.3},can:{l:31.3,t:22.6,h:17.5,mode:'z'},
    shaft:{d:5.4,len:9.1,flat:3.7,fromEnd:31.1,off:0},dual:true,
    tab:{len:5,hole:2.4,d:2.8},screws:{span:17.8,inset:2.5,d:2.8},aux:{d:1.9,off:11},boss:5.5,
+   bracket:{sideW:3,backW:4,backH:22,backL:8,boltD:2.8,boltOff:6,shaftOff:11},
    rpm:200,volt:6,stall:0.8,weight:35,gear:48,
-   src:'TT vertikal: can tegak (Z) 31.3 · footprint top = GB + shaft · can tampak dashed dari atas'},
+   src:'TT vertikal: can tegak (Z) · 3 bracket akrilik (2 samping + 1 belakang) · belakang: 2 baut + 1 shaft'},
   custom:{name:'Custom Motor',kind:'inline',gb:{shape:'round',d:20,len:15},can:{shape:'round',d:18,len:25},shaft:{d:4,len:10,off:0},rear:2,face:{n:2,d:3,span:15},rpm:500,volt:12,stall:2,weight:50,gear:30,src:'Custom: semua field editable'}},
  wheels:{sumo32:{D:32,W:15,material:'silicone'},foam34:{D:34,W:14,material:'foam'},omni48:{D:48,W:19,material:'omni'},omni58:{D:58,W:26,material:'omni'},tt65:{D:65,W:26,material:'rubber'}},
  mats:{silicone:{name:'Silicone',mu:.92,crr:.015,rho:.0011},foam:{name:'Foam',mu:.68,crr:.03,rho:.0003},rubber:{name:'Rubber',mu:.80,crr:.02,rho:.0009},omni:{name:'Omni',mu:.72,crr:.035,rho:.0006}},
@@ -777,13 +778,14 @@ function motorSpec(model){
   spec.screws=JSON.parse(JSON.stringify(m.screws));
   spec.aux=JSON.parse(JSON.stringify(m.aux));
   spec.boss=m.boss;
+  if(m.bracket)spec.bracket=JSON.parse(JSON.stringify(m.bracket));
   if(spec.shaft.off==null)spec.shaft.off=0;
  }
  return spec;}
 
 /* ═══════════ STATE ═══════════ */
 function defaultState(){return{
- v:6,meta:{name:'Soccer_4WD_Default',preset:'soccer4'},robot:'soccer',
+ v:7,meta:{name:'Soccer_4WD_Default',preset:'soccer4'},robot:'soccer',
  chassis:{shape:'chamfer',L:175,W:165,T:2,mat:'akrilik',R:12,frontRatio:.5,pattern:'hex',rows:3,cols:3},
  drive:{config:'4wd',pos:'inboard',dogbone:2,clearance:3,axleOffset:0,wheelbase:90,bolts:true},
  motor:motorSpec('jga25'),
@@ -977,11 +979,16 @@ function cellRects(cellId,count,arr){var c=DB.cells[cellId],uw=c.D,ul=c.L,gap=1.
  else{for(i=0;i<count;i++)out.push({x:-pk.w/2+uw/2+i*(uw+gap),y:0,w:uw,h:ul});}
  return out;}
 
-/* ═══════════ MOTOR GEOMETRY — TT per SunFounder detail drawing ═══════════ */
+/* ═══════════ MOTOR GEOMETRY — TT per SunFounder detail drawing ═══════════
+   Semua varian TT: shaft ⊥ large face (64.4×22.3).
+   TOP VIEW (shaft along X):
+   - Lurus: GB 42×18.7 + can 22.4×22.6 (bulge inboard 3.9) + shaft 9.1 dual
+   - Siku: GB 42×18.7 + can 31.3×17.5 horizontal inboard + shaft 9.1 single
+   - Vertikal: GB 42×18.7 + shaft 9.1 dual + 3 bracket (2 samping + 1 belakang) */
 function buildMotor(w,sx,axleOff){
  var M=S.motor;
  var s=(M.flip?-1:1)*((M.backToBack&&w.y>axleOff)?-1:1);
- var rects=[],circles=[],dash=[],axis=null,lines=[];
+ var rects=[],circles=[],dash=[],axis=null,lines=[],brackets=[];
  if(M.kind==='inline'&&M.gb&&M.can){
   var bodyY=w.y-(M.shaft.off||0)*s;
   var faceX=w.x-sx*M.shaft.len;
@@ -1000,10 +1007,10 @@ function buildMotor(w,sx,axleOff){
   var tab=M.tab||{len:5,hole:2.4,d:2.8},scr=M.screws||{span:17.8,inset:2.5,d:2.8};
   var aux=M.aux||{d:1.9,off:11};
   var fromEnd=M.shaft.fromEnd||31.1;
-  var stepY=gb.l-fromEnd;               /* gearbox→can step, +Y from shaft */
+  var stepY=gb.l-fromEnd;
   function yAt(v){return w.y+v*s;}
-  var outFace=w.x-sx*M.shaft.len;       /* gearbox outboard face */
-  var gbIn=outFace-sx*gb.t;             /* gearbox inboard face */
+  var outFace=w.x-sx*M.shaft.len;
+  var gbIn=outFace-sx*gb.t;
   var gbCx=(outFace+gbIn)/2;
   /* gearbox block: 18.7(X) × 42(Y), shaft at fromEnd from tab end */
   rects.push({x:gbCx,y:yAt((stepY-fromEnd)/2),w:gb.t,h:gb.l,r:2.2,cls:'ttbody'});
@@ -1012,7 +1019,6 @@ function buildMotor(w,sx,axleOff){
    /* straight: can 22.6(X) flush outboard, bulge inboard; 22.4(Y) beyond step */
    var canCx=outFace+sx*can.t/2;
    rects.push({x:canCx,y:yAt(stepY+can.l/2),w:can.t,h:can.l,r:3,cls:'can'});
-   /* end-bell crimp rings */
    lines.push({x1:canCx-sx*can.t/2+sx*1.2,y1:yAt(stepY+can.l-2.4),x2:canCx+sx*can.t/2-sx*1.2,y2:yAt(stepY+can.l-2.4),cls:'det'});
    rects.push({x:outFace+sx*2.2,y:yAt(stepY+can.l+1),w:4.4,h:2,r:.6,cls:'rear'});
   }else if(can.mode==='x'){
@@ -1023,6 +1029,23 @@ function buildMotor(w,sx,axleOff){
    /* vertical: can upright (Z) — dashed footprint 22.6(X)×17.5(Y) centered on GB */
    dash.push({rr:true,x:gbCx,y:w.y,w:can.t,h:can.h,r:3,cls:'canTop'});
    circles.push({x:gbCx,y:w.y,r:2.2,cls:'nub'});
+   /* ── BRACKET MOUNTING untuk TT Vertikal ── */
+   var br=M.bracket||{sideW:3,backW:4,backH:22,backL:8,boltD:2.8,boltOff:6,shaftOff:11};
+   /* 2 bracket samping: menjepit sisi panjang gearbox (Y direction) */
+   /* Bracket kiri: di y = +gb.l/2, lebar br.sideW, panjang gb.l */
+   brackets.push({x:gbCx,y:yAt(gb.l/2+br.sideW/2),w:gb.t+2*br.sideW,h:br.sideW,r:1,cls:'bracket',side:'top'});
+   /* Bracket kanan: di y = -gb.l/2 */
+   brackets.push({x:gbCx,y:yAt(-gb.l/2-br.sideW/2),w:gb.t+2*br.sideW,h:br.sideW,r:1,cls:'bracket',side:'bottom'});
+   /* Bracket belakang: di tab end, lebar br.backW, tinggi br.backH, panjang br.backL */
+   /* Bracket belakang menjepit sisi tab end (y = -gb.l/2 - br.backL/2) */
+   var backY=yAt(-gb.l/2-br.backL/2);
+   brackets.push({x:gbCx,y:backY,w:br.backW,h:br.backL,r:1.5,cls:'bracket',side:'back'});
+   /* 2 lubang baut di bracket belakang */
+   circles.push({x:gbCx-br.boltOff,y:backY,r:br.boltD/2,cls:'bolt',drill:true});
+   circles.push({x:gbCx+br.boltOff,y:backY,r:br.boltD/2,cls:'bolt',drill:true});
+   /* Shaft keluar di bracket belakang (center) */
+   /* Shaft sudah ada di rects, tapi tambahkan marker di bracket */
+   circles.push({x:gbCx,y:backY,r:M.shaft.d/2+.5,cls:'shaftMarker'});
   }
   /* dual shafts Ø5.4 with 3.7 flats */
   rects.push({x:(w.x+outFace)/2,y:w.y,w:M.shaft.len,h:M.shaft.d,r:.4,cls:'shaft'});
@@ -1049,8 +1072,11 @@ function buildMotor(w,sx,axleOff){
  var x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
  for(var r2=0;r2<rects.length;r2++){var r=rects[r2];
   x0=Math.min(x0,r.x-r.w/2);x1=Math.max(x1,r.x+r.w/2);y0=Math.min(y0,r.y-r.h/2);y1=Math.max(y1,r.y+r.h/2);}
+ /* Include brackets in bounding box */
+ for(var bi=0;bi<brackets.length;bi++){var br=brackets[bi];
+  x0=Math.min(x0,br.x-br.w/2);x1=Math.max(x1,br.x+br.w/2);y0=Math.min(y0,br.y-br.h/2);y1=Math.max(y1,br.y+br.h/2);}
  var box={x:(x0+x1)/2,y:(y0+y1)/2,w:x1-x0,h:y1-y0};
- return{rects:rects,circles:circles,dash:dash,lines:lines,axis:axis,box:box,side:sx,y:w.y,inner:sx>0?x0:-x1};
+ return{rects:rects,circles:circles,dash:dash,lines:lines,axis:axis,box:box,brackets:brackets,side:sx,y:w.y,inner:sx>0?x0:-x1};
 }
 function motorTotalL(){var M=S.motor;
  if(M.kind==='inline'&&M.gb&&M.can)return M.shaft.len+M.gb.len+M.can.len+(M.rear||0);
@@ -1096,8 +1122,29 @@ function derive(){
   if(S.motor.kind==='inline'&&S.motor.face){
    var gbR=m.rects.find(function(r){return r.cls==='gb';});
    if(gbR){bolts.push({c:{x:gbR.x-(gbR.w/2-3),y:gbR.y},r:1.6});bolts.push({c:{x:gbR.x+(gbR.w/2-3),y:gbR.y},r:1.6});}
-  }else for(var ci=0;ci<m.circles.length;ci++){var cc0=m.circles[ci];
-   if(cc0.drill)bolts.push({c:{x:cc0.x,y:cc0.y},r:cc0.r});}}
+  }else{
+   /* TT: bolts dari tab hole + bracket bolts (untuk vertikal) */
+   for(var ci=0;ci<m.circles.length;ci++){var cc0=m.circles[ci];
+    if(cc0.drill)bolts.push({c:{x:cc0.x,y:cc0.y},r:cc0.r});}
+   /* Bracket bolts untuk TT vertikal */
+   if(S.motor.variant==='vertical'&&m.brackets){
+    for(var bi=0;bi<m.brackets.length;bi++){var br=m.brackets[bi];
+     if(br.side==='back'){
+      /* 2 baut di bracket belakang sudah ada di circles sebagai drill */
+     }else{
+      /* Bracket samping: tambahkan 2 baut per bracket */
+      var brBolts=2;
+      for(var bb=0;bb<brBolts;bb++){
+       var bx=br.x+(bb===0?-br.w/3:br.w/3);
+       var by=br.y;
+       /* Cek apakah sudah ada di dalam sasis */
+       if(ptInPoly({x:bx,y:by},poly))bolts.push({c:{x:bx,y:by},r:1.6});
+      }
+     }
+    }
+   }
+  }
+ }
  var pk=packDims(S.elec.cell,S.elec.count,S.elec.arr);
  var mcu=DB.mcus[S.elec.mcu],drv=DB.drivers[S.elec.driver],reg=DB.regs[S.elec.reg];
  var comps={
@@ -1429,10 +1476,10 @@ function buildSchematic(){
   '<rect width="'+W+'" height="'+H+'" fill="#081120"/>'+
   '<text x="'+(W-16)+'" y="'+(H-14)+'" font-size="9" fill="#3d5578" text-anchor="end">RoboCAD Wiring · '+esc(S.meta.name)+' · auto-generated</text>'+
   E.join('')+'</svg>';
- $('wsVG').innerHTML=svg;
- var sv=$('wsVG').querySelector('svg');
+ $('wsSVG').innerHTML=svg;
+ var sv=$('wsSVG').querySelector('svg');
  sv.addEventListener('pointerover',function(e){var t=e.target.closest('[data-net]');if(!t)return;hlNet(sv,t.getAttribute('data-net'));});
- sv.addEventListener('pointerout',function(){sv.classList.remove('hovering');qsa('#wsVG .hl').forEach(function(x){x.classList.remove('hl');});});
+ sv.addEventListener('pointerout',function(){sv.classList.remove('hovering');qsa('#wsSVG .hl').forEach(function(x){x.classList.remove('hl');});});
  $('netlistCount').textContent=nets.length;
  $('netlistBody').innerHTML=nets.map(function(n){return'<tr data-net="'+esc(n.net)+'"><td><span class="nc" style="background:'+WCOL[n.cls]+'"></span>'+esc(n.net)+'</td><td>'+WGRP[n.cls]+'</td><td>'+esc(n.from)+'</td><td>'+esc(n.to)+'</td><td>'+esc(n.gpio)+'</td></tr>';}).join('');
  var banner=[];
@@ -1441,9 +1488,9 @@ function buildSchematic(){
  pw.notes.forEach(function(n){banner.push('<span class="'+n.level+'">'+(n.level==='ok'?'✓':n.level==='warn'?'⚠':'✕')+' '+esc(n.msg)+'</span>');});
  $('wireBanner').innerHTML=banner.join(' &nbsp;·&nbsp; ')||'<span class="ok">✓ Sistem kelistrikan valid</span>';}
 function hlNet(sv,net){sv.classList.add('hovering');
- qsa('#wsVG .hl').forEach(function(x){x.classList.remove('hl');});
+ qsa('#wsSVG .hl').forEach(function(x){x.classList.remove('hl');});
  var sel=window.CSS&&CSS.escape?CSS.escape(net):net.replace(/"/g,'\\"');
- qsa('#wsVG [data-net="'+sel+'"]').forEach(function(x){x.classList.add('hl');});}
+ qsa('#wsSVG [data-net="'+sel+'"]').forEach(function(x){x.classList.add('hl');});}
 
 /* ═══════════ DETAIL DRAWING SHEET ═══════════ */
 var drawSel='motor',drawDirty=true;
@@ -1478,7 +1525,7 @@ function sheetFrame(h,title,sub,scaleK){
   '<text x="'+(SHEET_W-118)+'" y="'+(SHEET_H-20)+'" class="tbs">'+new Date().toLocaleDateString('id-ID')+'</text></g>';
  return'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+SHEET_W+' '+SHEET_H+'">'+
  '<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#fbbf24"/></marker></defs>'+
- '<style>.ol{fill:rgba(56,189,248,.06);stroke:#67c7f5;stroke-width:1.6}.hid{fill:none;stroke:#5f87b5;stroke-width:1;stroke-dasharray:5 4}.ctr{stroke:#e879f9;stroke-width:.8;stroke-dasharray:10 4 2 4;fill:none}.ext{stroke:#5f87b5;stroke-width:.8}.dim{stroke:#fbbf24;stroke-width:1}.dt{font:600 11px monospace;fill:#fde68a}.vt{font:700 12px sans-serif;fill:#a5f3fc;letter-spacing:1px}.tb{fill:#0e1a2e;stroke:#2b4568;stroke-width:1.2}.tbt{font:700 13px sans-serif;fill:#e9f2ff}.tbs{font:500 9px monospace;fill:#9db4d6}.amber{fill:rgba(251,191,36,.14);stroke:#fbbf24;stroke-width:1.5}.steel{fill:rgba(143,168,204,.12);stroke:#8fa8cc;stroke-width:1.5}</style>'+
+ '<style>.ol{fill:rgba(56,189,248,.06);stroke:#67c7f5;stroke-width:1.6}.hid{fill:none;stroke:#5f87b5;stroke-width:1;stroke-dasharray:5 4}.ctr{stroke:#e879f9;stroke-width:.8;stroke-dasharray:10 4 2 4;fill:none}.ext{stroke:#5f87b5;stroke-width:.8}.dim{stroke:#fbbf24;stroke-width:1}.dt{font:600 11px monospace;fill:#fde68a}.vt{font:700 12px sans-serif;fill:#a5f3fc;letter-spacing:1px}.tb{fill:#0e1a2e;stroke:#2b4568;stroke-width:1.2}.tbt{font:700 13px sans-serif;fill:#e9f2ff}.tbs{font:500 9px monospace;fill:#9db4d6}.amber{fill:rgba(251,191,36,.14);stroke:#fbbf24;stroke-width:1.5}.steel{fill:rgba(143,168,204,.12);stroke:#8fa8cc;stroke-width:1.5}.bracket{fill:rgba(167,139,250,.15);stroke:#a78bfa;stroke-width:1.2}</style>'+
  '<rect width="'+SHEET_W+'" height="'+SHEET_H+'" fill="#0a1626"/>'+
  '<rect x="8" y="8" width="'+(SHEET_W-16)+'" height="'+(SHEET_H-16)+'" fill="none" stroke="#1d3050" stroke-width="1.5"/>'+
  h.E.join('')+tb+'</svg>';
@@ -1535,14 +1582,12 @@ function buildSheet(){
    /* TOP VIEW — vertical body, shaft horizontal (matches uploaded left drawing) */
    k=Math.min(330/(bodyL+tab.len+8),120/Math.max(gb.t,can.t));
    var cx=190,cyTop=110;
-   function TY(v){return cyTop+(bodyL-v)*k;} /* v = distance from tab end upward */
+   function TY(v){return cyTop+(bodyL-v)*k;}
    h.tx(cx,cyTop-34,'TOP VIEW (tebal X · shaft → roda)','vt');
    var gbX0=cx-gb.t/2*k,gbX1=cx+gb.t/2*k;
-   /* gearbox: from v=0..gb.l */
    h.rc(gbX0,TY(gb.l),gb.t*k,gb.l*k,2.2*k>4?4:2,'amber');
-   /* can */
    if(can.mode==='y'){
-    var canX0=gbX0,canX1=gbX0+can.t*k; /* flush outboard(left), bulge right */
+    var canX0=gbX0,canX1=gbX0+can.t*k;
     h.rc(canX0,TY(bodyL),can.t*k,can.l*k,3,'steel');
     h.ln(canX0+1.2*k,TY(bodyL-2.4),canX1-1.2*k,TY(bodyL-2.4),'hid');
     h.rc(cx-2.2*k,TY(bodyL)-2*k,4.4*k,2*k,.6,'steel');
@@ -1554,59 +1599,68 @@ function buildSheet(){
     h.rc(cx-can.t/2*k,TY(fromEnd)-can.h/2*k,can.t*k,can.h*k,3,'hid');
     h.ci(cx,TY(fromEnd),2.2*k,'steel');
     h.leader(cx+can.t/2*k,TY(fromEnd),cx+can.t/2*k+34,TY(fromEnd)-24,'can tegak '+can.t.toFixed(1)+'×'+can.h.toFixed(1));
+    /* Bracket mounting untuk TT vertikal */
+    var br=M.bracket||{sideW:3,backW:4,backH:22,backL:8,boltD:2.8,boltOff:6,shaftOff:11};
+    /* 2 bracket samping */
+    h.rc(gbX0-br.sideW*k,TY(gb.l/2+br.sideW/2),(gb.t+2*br.sideW)*k,br.sideW*k,1,'bracket');
+    h.rc(gbX0-br.sideW*k,TY(-gb.l/2-br.sideW/2),(gb.t+2*br.sideW)*k,br.sideW*k,1,'bracket');
+    /* 1 bracket belakang */
+    h.rc(gbX0-br.backW*k,TY(-gb.l/2-br.backL/2),br.backW*k,br.backL*k,1.5,'bracket');
+    /* 2 baut di bracket belakang */
+    h.ci(cx-br.boltOff*k,TY(-gb.l/2-br.backL/2),br.boltD/2*k,'hid');
+    h.ci(cx+br.boltOff*k,TY(-gb.l/2-br.backL/2),br.boltD/2*k,'hid');
+    h.leader(cx-br.boltOff*k,TY(-gb.l/2-br.backL/2),cx-gb.t/2*k-30,TY(-gb.l/2-br.backL/2)+18,'Ø'+br.boltD+' ×2');
+    h.dimH(gbX0-br.backW*k,gbX0,TY(-gb.l/2-br.backL/2),-br.backW*k-20,'bracket '+br.backW.toFixed(1));
+    h.dimV(TY(-gb.l/2),TY(-gb.l/2-br.backL),cx,gb.t/2*k+56,'bracket '+br.backL.toFixed(1));
    }
-   /* shafts at v=fromEnd */
    var shY=TY(fromEnd);
    h.rc(gbX1,shY-M.shaft.d/2*k,M.shaft.len*k,M.shaft.d*k,.5,'amber');
    h.ln(gbX1,shY-M.shaft.flat/2*k,gbX1+M.shaft.len*k,shY-M.shaft.flat/2*k,'hid');
    h.ln(gbX1,shY+M.shaft.flat/2*k,gbX1+M.shaft.len*k,shY+M.shaft.flat/2*k,'hid');
    if(M.dual)h.rc(gbX0-M.shaft.len*k,shY-M.shaft.d/2*k,M.shaft.len*k,M.shaft.d*k,.5,'amber');
    h.center(gbX0-(M.dual?M.shaft.len*k:0)-12,shY,gbX1+M.shaft.len*k+12,shY);
-   /* tab */
    if(tab.len>0){h.rc(cx-3*k,TY(0),6*k,tab.len*k,1.2,'amber');
     h.ci(cx,TY(tab.hole),tab.d/2*k,'hid');
     h.dimV(TY(0),TY(0)+tab.len*k,cx,-gb.t/2*k-52,tab.len.toFixed(1));
     h.leader(cx,TY(tab.hole),cx-gb.t/2*k-30,TY(tab.hole)+18,'Ø'+tab.d);}
-   h.dimH(gbX0,gbX1,TY(0)+ (tab.len>0?tab.len*k:0),22,gb.t.toFixed(1));
-   h.dimV(shY,gbX1*0+TY(0),gbX1+(can.mode==='x'?can.l*k:0),30,fromEnd.toFixed(1));
+   h.dimH(gbX0,gbX1,TY(0)+(tab.len>0?tab.len*k:0),22,gb.t.toFixed(1));
+   h.dimV(shY,TY(0),gbX1+(can.mode==='x'?can.l*k:0),30,fromEnd.toFixed(1));
    h.dimH(gbX1,gbX1+M.shaft.len*k,shY,-20,M.shaft.len.toFixed(1));
    h.leader(gbX1+M.shaft.len*k,shY+M.shaft.d/2*k,gbX1+M.shaft.len*k+22,shY+26,'flat '+M.shaft.flat);
    h.dimV(TY(bodyL),TY(0),cx,-gb.t/2*k-30,bodyL.toFixed(1));
    if(can.mode==='y')h.dimV(TY(bodyL),TY(gb.l),cx,gb.t/2*k+56,can.l.toFixed(1));
-   /* FRONT VIEW — large face 64.4×22.3 (matches uploaded right drawing) */
-   var k2=k,fx=600,fTop=110;
-   function FY(v){return fTop+(bodyL-v)*k2;}
-   h.tx(fx,fTop-34,'FRONT (muka besar '+bodyL.toFixed(1)+'×'+gb.h.toFixed(1)+')','vt');
-   var fGb0=fx-gb.h/2*k2,fGb1=fx+gb.h/2*k2;
-   h.rc(fGb0,FY(gb.l),gb.h*k2,gb.l*k2,4,'amber');
+   var fx2=600,fy2=190;
+   function FY(v){return fy2+(bodyL-v)*k;}
+   h.tx(fx2,fy2-34,'FRONT (muka besar '+bodyL.toFixed(1)+'×'+gb.h.toFixed(1)+')','vt');
+   var fGb0=fx2-gb.h/2*k,fGb1=fx2+gb.h/2*k;
+   h.rc(fGb0,FY(gb.l),gb.h*k,gb.l*k,4,'amber');
    if(can.mode==='y'){
-    h.rc(fx-can.h/2*k2,FY(bodyL),can.h*k2,can.l*k2,3,'steel');
-    h.ln(fx-can.h/2*k2,FY(bodyL-2),fx+can.h/2*k2,FY(bodyL-2),'hid');
-    h.ln(fx-can.h/2*k2,FY(bodyL-4),fx+can.h/2*k2,FY(bodyL-4),'hid');
-    h.dimH(fx-can.h/2*k2,fx+can.h/2*k2,FY(bodyL),-24,can.h.toFixed(1));
+    h.rc(fx2-can.h/2*k,FY(bodyL),can.h*k,can.l*k,3,'steel');
+    h.ln(fx2-can.h/2*k,FY(bodyL-2),fx2+can.h/2*k,FY(bodyL-2),'hid');
+    h.ln(fx2-can.h/2*k,FY(bodyL-4),fx2+can.h/2*k,FY(bodyL-4),'hid');
+    h.dimH(fx2-can.h/2*k,fx2+can.h/2*k,FY(bodyL),-24,can.h.toFixed(1));
    }else{
-    h.rc(fx-can.h/2*k2,FY(gb.l)-6*k2,can.h*k2,6*k2,2,'hid');
+    h.rc(fx2-can.h/2*k,FY(gb.l)-6*k,can.h*k,6*k,2,'hid');
    }
    var fShY=FY(fromEnd);
-   h.ci(fx,fShY,boss/2*k2,'ol');
-   h.ci(fx,fShY,M.shaft.d/2*k2,'amber');
-   h.ci(fx,fShY,M.shaft.flat/2*k2,'hid');
-   h.center(fx-gb.h/2*k2-12,fShY,fx+gb.h/2*k2+12,fShY);
-   h.center(fx,FY(bodyL)-10,fx,FY(0)+10);
-   h.ci(fx,FY(fromEnd+aux.off),aux.d/2*k2,'hid');
-   h.dimV(FY(fromEnd+aux.off),fShY,fx,-gb.h/2*k2-24,aux.off.toFixed(1));
-   h.leader(fx+boss/2*k2*.7,fShY-boss/2*k2*.7,fx+gb.h/2*k2+26,fShY-30,'Ø'+boss);
-   h.leader(fx,fShY+M.shaft.d/2*k2,fx+gb.h/2*k2+26,fShY+22,'Ø'+M.shaft.d+' (flat '+M.shaft.flat+')');
-   h.leader(fx,FY(fromEnd+aux.off),fx+gb.h/2*k2+26,FY(fromEnd+aux.off)-14,'Ø'+aux.d);
-   /* screw heads span 17.8 */
-   h.ci(fx,FY(fromEnd+scr.span/2),(scr.d/2+.6)*k2,'hid');
-   h.ci(fx,FY(fromEnd-scr.span/2),(scr.d/2+.6)*k2,'hid');
-   h.dimV(FY(fromEnd+scr.span/2),FY(fromEnd-scr.span/2),fx,gb.h/2*k2+44,scr.span.toFixed(1));
-   if(tab.len>0){h.rc(fx-3*k2,FY(0),6*k2,tab.len*k2,1.2,'amber');
-    h.ci(fx,FY(tab.hole),tab.d/2*k2,'hid');}
-   h.dimH(fGb0,fGb1,FY(0)+(tab.len>0?tab.len*k2:0),22,gb.h.toFixed(1));
-   h.dimV(FY(bodyL),FY(0),fx,-gb.h/2*k2-46,bodyL.toFixed(1));
-   h.tx(fx,FY(0)+(tab.len>0?tab.len*k2:0)+52,'3-Ø'+tab.d+' · shaft @'+fromEnd.toFixed(1)+' dr ujung','dt');
+   h.ci(fx2,fShY,boss/2*k,'ol');
+   h.ci(fx2,fShY,M.shaft.d/2*k,'amber');
+   h.ci(fx2,fShY,M.shaft.flat/2*k,'hid');
+   h.center(fx2-gb.h/2*k-12,fShY,fx2+gb.h/2*k+12,fShY);
+   h.center(fx2,FY(bodyL)-10,fx2,FY(0)+10);
+   h.ci(fx2,FY(fromEnd+aux.off),aux.d/2*k,'hid');
+   h.dimV(FY(fromEnd+aux.off),fShY,fx2,-gb.h/2*k-24,aux.off.toFixed(1));
+   h.leader(fx2+boss/2*k*.7,fShY-boss/2*k*.7,fx2+gb.h/2*k+26,fShY-30,'Ø'+boss);
+   h.leader(fx2,fShY+M.shaft.d/2*k,fx2+gb.h/2*k+26,fShY+22,'Ø'+M.shaft.d+' (flat '+M.shaft.flat+')');
+   h.leader(fx2,FY(fromEnd+aux.off),fx2+gb.h/2*k+26,FY(fromEnd+aux.off)-14,'Ø'+aux.d);
+   h.ci(fx2,FY(fromEnd+scr.span/2),(scr.d/2+.6)*k,'hid');
+   h.ci(fx2,FY(fromEnd-scr.span/2),(scr.d/2+.6)*k,'hid');
+   h.dimV(FY(fromEnd+scr.span/2),FY(fromEnd-scr.span/2),fx2,gb.h/2*k+44,scr.span.toFixed(1));
+   if(tab.len>0){h.rc(fx2-3*k,FY(0),6*k,tab.len*k,1.2,'amber');
+    h.ci(fx2,FY(tab.hole),tab.d/2*k,'hid');}
+   h.dimH(fGb0,fGb1,FY(0)+(tab.len>0?tab.len*k:0),22,gb.h.toFixed(1));
+   h.dimV(FY(bodyL),FY(0),fx2,-gb.h/2*k-46,bodyL.toFixed(1));
+   h.tx(fx2,FY(0)+(tab.len>0?tab.len*k:0)+52,'3-Ø'+tab.d+' · shaft @'+fromEnd.toFixed(1)+' dr ujung','dt');
    rows=[['Body besar',bodyL.toFixed(1)+' × '+gb.h.toFixed(1)+' mm'],
     ['Gearbox',gb.l.toFixed(1)+' × '+gb.t.toFixed(1)+' × '+gb.h.toFixed(1)+' mm'],
     ['Can',can.mode==='y'?can.l.toFixed(1)+' × '+can.t.toFixed(1)+' × '+can.h.toFixed(1)+' (bulge '+(can.t-gb.t).toFixed(1)+')':can.mode==='x'?can.l.toFixed(1)+' horizontal inboard':can.l.toFixed(1)+' tegak (Z)'],
@@ -1614,6 +1668,11 @@ function buildSheet(){
     ['Boss','Ø'+boss],['Aux hole','Ø'+aux.d+' @'+aux.off],
     ['Mount','3-Ø'+tab.d+' · heads @'+scr.span],['Tab',tab.len.toFixed(1)+' mm · hole @'+tab.hole],
     ['Berat',M.weight+' g']];
+   if(M.variant==='vertical'){
+    var br2=M.bracket||{sideW:3,backW:4,backL:8,boltD:2.8};
+    rows.push(['Bracket samping','2× '+br2.sideW+'mm (menjepit sisi panjang)']);
+    rows.push(['Bracket belakang',br2.backW+'×'+br2.backL+'mm (2 baut + 1 shaft)']);
+   }
   }
  }
  else if(drawSel==='wheel'){
@@ -1720,7 +1779,7 @@ function exportDXF(){
  add('0','SECTION','2','HEADER','9','$ACADVER','1','AC1009','9','$EXTMIN','10',f3(minX),'20',f3(minY),'9','$EXTMAX','10',f3(maxX),'20',f3(maxY),'0','ENDSEC');
  add('0','SECTION','2','TABLES','0','TABLE','2','LTYPE','70','1','0','LTYPE','2','CONTINUOUS','70','0','3','Solid line','72','65','73','0','40','0.0','0','ENDTAB');
  add('0','TABLE','2','LAYER','70','6');
- [['CUT',7],['HOLES',3],['WHEELS_REF',1],['MOTORS_REF',4],['COMPONENTS',8],['NOTES',7]].forEach(function(l){add('0','LAYER','2',l[0],'70','0','62',String(l[1]),'6','CONTINUOUS');});
+ [['CUT',7],['HOLES',3],['WHEELS_REF',1],['MOTORS_REF',4],['BRACKETS',5],['COMPONENTS',8],['NOTES',7]].forEach(function(l){add('0','LAYER','2',l[0],'70','0','62',String(l[1]),'6','CONTINUOUS');});
  add('0','ENDTAB','0','ENDSEC');
  add('0','SECTION','2','ENTITIES');
  function pline(poly,layer){var cl=[];
@@ -1736,12 +1795,13 @@ function exportDXF(){
  D.holes.forEach(function(hl){hl.kind==='circle'?circ(hl.c,hl.r,'HOLES'):pline(hl.pts,'HOLES');});
  D.wheels.forEach(function(w){pline(rrPoly(w.x,w.y,w.hx,w.hy,w.rr),'WHEELS_REF');circ({x:w.x,y:w.y},S.motor.shaft.d/2,'WHEELS_REF');});
  D.motors.forEach(function(m){m.rects.forEach(function(r){pline(rrPoly(r.x,r.y,r.w/2,r.h/2,r.r||0),'MOTORS_REF');});
-  m.circles.forEach(function(cc){circ({x:cc.x,y:cc.y},cc.r,'MOTORS_REF');});});
+  m.circles.forEach(function(cc){circ({x:cc.x,y:cc.y},cc.r,'MOTORS_REF');});
+  m.brackets.forEach(function(br){pline(rrPoly(br.x,br.y,br.w/2,br.h/2,br.r||0),'BRACKETS');});});
  ['bat','mcu','drv','reg'].forEach(function(k){if(D.comps[k].ghost)return;pline(obb(D.comps[k]).corners,'COMPONENTS');});
  add('0','TEXT','8','NOTES','10',f3(minX),'20',f3(minY-8),'30','0.0','40','3.0','1','RoboCAD '+S.meta.name+' TOP-VIEW '+S.chassis.L+'x'+S.chassis.W+'mm 1:1');
  add('0','ENDSEC','0','EOF');
  dl(S.meta.name.replace(/\s+/g,'_')+'.dxf',L.join('\n'),'application/dxf');
- SFX.ok();toast('DXF R12 diekspor — footprint TT per detail drawing, presisi 0.001 mm ✓','ok');}
+ SFX.ok();toast('DXF R12 diekspor — footprint TT + bracket vertikal, presisi 0.001 mm ✓','ok');}
 function exportSVG(){
  var L=S.chassis.L,W=S.chassis.W;
  function mx(p){return{x:p.x+W/2,y:L/2-p.y};}
@@ -1750,12 +1810,13 @@ function exportSVG(){
  D.holes.forEach(function(hl){d+=' '+path(hl.kind==='circle'?circlePoly(hl.c,hl.r,48):hl.pts);});
  var wheels=D.wheels.map(function(w){return'<path d="'+path(rrPoly(w.x,w.y,w.hx,w.hy,w.rr))+'" fill="none" stroke="#e11d48" stroke-width="0.25" stroke-dasharray="1.5 1"/>';}).join('');
  var motorsRef=D.motors.map(function(m){return m.rects.map(function(r){return'<path d="'+path(rrPoly(r.x,r.y,r.w/2,r.h/2,r.r||0))+'" fill="none" stroke="#0891b2" stroke-width="0.2" stroke-dasharray="1 0.8"/>';}).join('');}).join('');
+ var bracketsRef=D.motors.map(function(m){return m.brackets.map(function(br){return'<path d="'+path(rrPoly(br.x,br.y,br.w/2,br.h/2,br.r||0))+'" fill="rgba(167,139,250,.15)" stroke="#a78bfa" stroke-width="0.2"/>';}).join('');}).join('');
  var comps=['bat','mcu','drv','reg'].filter(function(k){return!D.comps[k].ghost;}).map(function(k){var b=obb(D.comps[k]);
   var c=mx({x:b.x-b.w/2,y:b.y+b.h/2});return'<rect x="'+f3(c.x)+'" y="'+f3(c.y)+'" width="'+f3(b.w)+'" height="'+f3(b.h)+'" fill="none" stroke="#64748b" stroke-width="0.2"/>';}).join('');
- var svg='<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'mm" height="'+L+'mm" viewBox="0 0 '+W+' '+L+'">\n<g id="cut"><path d="'+d+'" fill="none" stroke="#000" stroke-width="0.2" fill-rule="evenodd"/></g>\n<g id="wheels_ref">'+wheels+'</g>\n<g id="motors_ref">'+motorsRef+'</g>\n<g id="components_ref">'+comps+'</g>\n<text x="2" y="'+(L-2)+'" font-size="2.5" fill="#888" font-family="monospace">RoboCAD '+esc(S.meta.name)+' · TOP VIEW · 1:1 mm</text>\n</svg>';
+ var svg='<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'mm" height="'+L+'mm" viewBox="0 0 '+W+' '+L+'">\n<g id="cut"><path d="'+d+'" fill="none" stroke="#000" stroke-width="0.2" fill-rule="evenodd"/></g>\n<g id="wheels_ref">'+wheels+'</g>\n<g id="motors_ref">'+motorsRef+'</g>\n<g id="brackets_ref">'+bracketsRef+'</g>\n<g id="components_ref">'+comps+'</g>\n<text x="2" y="'+(L-2)+'" font-size="2.5" fill="#888" font-family="monospace">RoboCAD '+esc(S.meta.name)+' · TOP VIEW · 1:1 mm</text>\n</svg>';
  dl(S.meta.name.replace(/\s+/g,'_')+'.svg',svg,'image/svg+xml');
  SFX.ok();toast('SVG 1:1 (mm) diekspor — siap laser cutting ✓','ok');}
-function exportWiring(){var sv=$('wsVG').querySelector('svg');if(!sv){toast('Buka view Wiring dulu','warn');return;}
+function exportWiring(){var sv=$('wsSVG').querySelector('svg');if(!sv){toast('Buka view Wiring dulu','warn');return;}
  var c=sv.cloneNode(true);c.classList.remove('hovering');
  Array.prototype.slice.call(c.querySelectorAll('.hl')).forEach(function(x){x.classList.remove('hl');});
  c.setAttribute('width',wBase.w);c.setAttribute('height',wBase.h);
@@ -1797,10 +1858,10 @@ function drawLayout(){
  var blue=S.ui.blue;
  var C=blue?{bg:'#0a1a2f',grid:'rgba(96,165,250,.07)',grid2:'rgba(96,165,250,.16)',axis:'rgba(34,211,238,.3)',
   line:'#67c7f5',fill:'rgba(56,189,248,.06)',dim:'#5f87b5',wheel:'#fbbf24',wfill:'rgba(251,191,36,.10)',clear:'rgba(248,113,113,.45)',
-  gb:'#2a3f63',gbS:'#8fa8cc',can:'#22334f',canS:'#7d95ba',tt:'rgba(251,191,36,.16)',ttS:'#fbbf24',shaft:'#fbbf24'}
+  gb:'#2a3f63',gbS:'#8fa8cc',can:'#22334f',canS:'#7d95ba',tt:'rgba(251,191,36,.16)',ttS:'#fbbf24',shaft:'#fbbf24',bracket:'rgba(167,139,250,.2)',bracketS:'#a78bfa'}
  :{bg:'#f2f6fb',grid:'rgba(30,64,120,.07)',grid2:'rgba(30,64,120,.16)',axis:'rgba(8,145,178,.4)',
   line:'#0f3557',fill:'rgba(14,116,180,.07)',dim:'#5b7290',wheel:'#b45309',wfill:'rgba(217,119,6,.12)',clear:'rgba(220,38,38,.5)',
-  gb:'#dde7f2',gbS:'#33506e',can:'#cfdcec',canS:'#33506e',tt:'rgba(217,119,6,.15)',ttS:'#b45309',shaft:'#b45309'};
+  gb:'#dde7f2',gbS:'#33506e',can:'#cfdcec',canS:'#33506e',tt:'rgba(217,119,6,.15)',ttS:'#b45309',shaft:'#b45309',bracket:'rgba(167,139,250,.15)',bracketS:'#7c3aed'};
  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle=C.bg;ctx.fillRect(0,0,w,h);
  ctx.save();ctx.translate(w/2,h/2);ctx.scale(view.s,-view.s);ctx.translate(-view.x,-view.y);
  function lw(px){return px/view.s;}
@@ -1844,6 +1905,12 @@ function drawLayout(){
  for(mi=0;mi<D.motors.length;mi++){m=D.motors[mi];
   if(m.axis){ctx.setLineDash([lw(6),lw(3),lw(1.5),lw(3)]);ctx.strokeStyle=blue?'rgba(232,121,249,.5)':'rgba(192,38,211,.45)';ctx.lineWidth=lw(.9);
    ctx.beginPath();ctx.moveTo(m.axis.x0,m.axis.y);ctx.lineTo(m.axis.x1,m.axis.y);ctx.stroke();ctx.setLineDash([]);}
+  /* Draw brackets first (behind motor body) */
+  for(var bi=0;bi<m.brackets.length;bi++){var br=m.brackets[bi];
+   ctx.fillStyle=C.bracket;ctx.strokeStyle=C.bracketS;ctx.lineWidth=lw(1.2);
+   fillStrokeRR(br.x,br.y,br.w,br.h,br.r||0);
+   /* Label bracket */
+   txtC(br.x,br.y,br.side==='back'?'BRK':br.side==='top'?'T':'B',7,C.bracketS);}
   for(var ri=0;ri<m.rects.length;ri++){var r=m.rects[ri];
    if(r.cls==='shaft'){ctx.fillStyle=blue?'rgba(251,191,36,.4)':'rgba(180,83,9,.35)';ctx.strokeStyle=C.shaft;ctx.lineWidth=lw(1.1);}
    else if(r.cls==='gb'){ctx.fillStyle=C.gb;ctx.strokeStyle=C.gbS;ctx.lineWidth=lw(1.3);}
@@ -1852,7 +1919,6 @@ function drawLayout(){
    else if(r.cls==='tab'){ctx.fillStyle=C.tt;ctx.strokeStyle=C.ttS;ctx.lineWidth=lw(1);}
    else{ctx.fillStyle=C.can;ctx.strokeStyle=C.canS;ctx.lineWidth=lw(1);}
    fillStrokeRR(r.x,r.y,r.w,r.h,r.r||0);}
-  /* detail lines: shaft flats & crimp ring */
   ctx.lineWidth=lw(.7);ctx.strokeStyle=blue?'rgba(251,191,36,.6)':'rgba(180,83,9,.55)';
   for(var li=0;li<m.lines.length;li++){var ln=m.lines[li];
    ctx.beginPath();ctx.moveTo(ln.x1,ln.y1);ctx.lineTo(ln.x2,ln.y2);ctx.stroke();}
@@ -1861,6 +1927,12 @@ function drawLayout(){
     ctx.beginPath();ctx.arc(cc.x,cc.y,cc.r,0,TAU);ctx.stroke();
     ctx.beginPath();ctx.moveTo(cc.x-cc.r*.6,cc.y);ctx.lineTo(cc.x+cc.r*.6,cc.y);
     ctx.moveTo(cc.x,cc.y-cc.r*.6);ctx.lineTo(cc.x,cc.y+cc.r*.6);ctx.stroke();}
+   else if(cc.cls==='bolt'){ctx.strokeStyle=C.red;ctx.lineWidth=lw(1.2);
+    ctx.beginPath();ctx.arc(cc.x,cc.y,cc.r,0,TAU);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(cc.x-cc.r*.6,cc.y);ctx.lineTo(cc.x+cc.r*.6,cc.y);
+    ctx.moveTo(cc.x,cc.y-cc.r*.6);ctx.lineTo(cc.x,cc.y+cc.r*.6);ctx.stroke();}
+   else if(cc.cls==='shaftMarker'){ctx.strokeStyle=C.shaft;ctx.lineWidth=lw(1.5);
+    ctx.beginPath();ctx.arc(cc.x,cc.y,cc.r,0,TAU);ctx.stroke();}
    else if(cc.cls==='nub'){ctx.strokeStyle=C.canS;ctx.lineWidth=lw(1);
     ctx.beginPath();ctx.arc(cc.x,cc.y,cc.r,0,TAU);ctx.stroke();}
    else{ctx.strokeStyle=C.ttS;ctx.lineWidth=lw(.9);ctx.beginPath();ctx.arc(cc.x,cc.y,cc.r,0,TAU);ctx.stroke();}}
@@ -2215,7 +2287,8 @@ function updateReadouts(){
  }else{
   var gb=M.gb||{l:42,t:18.7,h:22.3},can=M.can||{l:22.4,t:22.6,mode:'y'},tab=M.tab||{len:5};
   var bodyL=gb.l+(can.mode==='y'?can.l:0);
-  rd.minfo='Body '+fmtN(bodyL,1)+'×'+gb.h+' · GB '+gb.l+'×'+gb.t+' tebal · can '+can.t+' tebal ('+(can.mode==='y'?'bulge '+fmtN(can.t-gb.t,1):can.mode==='x'?'horizontal':'tegak')+') · shaft Ø'+M.shaft.d+' flat '+M.shaft.flat+' keluar '+M.shaft.len+' @'+M.shaft.fromEnd+' · tab '+tab.len+(M.dual?' · dual':'');
+  var bracketInfo=M.variant==='vertical'?' · 3 bracket (2 samping + 1 belakang 2 baut + shaft)':'';
+  rd.minfo='Body '+fmtN(bodyL,1)+'×'+gb.h+' · GB '+gb.l+'×'+gb.t+' tebal · can '+can.t+' tebal ('+(can.mode==='y'?'bulge '+fmtN(can.t-gb.t,1):can.mode==='x'?'horizontal':'tegak')+') · shaft Ø'+M.shaft.d+' flat '+M.shaft.flat+' keluar '+M.shaft.len+' @'+M.shaft.fromEnd+' · tab '+tab.len+(M.dual?' · dual':'')+bracketInfo;
  }
  var wm=Math.PI/4*S.wheel.D*S.wheel.D*S.wheel.W*DB.mats[S.wheel.material].rho*.8;
  rd.winfo='μ = '+DB.mats[S.wheel.material].mu+' · '+fmtN(wm,0)+' g/roda · footprint '+S.wheel.W+'×'+S.wheel.D+' mm · v₀ '+fmtN(D.ph.v0,2)+' m/s';
@@ -2357,16 +2430,16 @@ $('btnSound').onclick=function(){S.ui.sound=!S.ui.sound;syncSoundBtn();scheduleP
 $('btnPlay').onclick=function(){if(curView!=='dyn')setView('dyn');var willPlay=!playing;setPlaying(willPlay);if(willPlay)SFX.start();};
 $('btnReset').onclick=function(){playT=0;particles=[];setPlaying(false);dynDirty=true;};
 qsa('.lchip').forEach(function(b){b.onclick=function(){b.classList.toggle('off');
- var sv=$('wsVG').querySelector('svg');if(sv)sv.classList.toggle('hide-'+b.dataset.cls,b.classList.contains('off'));};});
-function applyWZoom(){var sv=$('wsVG').querySelector('svg');if(sv){sv.setAttribute('width',Math.round(wBase.w*wzoom));sv.setAttribute('height',Math.round(wBase.h*wzoom));}}
+ var sv=$('wsSVG').querySelector('svg');if(sv)sv.classList.toggle('hide-'+b.dataset.cls,b.classList.contains('off'));};});
+function applyWZoom(){var sv=$('wsSVG').querySelector('svg');if(sv){sv.setAttribute('width',Math.round(wBase.w*wzoom));sv.setAttribute('height',Math.round(wBase.h*wzoom));}}
 $('btnWZoomIn').onclick=function(){wzoom=clamp(wzoom*1.2,.3,3);applyWZoom();};
 $('btnWZoomOut').onclick=function(){wzoom=clamp(wzoom/1.2,.3,3);applyWZoom();};
 $('btnWFit').onclick=function(){wzoom=clamp(($('wwrap').clientWidth-44)/wBase.w,.3,3);applyWZoom();};
 $('btnWExport').onclick=exportWiring;
-$('netlistBody').addEventListener('pointerover',function(e){var tr=e.target.closest('tr[data-net]');var sv=$('wsVG').querySelector('svg');
+$('netlistBody').addEventListener('pointerover',function(e){var tr=e.target.closest('tr[data-net]');var sv=$('wsSVG').querySelector('svg');
  if(tr&&sv)hlNet(sv,tr.dataset.net);});
-$('netlistBody').addEventListener('pointerout',function(){var sv=$('wsVG').querySelector('svg');
- if(sv){sv.classList.remove('hovering');qsa('#wsVG .hl').forEach(function(x){x.classList.remove('hl');});}});
+$('netlistBody').addEventListener('pointerout',function(){var sv=$('wsSVG').querySelector('svg');
+ if(sv){sv.classList.remove('hovering');qsa('#wsSVG .hl').forEach(function(x){x.classList.remove('hl');});}});
 $('stClear').onclick=function(){document.body.classList.remove('focus');setPanel('drive');};
 $('stFit').onclick=function(){document.body.classList.remove('focus');setPanel('layout');};
 $('stPins').onclick=function(){document.body.classList.remove('focus');setPanel('pins');setView('wire');};
@@ -2385,7 +2458,6 @@ $('btnSaveBrowser').onclick=function(){var name=($('saveName').value.trim()||'De
 $('btnSaveFile').onclick=function(){var name=($('saveName').value.trim()||S.meta.name).slice(0,40);S.meta.name=name;updateStatus();
  dl(name.replace(/\s+/g,'_')+'.json',JSON.stringify(S,null,1),'application/json');SFX.ok();toast('📥 File proyek .json diunduh','ok');};
 $('btnPickFile').onclick=function(){$('fileInput').click();};
-/* ═══════════ STATE MIGRATION & SANITIZE ═══════════ */
 function mergeState(j){
  var def=defaultState();
  if(!j||typeof j!=='object')return def;
@@ -2405,7 +2477,6 @@ function mergeState(j){
   m.motor=Object.assign({},motorSpec(DB.motors[old.model]?old.model:'custom'),old);
   if(m.motor.kind==='inline'&&(!m.motor.gb||m.motor.gb.l!=null))m.motor=motorSpec('jga25');
   if(m.motor.kind==='tt'&&(!m.motor.gb||m.motor.gb.l==null||!m.motor.tab||m.motor.shaft.fromEnd==null)){
-   /* migrasi state TT lama (body{...}) → spec detail drawing baru */
    var ttModel=DB.motors[old.model]&&DB.motors[old.model].kind==='tt'?old.model:'tt';
    var fresh=motorSpec(ttModel);
    ['rpm','volt','stall','weight','gear','flip','backToBack'].forEach(function(kk){if(old[kk]!=null)fresh[kk]=old[kk];});
@@ -2493,7 +2564,7 @@ function tick(ts){
    if(playing||dynDirty){dynDirty=false;drawTrack();drawVChart();updateLive();}
    else if(finishFlash>0)drawTrack();}
   if(curView==='wire'&&wireDirty){wireDirty=false;validatePins();buildSchematic();
-   qsa('.lchip.off').forEach(function(b){var sv=$('wsVG').querySelector('svg');if(sv)sv.classList.add('hide-'+b.dataset.cls);});}
+   qsa('.lchip.off').forEach(function(b){var sv=$('wsSVG').querySelector('svg');if(sv)sv.classList.add('hide-'+b.dataset.cls);});}
  }catch(err){showErr(err.message||String(err));}
  requestAnimationFrame(tick);}
 
@@ -2516,7 +2587,7 @@ function boot(){
   try{store.del('robocad.last');boot();toast('🔧 Data lama tidak kompatibel — direset ke default. Desain tersimpan (Open) tetap aman.','warn');}
   catch(err2){showErr('Boot ulang gagal: '+(err2.message||err2));}
  }
- setTimeout(function(){toast('📐 Footprint TT diperbaiki sesuai drawing SunFounder: GB 42×18.7 tebal, can 22.6 bulge inboard, shaft 9.1 @31.1 dari ujung + tab 5.0. Verifikasi di tab 📏 Drawing → Gearbox.','ok');},700);
+ setTimeout(function(){toast('📐 Footprint TT diperbaiki: Lurus/Siku/Vertikal akurat per drawing SunFounder. TT Vertikal: 3 bracket (2 samping + 1 belakang dengan 2 baut + shaft). Verifikasi di tab 📏 Drawing.','ok');},700);
 })();
 </script>
 </body>
