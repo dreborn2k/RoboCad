@@ -3,7 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>RoboCAD 2D — Chassis & Electronics Scale Designer</title>
+<meta name="theme-color" content="#0B0F19">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="RoboCAD">
+<title>RoboCAD Design — By DmarchX Robotic</title>
 <style>
   :root {
     --bg-app: #0B0F19;
@@ -952,6 +956,9 @@
   </div>
 
   <div class="header-right">
+    <button type="button" class="btn btn-primary" id="btnInstallPWA" style="display:none;" onclick="triggerPWAInstall()" title="Install Aplikasi RoboCAD ke Perangkat">
+      <span>📲</span><span class="btn-label-desktop">Install</span>
+    </button>
     <button type="button" class="btn" onclick="openProjectModal()" title="Buka Desain Tersimpan / File JSON">
       <span>📂</span><span class="btn-label-desktop">Open</span>
     </button>
@@ -1247,6 +1254,10 @@
               <label class="check-row">
                 <input type="checkbox" id="genMotorMounts" checked onchange="onParamChange()">
                 Lubang Baut Bracket Motor Otomatis
+              </label>
+              <label class="check-row">
+                <input type="checkbox" id="genElecHoles" checked onchange="onParamChange()">
+                Lubang Standoff PCB Modul (MCU, Driver, Reg)
               </label>
             </div>
           </div>
@@ -1602,9 +1613,7 @@ const MOTOR_DB = {
   ga12_enc:       { name: "GA12 Encoder",    short: "GA12-Enc",  l: 32.0, w: 12.0, h: 10.0, gbLen: 10.0, shaftD: 3.0, holeD: 1.8, torqueBase: 0.8, weight: 14 },
   jga25_370:      { name: "JGA25-370",       short: "JGA25-370", l: 52.0, w: 25.0, h: 25.0, gbLen: 21.0, shaftD: 4.0, holeD: 3.2, torqueBase: 2.5, weight: 85 },
   jgb37_520:      { name: "JGB37-520",       short: "JGB37-520", l: 65.0, w: 37.0, h: 37.0, gbLen: 26.0, shaftD: 6.0, holeD: 3.2, torqueBase: 6.5, weight: 155 },
-  // TT Kuning Lurus: Bodi memanjang sejajar panjang sasis (22.5mm ke dalam sasis x 65mm memanjang Y), poros melintang 11.5mm dari ujung gearbox
   tt_motor_lurus: { name: "TT Kuning Lurus", short: "TT-Lurus",  l: 22.5, w: 65.0, h: 18.0, gbLen: 37.0, shaftD: 5.4, holeD: 3.2, torqueBase: 1.2, weight: 32, form: "tt_lurus" },
-  // TT Kuning Siku 90°: Bentuk L (gearbox 22.5x37mm di samping roda + bodi dinamo menyiku ke arah tengah sasis total 50.5mm)
   tt_motor_siku:  { name: "TT Kuning Siku",  short: "TT-Siku",   l: 50.5, w: 37.0, h: 18.0, gbLen: 22.5, shaftD: 5.4, holeD: 3.2, torqueBase: 1.2, weight: 30, form: "tt_siku" },
   custom_motor:   { name: "Custom Motor",    short: "Custom",    l: 48.0, w: 24.0, h: 24.0, gbLen: 18.0, shaftD: 4.0, holeD: 3.2, torqueBase: 2.2, weight: 65 }
 };
@@ -1625,41 +1634,41 @@ const TIRE_DB = {
 };
 
 const BATTERY_CELL_DB = {
-  liion_18650:  { name: "18650",       cellW: 18.4, cellL: 65.0, volt: 3.7, weight: 46, isPack: false },
-  liion_14500:  { name: "14500",       cellW: 14.5, cellL: 50.5, volt: 3.7, weight: 21, isPack: false },
-  lipo_2s_500:  { name: "LiPo 2S 500", cellW: 30.0, cellL: 55.0, volt: 7.4, weight: 32, isPack: true },
-  lipo_2s_1000: { name: "LiPo 2S 1000",cellW: 34.0, cellL: 70.0, volt: 7.4, weight: 58, isPack: true },
-  lipo_3s_850:  { name: "LiPo 3S 850", cellW: 35.0, cellL: 68.0, volt: 11.1,weight: 76, isPack: true },
-  aa_nimh:      { name: "AA NiMH",     cellW: 14.5, cellL: 50.5, volt: 1.2, weight: 26, isPack: false }
+  liion_18650:  { name: "18650",        cellW: 18.4, cellL: 65.0, volt: 3.7, weight: 46, isPack: false },
+  liion_14500:  { name: "14500",        cellW: 14.5, cellL: 50.5, volt: 3.7, weight: 21, isPack: false },
+  lipo_2s_500:  { name: "LiPo 2S 500",  cellW: 30.0, cellL: 55.0, volt: 7.4, weight: 32, isPack: true },
+  lipo_2s_1000: { name: "LiPo 2S 1000", cellW: 34.0, cellL: 70.0, volt: 7.4, weight: 58, isPack: true },
+  lipo_3s_850:  { name: "LiPo 3S 850",  cellW: 35.0, cellL: 68.0, volt: 11.1,weight: 76, isPack: true },
+  aa_nimh:      { name: "AA NiMH",      cellW: 14.5, cellL: 50.5, volt: 1.2, weight: 26, isPack: false }
 };
 
 const MCU_DB = {
-  esp01:         { name: "ESP-01",        w: 14.3, l: 24.7, color: "#ec4899", weight: 2 },
-  esp32_c3:      { name: "ESP32-C3",      w: 18.0, l: 22.5, color: "#ec4899", weight: 4 },
-  wemos_d1_mini: { name: "WeMos D1 Mini", w: 25.6, l: 34.2, color: "#ec4899", weight: 5 },
-  arduino_nano:  { name: "Arduino Nano",  w: 18.0, l: 45.0, color: "#ec4899", weight: 7 },
-  esp32_devkit:  { name: "ESP32 DevKit",  w: 28.0, l: 51.5, color: "#ec4899", weight: 10 },
-  esp32_s3:      { name: "ESP32-S3",      w: 25.4, l: 62.7, color: "#ec4899", weight: 11 },
-  stm32_bp:      { name: "STM32 Pill",    w: 22.8, l: 53.0, color: "#ec4899", weight: 8 },
-  rpi_pico:      { name: "RPi Pico",      w: 21.0, l: 51.0, color: "#ec4899", weight: 7 },
-  arduino_uno:   { name: "Arduino Uno",   w: 53.4, l: 68.6, color: "#ec4899", weight: 25 }
+  esp01:         { name: "ESP-01",        w: 14.3, l: 24.7, holeInset: 0,   holeD: 0,   color: "#ec4899", weight: 2 },
+  esp32_c3:      { name: "ESP32-C3",      w: 18.0, l: 22.5, holeInset: 0,   holeD: 0,   color: "#ec4899", weight: 4 },
+  wemos_d1_mini: { name: "WeMos D1 Mini", w: 25.6, l: 34.2, holeInset: 2.2, holeD: 2.2, color: "#ec4899", weight: 5 },
+  arduino_nano:  { name: "Arduino Nano",  w: 18.0, l: 45.0, holeInset: 1.8, holeD: 1.8, color: "#ec4899", weight: 7 },
+  esp32_devkit:  { name: "ESP32 DevKit",  w: 28.0, l: 51.5, holeInset: 2.5, holeD: 2.5, color: "#ec4899", weight: 10 },
+  esp32_s3:      { name: "ESP32-S3",      w: 25.4, l: 62.7, holeInset: 2.5, holeD: 2.5, color: "#ec4899", weight: 11 },
+  stm32_bp:      { name: "STM32 Pill",    w: 22.8, l: 53.0, holeInset: 0,   holeD: 0,   color: "#ec4899", weight: 8 },
+  rpi_pico:      { name: "RPi Pico",      w: 21.0, l: 51.0, holeInset: 2.0, holeD: 2.1, color: "#ec4899", weight: 7 },
+  arduino_uno:   { name: "Arduino Uno",   w: 53.4, l: 68.6, holeInset: 3.2, holeD: 3.2, color: "#ec4899", weight: 25 }
 };
 
 const DRIVER_DB = {
-  drv8833: { name: "DRV8833",   w: 16.0, l: 18.5, color: "#06b6d4", weight: 3 },
-  tb6612:  { name: "TB6612FNG", w: 20.5, l: 20.5, color: "#06b6d4", weight: 4 },
-  mx1508:  { name: "MX1508",    w: 21.0, l: 24.7, color: "#06b6d4", weight: 5 },
-  l298n:   { name: "L298N",     w: 43.0, l: 43.0, color: "#06b6d4", weight: 26 },
-  bts7960: { name: "BTS7960",   w: 50.0, l: 50.0, color: "#06b6d4", weight: 65 }
+  drv8833: { name: "DRV8833",   w: 16.0, l: 18.5, holeInset: 2.0, holeD: 2.0, color: "#06b6d4", weight: 3 },
+  tb6612:  { name: "TB6612FNG", w: 20.5, l: 20.5, holeInset: 2.2, holeD: 2.2, color: "#06b6d4", weight: 4 },
+  mx1508:  { name: "MX1508",    w: 21.0, l: 24.7, holeInset: 2.2, holeD: 2.2, color: "#06b6d4", weight: 5 },
+  l298n:   { name: "L298N",     w: 43.0, l: 43.0, holeInset: 3.0, holeD: 3.2, color: "#06b6d4", weight: 26 },
+  bts7960: { name: "BTS7960",   w: 50.0, l: 50.0, holeInset: 3.5, holeD: 3.2, color: "#06b6d4", weight: 65 }
 };
 
 const REG_DB = {
-  none:      { name: "Direct",      w: 0,    l: 0,    mode: "none", color: "#f97316", weight: 0 },
-  mt3608:    { name: "MT3608 Up",   w: 17.0, l: 36.0, mode: "up",   color: "#f97316", weight: 5 },
-  xl6009:    { name: "XL6009 Up",   w: 21.0, l: 43.0, mode: "up",   color: "#f97316", weight: 11 },
-  lm2596:    { name: "LM2596 Down", w: 21.0, l: 43.0, mode: "down", color: "#f97316", weight: 11 },
-  mini360:   { name: "Mini360 Buck",w: 11.0, l: 17.0, mode: "down", color: "#f97316", weight: 3 },
-  pololu_5v: { name: "Pololu S7V7", w: 11.4, l: 17.8, mode: "both", color: "#f97316", weight: 3 }
+  none:      { name: "Direct",      w: 0,    l: 0,    holeInset: 0,   holeD: 0,   mode: "none", color: "#f97316", weight: 0 },
+  mt3608:    { name: "MT3608 Up",   w: 17.0, l: 36.0, holeInset: 0,   holeD: 0,   mode: "up",   color: "#f97316", weight: 5 },
+  xl6009:    { name: "XL6009 Up",   w: 21.0, l: 43.0, holeInset: 2.5, holeD: 3.0, mode: "up",   color: "#f97316", weight: 11 },
+  lm2596:    { name: "LM2596 Down", w: 21.0, l: 43.0, holeInset: 2.5, holeD: 3.0, mode: "down", color: "#f97316", weight: 11 },
+  mini360:   { name: "Mini360 Buck",w: 11.0, l: 17.0, holeInset: 0,   holeD: 0,   mode: "down", color: "#f97316", weight: 3 },
+  pololu_5v: { name: "Pololu S7V7", w: 11.4, l: 17.8, holeInset: 2.0, holeD: 2.0, mode: "both", color: "#f97316", weight: 3 }
 };
 
 // ============================================================================
@@ -1752,6 +1761,7 @@ function serializeDesign(customName) {
       wheelWidth: document.getElementById("wheelWidth").value,
       tireType: document.getElementById("tireType").value,
       genMotorMounts: document.getElementById("genMotorMounts").checked,
+      genElecHoles: document.getElementById("genElecHoles").checked,
       ballDia: document.getElementById("ballDia").value,
       pocketDepth: document.getElementById("pocketDepth").value,
       pocketWidth: document.getElementById("pocketWidth").value,
@@ -1777,9 +1787,7 @@ function persistLastActiveDesign() {
   try {
     const payload = serializeDesign(currentProjectName);
     localStorage.setItem(STORAGE_LAST_KEY, JSON.stringify(payload));
-  } catch (e) {
-    // Ignore storage quota errors
-  }
+  } catch (e) {}
 }
 
 function loadDesignPayload(data, notifyMsg = null) {
@@ -2386,6 +2394,7 @@ function readInputs() {
     wheelDia: parseFloat(document.getElementById("wheelDia").value) || 48,
     wheelWidth: parseFloat(document.getElementById("wheelWidth").value) || 19,
     genMotorMounts: document.getElementById("genMotorMounts").checked,
+    genElecHoles: document.getElementById("genElecHoles").checked,
 
     ballDia: parseFloat(document.getElementById("ballDia").value) || 42.7,
     pocketDepth: parseFloat(document.getElementById("pocketDepth").value) || 18,
@@ -2495,10 +2504,8 @@ function computeGeometry() {
   axlesY.forEach((ay, idx) => {
     const mountEdge = (W / 2) - (inboard ? wellWidth : 0);
     const flipMode = state.motorFlipY || "normal";
-    // Pada mode 4WD back_to_back: sumbu depan (idx===0) menghadap depan (+1), sumbu belakang (idx===1) flip menghadap belakang (-1)
     const dirY = flipMode === "flip_all" ? -1 : (flipMode === "back_to_back" && driveType === "4wd" && idx === 1 ? -1 : 1);
 
-    // Offset Y khusus untuk TT Motor (mengikuti arah dirY: +1 normal ke depan, -1 flip ke belakang)
     let yMinOff = -motor.w / 2;
     let yMaxOff = motor.w / 2;
     if (motor.form === "tt_lurus") {
@@ -2681,7 +2688,7 @@ function computeGeometry() {
 }
 
 // ============================================================================
-// 8. CHASSIS OUTLINE, WEIGHT SLOTS & MOUNTING HOLES
+// 8. CHASSIS OUTLINE, WEIGHT SLOTS & MOUNTING HOLES (SKALA 1:1 CUTTING)
 // ============================================================================
 function getChassisPolygon() {
   const { L, W, shape, cornerRadius, frontTaperRatio, role, pocketDepth, pocketWidth } = state;
@@ -2786,7 +2793,7 @@ function getWeightReductionSlots() {
 
 function getAllDrillHoles() {
   const holes = [];
-  const { motor, genMotorMounts, W, wheelMountPos, driveType, motorFlipY } = state;
+  const { motor, genMotorMounts, genElecHoles, W, wheelMountPos, driveType, motorFlipY } = state;
   const { axlesY, wellWidth } = geom;
 
   if (genMotorMounts) {
@@ -2797,7 +2804,6 @@ function getAllDrillHoles() {
       [-1, 1].forEach(dir => {
         const edgeX = dir * (W / 2 - (wheelMountPos === "inboard" ? wellWidth : 0));
         if (motor.form === "tt_lurus" || motor.form === "tt_siku") {
-          // 2 lubang baut vertikal di tengah lebar bodi gearbox TT mengikuti arah flip dirY
           const bx = edgeX - dir * 11.25;
           holes.push({ x: bx, y: ay + dirY * 2.0, d: 3.2 });
           holes.push({ x: bx, y: ay + dirY * 19.5, d: 3.2 });
@@ -2811,15 +2817,32 @@ function getAllDrillHoles() {
     });
   }
 
-  const mcu = MCU_DB[state.mcuKey];
-  const tr = compTransform.mcu;
-  const effW = tr.rot === 90 ? mcu.l : mcu.w;
-  const effL = tr.rot === 90 ? mcu.w : mcu.l;
-  const hw = effW / 2 - 2.2;
-  const hl = effL / 2 - 2.2;
-  [[-hw, -hl], [hw, -hl], [hw, hl], [-hw, hl]].forEach(([dx, dy]) => {
-    holes.push({ x: tr.x + dx, y: tr.y + dy, d: 2.2 });
-  });
+  if (genElecHoles) {
+    const addModuleHoles = (spec, tr) => {
+      if (!spec || spec.holeD <= 0 || spec.holeInset <= 0) return;
+      const effW = tr.rot === 90 ? spec.l : spec.w;
+      const effL = tr.rot === 90 ? spec.w : spec.l;
+      const hw = effW / 2 - spec.holeInset;
+      const hl = effL / 2 - spec.holeInset;
+      if (hw <= 1 || hl <= 1) return;
+
+      if (spec === REG_DB.xl6009 || spec === REG_DB.lm2596) {
+        [[-hw, -hl], [hw, hl]].forEach(([dx, dy]) => {
+          holes.push({ x: tr.x + dx, y: tr.y + dy, d: spec.holeD });
+        });
+      } else {
+        [[-hw, -hl], [hw, -hl], [hw, hl], [-hw, hl]].forEach(([dx, dy]) => {
+          holes.push({ x: tr.x + dx, y: tr.y + dy, d: spec.holeD });
+        });
+      }
+    };
+
+    addModuleHoles(MCU_DB[state.mcuKey], compTransform.mcu);
+    addModuleHoles(DRIVER_DB[state.driverKey], compTransform.driver);
+    if (state.regKey !== "none") {
+      addModuleHoles(REG_DB[state.regKey], compTransform.reg);
+    }
+  }
 
   return holes;
 }
@@ -2834,7 +2857,6 @@ function getViewportSize() {
   let w = Math.round(rect.width || container.clientWidth || 0);
   let h = Math.round(rect.height || container.clientHeight || 0);
 
-  // Fallback jika container masih dalam proses layout iframe/preview
   if (w < 50) {
     const isMobile = window.innerWidth < 768;
     w = Math.max(280, window.innerWidth - (isMobile ? 0 : 365));
@@ -3096,14 +3118,12 @@ function drawMotors() {
     ctx.lineWidth = mb.colliding ? 2.2 : 1.5;
 
     if (motor.form === "tt_lurus") {
-      // Gambar bodi gearbox kuning memanjang sejajar Y + dinamo perak di ujung (atas jika normal, bawah jika flip)
       const gbSplitY = w2sY(mb.ay + mb.dirY * 25.5);
       const gbY1 = mb.dirY === 1 ? gbSplitY : y1;
       const gbY2 = mb.dirY === 1 ? y2 : gbSplitY;
       ctx.fillRect(x1, gbY1, x2 - x1, gbY2 - gbY1);
       ctx.strokeRect(x1, gbY1, x2 - x1, gbY2 - gbY1);
 
-      // Silinder dinamo DC di ujung gearbox
       const mY1 = mb.dirY === 1 ? y1 : gbSplitY;
       const mY2 = mb.dirY === 1 ? gbSplitY : y2;
       ctx.fillStyle = mb.colliding ? "rgba(239, 68, 68, 0.4)" : "rgba(203, 213, 225, 0.25)";
@@ -3111,16 +3131,13 @@ function drawMotors() {
       ctx.fillRect(x1 + mInset, mY1, (x2 - x1) - mInset * 2, mY2 - mY1);
       ctx.strokeRect(x1 + mInset, mY1, (x2 - x1) - mInset * 2, mY2 - mY1);
     } else if (motor.form === "tt_siku") {
-      // Bentuk L: Gearbox 22.5x37mm di sisi roda + Dinamo 28x18mm menyiku 90° ke arah dalam sasis
       const gbSplitX = mb.side === "L" ? w2sX(mb.xMin + 22.5) : w2sX(mb.xMax - 22.5);
       const gbX1 = mb.side === "L" ? x1 : gbSplitX;
       const gbX2 = mb.side === "L" ? gbSplitX : x2;
 
-      // Kotak Gearbox Kuning
       ctx.fillRect(gbX1, y1, gbX2 - gbX1, y2 - y1);
       ctx.strokeRect(gbX1, y1, gbX2 - gbX1, y2 - y1);
 
-      // Silinder Dinamo menyiku ke arah tengah sasis (di ujung atas jika normal, ujung bawah jika flip)
       const mTipX1 = mb.side === "L" ? gbSplitX : x1;
       const mTipX2 = mb.side === "L" ? x2 : gbSplitX;
       const mSplitY = w2sY(mb.ay + mb.dirY * 7.5);
@@ -3130,7 +3147,6 @@ function drawMotors() {
       ctx.fillRect(mTipX1, mY1, mTipX2 - mTipX1, mY2 - mY1);
       ctx.strokeRect(mTipX1, mY1, mTipX2 - mTipX1, mY2 - mY1);
     } else {
-      // Dinamo Silinder Standar (N20, GA12, JGA25, JGB37)
       ctx.fillStyle = mb.colliding ? "rgba(239, 68, 68, 0.34)" : "rgba(16, 185, 129, 0.18)";
       ctx.fillRect(x1, y1, x2 - x1, y2 - y1);
       ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
@@ -3732,7 +3748,6 @@ function initApp() {
     applyPreset("soccer_4wd", false);
   }
 
-  // Render langsung dengan ukuran fallback aman lalu sinkronkan ulang saat frame stabil
   resizeCanvas();
   fitView();
 
@@ -3783,6 +3798,103 @@ if (document.readyState === "loading") {
 } else {
   initApp();
 }
+
+// ============================================================================
+// 14. PROGRESSIVE WEB APP (PWA) MANIFEST, ICON & SERVICE WORKER
+// ============================================================================
+let deferredPWAPrompt = null;
+
+function setupPWA() {
+  const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+    <rect width="512" height="512" rx="108" fill="#0B0F19"/>
+    <rect x="44" y="44" width="424" height="424" rx="84" fill="#111827" stroke="#38bdf8" stroke-width="18"/>
+    <path d="M150 130 H362 L392 160 V362 L362 392 H150 L120 362 V160 Z" fill="rgba(56,189,248,0.16)" stroke="#38bdf8" stroke-width="14"/>
+    <rect x="92" y="185" width="38" height="142" rx="10" fill="#10b981"/>
+    <rect x="382" y="185" width="38" height="142" rx="10" fill="#10b981"/>
+    <circle cx="256" cy="260" r="34" fill="none" stroke="#facc15" stroke-width="12"/>
+    <text x="256" y="446" fill="#38bdf8" font-family="sans-serif" font-weight="900" font-size="42" text-anchor="middle">ROBOCAD</text>
+  </svg>`;
+  const iconUrl = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(iconSvg);
+
+  const manifestObj = {
+    name: "RoboCAD Design — By DmarchX Robotic",
+    short_name: "RoboCAD 2D",
+    description: "Aplikasi CAD 2D Presisi 1:1 untuk Desain Sasis & Layout Komponen Robotika",
+    start_url: "./",
+    display: "standalone",
+    orientation: "any",
+    background_color: "#0B0F19",
+    theme_color: "#0B0F19",
+    icons: [
+      { src: iconUrl, sizes: "192x192", type: "image/svg+xml", purpose: "any maskable" },
+      { src: iconUrl, sizes: "512x512", type: "image/svg+xml", purpose: "any maskable" }
+    ]
+  };
+
+  const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: "application/manifest+json" });
+  const manifestLink = document.createElement("link");
+  manifestLink.rel = "manifest";
+  manifestLink.href = URL.createObjectURL(manifestBlob);
+  document.head.appendChild(manifestLink);
+
+  const appleIcon = document.createElement("link");
+  appleIcon.rel = "apple-touch-icon";
+  appleIcon.href = iconUrl;
+  document.head.appendChild(appleIcon);
+
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+    const swCode = `
+      const CACHE_NAME = 'robocad-dmarchx-v1';
+      self.addEventListener('install', event => {
+        self.skipWaiting();
+        event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(['./']).catch(() => {})));
+      });
+      self.addEventListener('activate', event => {
+        event.waitUntil(self.clients.claim());
+      });
+      self.addEventListener('fetch', event => {
+        event.respondWith(
+          fetch(event.request).then(res => {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then(c => c.put(event.request, copy)).catch(() => {});
+            return res;
+          }).catch(() => caches.match(event.request))
+        );
+      });
+    `;
+    const swBlob = new Blob([swCode], { type: "application/javascript" });
+    navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
+  }
+}
+
+window.addEventListener("beforeinstallprompt", e => {
+  e.preventDefault();
+  deferredPWAPrompt = e;
+  const btn = document.getElementById("btnInstallPWA");
+  if (btn) btn.style.display = "inline-flex";
+});
+
+window.addEventListener("appinstalled", () => {
+  deferredPWAPrompt = null;
+  const btn = document.getElementById("btnInstallPWA");
+  if (btn) btn.style.display = "none";
+  showToast("RoboCAD Design berhasil terpasang sebagai aplikasi!");
+});
+
+async function triggerPWAInstall() {
+  if (deferredPWAPrompt) {
+    deferredPWAPrompt.prompt();
+    const choice = await deferredPWAPrompt.userChoice;
+    if (choice.outcome === "accepted") {
+      deferredPWAPrompt = null;
+      document.getElementById("btnInstallPWA").style.display = "none";
+    }
+  } else {
+    showToast("Gunakan menu browser 'Add to Home Screen / Install App' untuk memasang.");
+  }
+}
+
+setupPWA();
 </script>
 </body>
 </html>
