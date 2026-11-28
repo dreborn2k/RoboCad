@@ -1,0 +1,3788 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>RoboCAD 2D — Chassis & Electronics Scale Designer</title>
+<style>
+  :root {
+    --bg-app: #0B0F19;
+    --bg-panel: #111827;
+    --bg-card: #162032;
+    --bg-card-hover: #1c283e;
+    --bg-input: #090d16;
+    --border: #253248;
+    --accent: #38bdf8;
+    --accent-dark: #0284c7;
+    --green: #10b981;
+    --amber: #f59e0b;
+    --red: #ef4444;
+    --purple: #a855f7;
+    --text-main: #f1f5f9;
+    --text-muted: #94a3b8;
+    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    --drawer-height: 44vh;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    font-family: var(--font-sans);
+    background-color: var(--bg-app);
+    color: var(--text-main);
+    height: 100%;
+    width: 100%;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    user-select: none;
+  }
+
+  /* ==========================================================================
+     HEADER ATAS (48PX)
+     ========================================================================== */
+  header {
+    height: 48px;
+    min-height: 48px;
+    background-color: var(--bg-panel);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 10px;
+    gap: 6px;
+    z-index: 40;
+  }
+
+  .header-left, .header-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 800;
+    font-size: 13.5px;
+    letter-spacing: -0.2px;
+    white-space: nowrap;
+  }
+
+  .brand-text-group {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    line-height: 1.15;
+  }
+
+  .brand-sub {
+    font-size: 9.5px;
+    font-weight: 600;
+    color: var(--accent);
+    letter-spacing: 0.2px;
+  }
+
+  .brand-badge {
+    background: linear-gradient(135deg, #38bdf8, #0284c7);
+    color: #090d16;
+    font-family: var(--font-mono);
+    font-weight: 900;
+    font-size: 10px;
+    padding: 2px 6px;
+    border-radius: 4px;
+  }
+
+  .preset-select {
+    background-color: var(--bg-input);
+    border: 1px solid var(--border);
+    color: var(--text-main);
+    font-size: 11.5px;
+    font-weight: 600;
+    height: 32px;
+    padding: 0 7px;
+    border-radius: 6px;
+    outline: none;
+    cursor: pointer;
+    max-width: 155px;
+  }
+
+  .preset-select:focus {
+    border-color: var(--accent);
+  }
+
+  .project-tag {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: #7dd3fc;
+    background-color: rgba(56, 189, 248, 0.1);
+    border: 1px solid rgba(56, 189, 248, 0.25);
+    padding: 4px 8px;
+    border-radius: 5px;
+    max-width: 150px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .btn {
+    height: 32px;
+    background-color: #1e293b;
+    border: 1px solid var(--border);
+    color: var(--text-main);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 0 9px;
+    border-radius: 6px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    white-space: nowrap;
+    transition: background-color 0.15s, border-color 0.15s;
+  }
+
+  .btn:hover {
+    background-color: #29364a;
+  }
+
+  .btn-primary {
+    background-color: #0284c7;
+    border-color: #0369a1;
+    color: #ffffff;
+  }
+
+  .btn-primary:hover {
+    background-color: #0369a1;
+  }
+
+  .btn-success {
+    background-color: #059669;
+    border-color: #047857;
+    color: #ffffff;
+  }
+
+  .btn-success:hover {
+    background-color: #047857;
+  }
+
+  /* ==========================================================================
+     WORKSPACE LAYOUT (DESKTOP >= 768PX)
+     ========================================================================== */
+  .workspace {
+    display: flex;
+    flex: 1;
+    height: calc(100vh - 48px);
+    height: calc(100dvh - 48px);
+    min-height: 360px;
+    width: 100%;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .panel-settings {
+    width: 365px;
+    min-width: 365px;
+    max-width: 365px;
+    background-color: var(--bg-panel);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    overflow: hidden;
+    z-index: 25;
+  }
+
+  .drawer-handle-bar {
+    display: none;
+  }
+
+  .accordion-scroll {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .accordion-scroll::-webkit-scrollbar {
+    width: 5px;
+  }
+  .accordion-scroll::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .accordion-scroll::-webkit-scrollbar-thumb {
+    background: #334155;
+    border-radius: 4px;
+  }
+
+  /* ==========================================================================
+     COLLAPSIBLE ACCORDION CARD STYLES
+     ========================================================================== */
+  .acc-card {
+    background-color: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    flex-shrink: 0;
+    transition: border-color 0.2s;
+  }
+
+  .acc-card.open {
+    border-color: rgba(56, 189, 248, 0.5);
+  }
+
+  .acc-header {
+    width: 100%;
+    min-height: 44px;
+    background: transparent;
+    border: none;
+    color: var(--text-main);
+    padding: 8px 11px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    cursor: pointer;
+    text-align: left;
+    transition: background-color 0.15s;
+  }
+
+  .acc-header:hover {
+    background-color: var(--bg-card-hover);
+  }
+
+  .acc-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+    flex: 1;
+  }
+
+  .acc-icon {
+    width: 26px;
+    height: 26px;
+    border-radius: 6px;
+    background-color: rgba(56, 189, 248, 0.12);
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    flex-shrink: 0;
+  }
+
+  .acc-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .acc-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-main);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .acc-summary {
+    font-size: 10.5px;
+    font-family: var(--font-mono);
+    color: var(--accent);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-top: 1px;
+  }
+
+  .acc-chevron {
+    width: 18px;
+    height: 18px;
+    color: var(--text-muted);
+    transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    flex-shrink: 0;
+  }
+
+  .acc-card.open .acc-chevron {
+    transform: rotate(180deg);
+    color: var(--accent);
+  }
+
+  .acc-body-wrap {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows 0.26s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .acc-card.open .acc-body-wrap {
+    grid-template-rows: 1fr;
+  }
+
+  .acc-body-inner {
+    overflow: hidden;
+  }
+
+  .acc-content {
+    padding: 8px 11px 12px 11px;
+    border-top: 1px solid rgba(37, 50, 72, 0.75);
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+
+  /* FORM CONTROLS */
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .grid-3 {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 6px;
+  }
+
+  label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-muted);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    white-space: nowrap;
+  }
+
+  label span.val {
+    color: var(--text-main);
+    font-family: var(--font-mono);
+    font-weight: 700;
+    font-size: 11px;
+  }
+
+  input[type="number"],
+  input[type="text"],
+  select {
+    width: 100%;
+    height: 36px;
+    background-color: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text-main);
+    font-size: 12px;
+    padding: 0 8px;
+    font-family: var(--font-mono);
+    outline: none;
+  }
+
+  select, input[type="text"] {
+    font-family: var(--font-sans);
+  }
+
+  input[type="number"]:focus,
+  input[type="text"]:focus,
+  select:focus {
+    border-color: var(--accent);
+  }
+
+  input[type="range"] {
+    width: 100%;
+    height: 28px;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+
+  .check-row {
+    min-height: 34px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--text-main);
+    cursor: pointer;
+    padding: 2px 0;
+  }
+
+  .check-row input[type="checkbox"] {
+    width: 17px;
+    height: 17px;
+    accent-color: var(--accent);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .spec-box {
+    background-color: var(--bg-input);
+    border: 1px dashed var(--border);
+    border-radius: 6px;
+    padding: 7px 9px;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: #cbd5e1;
+    line-height: 1.45;
+  }
+
+  .volt-alert {
+    padding: 7px 9px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.4;
+    border: 1px solid transparent;
+  }
+  .volt-ok {
+    background-color: rgba(16, 185, 129, 0.12);
+    border-color: rgba(16, 185, 129, 0.35);
+    color: #6ee7b7;
+  }
+  .volt-warn {
+    background-color: rgba(245, 158, 11, 0.14);
+    border-color: rgba(245, 158, 11, 0.4);
+    color: #fcd34d;
+  }
+
+  /* CUSTOM COMPONENT POSITION CONTROLLER BOX */
+  .comp-inspector {
+    background-color: #0d1422;
+    border: 1px solid #2b3c58;
+    border-radius: 7px;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .comp-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+  }
+
+  .comp-tab-btn {
+    height: 30px;
+    background-color: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    color: var(--text-muted);
+    font-size: 10.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: 0.15s;
+  }
+
+  .comp-tab-btn.active {
+    background-color: rgba(56, 189, 248, 0.18);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .nudge-pad {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 4px;
+  }
+
+  .nudge-btn {
+    height: 32px;
+    background-color: #1e293b;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    color: var(--text-main);
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .nudge-btn:hover {
+    background-color: #334155;
+  }
+
+  /* ==========================================================================
+     MAIN VIEWPORT AREA (KANAN PADA DESKTOP / ATAS PADA MOBILE)
+     ========================================================================== */
+  .viewport-area {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-width: 240px;
+    min-height: 220px;
+    background-color: var(--bg-app);
+    overflow: hidden;
+    position: relative;
+  }
+
+  .canvas-container {
+    flex: 1;
+    position: relative;
+    width: 100%;
+    height: 100%;
+    min-width: 240px;
+    min-height: 180px;
+    overflow: hidden;
+    touch-action: none;
+  }
+
+  canvas#cadCanvas {
+    display: block;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    cursor: grab;
+  }
+
+  canvas#cadCanvas:active {
+    cursor: grabbing;
+  }
+
+  /* Floating Toolbar */
+  .floating-toolbar {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    right: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    pointer-events: none;
+    z-index: 20;
+  }
+
+  .pill-scroll {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    overflow-x: auto;
+    pointer-events: auto;
+    padding: 3px;
+    background-color: rgba(17, 24, 39, 0.88);
+    backdrop-filter: blur(6px);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    scrollbar-width: none;
+  }
+
+  .pill-scroll::-webkit-scrollbar {
+    display: none;
+  }
+
+  .tool-pill {
+    height: 30px;
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--text-muted);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 0 9px;
+    border-radius: 6px;
+    cursor: pointer;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    transition: 0.15s;
+  }
+
+  .tool-pill:hover {
+    color: var(--text-main);
+    background-color: rgba(255, 255, 255, 0.05);
+  }
+
+  .tool-pill.active {
+    background-color: rgba(56, 189, 248, 0.16);
+    border-color: rgba(56, 189, 248, 0.45);
+    color: var(--accent);
+  }
+
+  .tool-pill.blueprint-on {
+    background-color: #0284c7;
+    border-color: #38bdf8;
+    color: #ffffff;
+  }
+
+  .zoom-cluster {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    pointer-events: auto;
+    background-color: rgba(17, 24, 39, 0.88);
+    backdrop-filter: blur(6px);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 3px;
+    flex-shrink: 0;
+  }
+
+  .cursor-badge {
+    position: absolute;
+    bottom: 8px;
+    left: 10px;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--text-muted);
+    background-color: rgba(17, 24, 39, 0.82);
+    border: 1px solid var(--border);
+    padding: 3px 8px;
+    border-radius: 5px;
+    pointer-events: none;
+  }
+
+  .cursor-badge b {
+    color: var(--accent);
+  }
+
+  /* Telemetry Bar Bawah (1 Baris Ringkas) */
+  .telemetry-bar {
+    height: 36px;
+    min-height: 36px;
+    background-color: var(--bg-panel);
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 12px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    gap: 10px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .telemetry-bar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .tele-group {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    white-space: nowrap;
+  }
+
+  .tele-item {
+    color: var(--text-muted);
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .tele-item strong {
+    color: var(--text-main);
+  }
+
+  .status-pill {
+    padding: 2px 8px;
+    border-radius: 5px;
+    font-weight: 700;
+    font-size: 10.5px;
+    white-space: nowrap;
+  }
+
+  .st-ok {
+    background-color: rgba(16, 185, 129, 0.16);
+    color: #34d399;
+    border: 1px solid rgba(16, 185, 129, 0.4);
+  }
+
+  .st-warn {
+    background-color: rgba(245, 158, 11, 0.16);
+    color: #fbbf24;
+    border: 1px solid rgba(245, 158, 11, 0.4);
+  }
+
+  .st-err {
+    background-color: rgba(239, 68, 68, 0.18);
+    color: #f87171;
+    border: 1px solid rgba(239, 68, 68, 0.45);
+  }
+
+  /* ==========================================================================
+     MODAL SAVE AS & OPEN DESIGN
+     ========================================================================== */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background-color: rgba(5, 8, 15, 0.78);
+    backdrop-filter: blur(4px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 90;
+  }
+
+  .modal-backdrop.show {
+    display: flex;
+  }
+
+  .modal-box {
+    width: 100%;
+    max-width: 420px;
+    background-color: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+  }
+
+  .modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 14px;
+    font-weight: 800;
+  }
+
+  .saved-list {
+    max-height: 210px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .saved-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background-color: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 8px 10px;
+  }
+
+  .saved-item-info {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    flex: 1;
+    cursor: pointer;
+  }
+
+  .saved-item-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-main);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .saved-item-meta {
+    font-size: 10px;
+    font-family: var(--font-mono);
+    color: var(--text-muted);
+  }
+
+  /* ==========================================================================
+     RESPONSIVE MOBILE / HP (< 768PX)
+     ========================================================================== */
+  @media (max-width: 767px) {
+    .project-tag {
+      display: none;
+    }
+
+    .brand {
+      font-size: 12px;
+      gap: 6px;
+    }
+
+    .brand-sub {
+      font-size: 8.5px;
+    }
+
+    .preset-select {
+      max-width: 115px;
+      font-size: 11px;
+    }
+
+    .btn-label-desktop {
+      display: none;
+    }
+
+    .workspace {
+      flex-direction: column;
+    }
+
+    .viewport-area {
+      order: 1;
+      flex: 1;
+      height: auto;
+      min-height: 24vh;
+    }
+
+    .panel-settings {
+      order: 2;
+      width: 100%;
+      min-width: 100%;
+      max-width: 100%;
+      height: var(--drawer-height);
+      border-right: none;
+      border-top: 1px solid var(--border);
+      border-radius: 14px 14px 0 0;
+      box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.55);
+      transition: height 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .drawer-handle-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 40px;
+      min-height: 40px;
+      padding: 0 12px;
+      background-color: #151e30;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+    }
+
+    .drawer-pill-grip {
+      width: 38px;
+      height: 4px;
+      border-radius: 3px;
+      background-color: #475569;
+    }
+
+    .drawer-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .drawer-toggle-btn {
+      background-color: var(--bg-input);
+      border: 1px solid var(--border);
+      color: var(--accent);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 5px;
+    }
+
+    .acc-header {
+      min-height: 46px;
+    }
+
+    input[type="number"],
+    input[type="text"],
+    select {
+      height: 40px;
+      font-size: 13px;
+    }
+
+    .cursor-badge {
+      display: none;
+    }
+  }
+
+  /* Toast Notification */
+  #toast {
+    position: fixed;
+    top: 58px;
+    right: 12px;
+    background-color: #0284c7;
+    color: #ffffff;
+    padding: 8px 13px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 700;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    opacity: 0;
+    transform: translateY(-10px);
+    pointer-events: none;
+    transition: all 0.2s ease;
+    z-index: 100;
+  }
+
+  #toast.show {
+    opacity: 1;
+    transform: translateY(0);
+  }
+</style>
+</head>
+<body>
+
+<!-- HIDDEN FILE INPUT UNTUK OPEN FILE .JSON -->
+<input type="file" id="openDesignFileInput" accept=".json,.robocad.json" style="display:none;" onchange="handleFileImport(event)">
+
+<!-- HEADER ATAS (48PX) -->
+<header>
+  <div class="header-left">
+    <div class="brand">
+      <span class="brand-badge">CAD 2D</span>
+      <div class="brand-text-group">
+        <span class="brand-title">RoboCAD Design</span>
+        <span class="brand-sub">By DmarchX Robotic</span>
+      </div>
+    </div>
+    <select id="presetSelect" class="preset-select" onchange="applyPreset(this.value)" title="Pilih Preset Sasis Robot">
+      <option value="sumo_10x10">🛡️ Sumo 10×10cm</option>
+      <option value="soccer_4wd" selected>⚽ Soccer 4WD</option>
+      <option value="soccer_2wd">⚽ Soccer 2WD</option>
+      <option value="lf_pid">〰️ Line Follower PID</option>
+      <option value="custom">✏️ Custom / Tersimpan</option>
+    </select>
+    <span class="project-tag" id="projectNameBadge" title="Nama Desain Aktif">Soccer_4WD_Default</span>
+  </div>
+
+  <div class="header-right">
+    <button type="button" class="btn" onclick="openProjectModal()" title="Buka Desain Tersimpan / File JSON">
+      <span>📂</span><span class="btn-label-desktop">Open</span>
+    </button>
+    <button type="button" class="btn" onclick="openSaveAsModal()" title="Simpan Desain (Save As)">
+      <span>💾</span><span class="btn-label-desktop">Save As</span>
+    </button>
+    <button type="button" class="btn btn-primary" onclick="exportSVG1to1()" title="Ekspor SVG Skala 1:1 (mm)">
+      <span>SVG</span><span class="btn-label-desktop"> 1:1</span>
+    </button>
+    <button type="button" class="btn btn-success" onclick="exportDXF()" title="Ekspor DXF R12 untuk CNC/Laser">
+      <span>DXF</span><span class="btn-label-desktop"> R12</span>
+    </button>
+  </div>
+</header>
+
+<!-- WORKSPACE UTAMA -->
+<div class="workspace">
+
+  <!-- PANEL PENGATURAN BERBASIS ACCORDION / CARD COLLAPSE -->
+  <aside class="panel-settings" id="panelSettings">
+    <div class="drawer-handle-bar" onclick="cycleDrawerHeight()">
+      <span class="drawer-label">⚙️ Parameter CAD & Komponen</span>
+      <div class="drawer-pill-grip"></div>
+      <button type="button" class="drawer-toggle-btn" id="drawerModeText">Perbesar ▲</button>
+    </div>
+
+    <div class="accordion-scroll">
+
+      <!-- CARD 1: DIMENSI & BENTUK SASIS -->
+      <div class="acc-card open" id="card1">
+        <button type="button" class="acc-header" onclick="toggleCard('card1')">
+          <div class="acc-title-wrap">
+            <div class="acc-icon">📐</div>
+            <div class="acc-text">
+              <span class="acc-title">1. Dimensi & Bentuk Sasis</span>
+              <span class="acc-summary" id="sumCard1">175×165 mm • Chamfer</span>
+            </div>
+          </div>
+          <svg class="acc-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <div class="acc-body-wrap">
+          <div class="acc-body-inner">
+            <div class="acc-content">
+              <div class="grid-2">
+                <div class="field">
+                  <label>Jenis Robot</label>
+                  <select id="robotRole" onchange="onParamChange()">
+                    <option value="soccer" selected>⚽ Soccer Bot</option>
+                    <option value="line_follower">〰️ Line Follower</option>
+                    <option value="sumo">🛡️ Sumo Bot</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label>Bentuk Sasis</label>
+                  <select id="chassisShape" onchange="onParamChange()">
+                    <option value="chamfer" selected>Persegi Chamfer</option>
+                    <option value="rounded">Rounded Fillet</option>
+                    <option value="oval">Oval / Aerodinamis</option>
+                    <option value="tapered">Tapered Depan</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="grid-2">
+                <div class="field">
+                  <label>Panjang Sasis (mm)</label>
+                  <input type="number" id="chassisLength" value="175" min="60" max="400" step="1" oninput="onParamChange()">
+                </div>
+                <div class="field">
+                  <label>Lebar Sasis (mm)</label>
+                  <input type="number" id="chassisWidth" value="165" min="60" max="400" step="1" oninput="onParamChange()">
+                </div>
+              </div>
+
+              <div class="grid-2">
+                <div class="field">
+                  <label>Ketebalan Plat (mm)</label>
+                  <select id="chassisThickness" onchange="onParamChange()">
+                    <option value="1.6">1.6 mm (FR4 PCB)</option>
+                    <option value="2.0">2.0 mm (Alu/Akrilik)</option>
+                    <option value="3.0" selected>3.0 mm (Akrilik/G10)</option>
+                    <option value="4.0">4.0 mm (Polycarb)</option>
+                    <option value="5.0">5.0 mm (Heavy)</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label>Radius Chamfer/Fillet</label>
+                  <input type="number" id="cornerRadius" value="12" min="0" max="45" step="1" oninput="onParamChange()">
+                </div>
+              </div>
+
+              <div class="field" id="taperRow" style="display:none;">
+                <label>Rasio Lebar Depan <span class="val" id="taperVal">50%</span></label>
+                <input type="range" id="frontTaperRatio" min="30" max="90" value="50" oninput="onParamChange()">
+              </div>
+
+              <label class="check-row">
+                <input type="checkbox" id="weightSlots" checked onchange="onParamChange()">
+                Lubang Ringan (Weight Reduction Slots)
+              </label>
+
+              <div class="field" id="slotCountRow">
+                <label>Pola Slot Ringan</label>
+                <select id="slotPattern" onchange="onParamChange()">
+                  <option value="2">2 Slot Oval (Kiri-Kanan)</option>
+                  <option value="4" selected>4 Slot Grid (Depan-Belakang)</option>
+                  <option value="6">6 Slot Truss</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CARD 2: KONFIGURASI PENGGERAK (2WD / 4WD) -->
+      <div class="acc-card" id="card2">
+        <button type="button" class="acc-header" onclick="toggleCard('card2')">
+          <div class="acc-title-wrap">
+            <div class="acc-icon">⚙️</div>
+            <div class="acc-text">
+              <span class="acc-title">2. Konfigurasi Penggerak</span>
+              <span class="acc-summary" id="sumCard2">4WD • Inboard • DB 2.0mm</span>
+            </div>
+          </div>
+          <svg class="acc-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <div class="acc-body-wrap">
+          <div class="acc-body-inner">
+            <div class="acc-content">
+              <div class="field">
+                <label>Sistem Penggerak</label>
+                <select id="driveType" onchange="onParamChange()">
+                  <option value="2wd_rear">2WD Belakang (Rear Drive)</option>
+                  <option value="2wd_mid">2WD Tengah / Pivot (Differential)</option>
+                  <option value="4wd" selected>4WD (4 Roda Skid-Steer)</option>
+                </select>
+              </div>
+
+              <div class="grid-2">
+                <div class="field">
+                  <label>Posisi Roda</label>
+                  <select id="wheelMountPos" onchange="onParamChange()">
+                    <option value="inboard" selected>Inboard (Coakan Dalam)</option>
+                    <option value="outboard">Outboard (Luar Sasis)</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label>Endmill Dogbone CNC</label>
+                  <select id="endmillDia" onchange="onParamChange()">
+                    <option value="0">0 mm (Tanpa Relief)</option>
+                    <option value="1.5">1.5 mm Endmill</option>
+                    <option value="2.0" selected>2.0 mm Endmill</option>
+                    <option value="3.175">3.175 mm (1/8")</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="field" id="clearanceRow">
+                <label>Clearance Coakan Roda <span class="val" id="clearanceVal">3.0 mm</span></label>
+                <input type="range" id="wheelClearance" min="1.5" max="10" step="0.5" value="3.0" oninput="onParamChange()">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CARD 3: DINAMO / GEARBOX (SKALA FISIK AKURAT) -->
+      <div class="acc-card" id="card3">
+        <button type="button" class="acc-header" onclick="toggleCard('card3')">
+          <div class="acc-title-wrap">
+            <div class="acc-icon">⚡</div>
+            <div class="acc-text">
+              <span class="acc-title">3. Dinamo / Gearbox & RPM</span>
+              <span class="acc-summary" id="sumCard3">JGA25-370 (52×25mm) • 800 RPM</span>
+            </div>
+          </div>
+          <svg class="acc-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <div class="acc-body-wrap">
+          <div class="acc-body-inner">
+            <div class="acc-content">
+              <div class="field">
+                <label>Model Dinamo / Gearbox (Ukuran Fisik 1:1)</label>
+                <select id="motorPreset" onchange="onMotorSelect()">
+                  <option value="n20">N20 Micro Metal (24×12×10 mm • 6V-12V)</option>
+                  <option value="ga12_enc">GA12-N20 Encoder (32×12×10 mm • 6V-12V)</option>
+                  <option value="jga25_370" selected>JGA25-370 Gearmotor (52×25×25 mm • 6V-12V)</option>
+                  <option value="jgb37_520">JGB37-520 High Torque (65×37×37 mm • 12V)</option>
+                  <option value="tt_motor_siku">TT Motor Kuning Siku 90° (65×22.5×18 mm • 3V-6V)</option>
+                  <option value="tt_motor_lurus">TT Motor Kuning Lurus (82×22.5×18 mm • 3V-6V)</option>
+                  <option value="custom_motor">Custom Motor (Input Dimensi mm)</option>
+                </select>
+              </div>
+
+              <div class="spec-box" id="motorSpecBox">
+                Fisik: 52×25×25 mm (Gearbox 21mm) | Shaft: Ø4.0mm | Rating: 6-12V
+              </div>
+
+              <div class="field">
+                <label>Orientasi Vertikal Gearbox (TT / L-Shape)</label>
+                <select id="motorFlipY" onchange="onParamChange()">
+                  <option value="normal" selected>⬆️ Normal (Menghadap Depan)</option>
+                  <option value="flip_all">⬇️ Flip Vertikal (Menghadap Belakang)</option>
+                  <option value="back_to_back">↕️ 4WD Saling Membelakangi (Ruang Tengah Lega)</option>
+                </select>
+              </div>
+
+              <div id="customMotorBox" class="grid-3" style="display:none;">
+                <div class="field">
+                  <label>Panjang (mm)</label>
+                  <input type="number" id="custMotorL" value="48" min="15" max="120" oninput="onParamChange()">
+                </div>
+                <div class="field">
+                  <label>Lebar/Dia</label>
+                  <input type="number" id="custMotorW" value="24" min="8" max="60" oninput="onParamChange()">
+                </div>
+                <div class="field">
+                  <label>Shaft (mm)</label>
+                  <input type="number" id="custMotorShaft" value="4" min="1.5" max="12" step="0.5" oninput="onParamChange()">
+                </div>
+              </div>
+
+              <div class="grid-3">
+                <div class="field">
+                  <label>RPM Dinamo</label>
+                  <input type="number" id="motorRpm" value="800" min="100" max="3000" step="20" oninput="onParamChange()">
+                </div>
+                <div class="field">
+                  <label>Rating Volt</label>
+                  <select id="motorRatedV" onchange="onParamChange()">
+                    <option value="6">6V Nominal</option>
+                    <option value="12" selected>12V Nominal</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label>Rasio Gear</label>
+                  <input type="number" id="extGearRatio" value="1.0" min="0.2" max="10" step="0.1" oninput="onParamChange()">
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CARD 4: SPESIFIKASI BAN (SKALA FISIK AKURAT) -->
+      <div class="acc-card" id="card4">
+        <button type="button" class="acc-header" onclick="toggleCard('card4')">
+          <div class="acc-title-wrap">
+            <div class="acc-icon">🛞</div>
+            <div class="acc-text">
+              <span class="acc-title">4. Spesifikasi Ban & Velg</span>
+              <span class="acc-summary" id="sumCard4">Omni Wheel • Ø48×19 mm</span>
+            </div>
+          </div>
+          <svg class="acc-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <div class="acc-body-wrap">
+          <div class="acc-body-inner">
+            <div class="acc-content">
+              <div class="field">
+                <label>Preset Ukuran Ban Standar (Skala 1:1)</label>
+                <select id="tirePreset" onchange="onTirePresetSelect()">
+                  <option value="custom_tire">✏️ Custom Diameter & Lebar</option>
+                  <option value="mini_silicone">Ban Silikon Mini Sumo (Ø32×15 mm)</option>
+                  <option value="lf_foam">Ban Busa Line Follower (Ø34×14 mm)</option>
+                  <option value="omni_48" selected>Omni Wheel 48mm (Ø48×19 mm)</option>
+                  <option value="omni_58">Omni Wheel 58mm (Ø58×26 mm)</option>
+                  <option value="yellow_tt">Ban Karet TT Kuning (Ø65×26 mm)</option>
+                </select>
+              </div>
+
+              <div class="grid-2">
+                <div class="field">
+                  <label>Diameter Ban (mm)</label>
+                  <input type="number" id="wheelDia" value="48" min="18" max="95" step="1" oninput="onTireManualChange()">
+                </div>
+                <div class="field">
+                  <label>Lebar Ban (mm)</label>
+                  <input type="number" id="wheelWidth" value="19" min="6" max="45" step="1" oninput="onTireManualChange()">
+                </div>
+              </div>
+
+              <div class="field">
+                <label>Material Tapak Ban</label>
+                <select id="tireType" onchange="onParamChange()">
+                  <option value="silicone">Silicone High-Grip (μ = 0.92)</option>
+                  <option value="foam">Foam / Busa Ringan (μ = 0.68)</option>
+                  <option value="rubber">Rubber Off-road (μ = 0.80)</option>
+                  <option value="omni" selected>Omni Wheel Rollers (μ = 0.72)</option>
+                </select>
+              </div>
+
+              <label class="check-row">
+                <input type="checkbox" id="genMotorMounts" checked onchange="onParamChange()">
+                Lubang Baut Bracket Motor Otomatis
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CARD 5: MODUL KHUSUS KATEGORI LOMBA -->
+      <div class="acc-card" id="card5">
+        <button type="button" class="acc-header" onclick="toggleCard('card5')">
+          <div class="acc-title-wrap">
+            <div class="acc-icon">🏆</div>
+            <div class="acc-text">
+              <span class="acc-title">5. Modul Kategori Lomba</span>
+              <span class="acc-summary" id="sumCard5">Bola 42.7mm • Pocket 18mm</span>
+            </div>
+          </div>
+          <svg class="acc-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <div class="acc-body-wrap">
+          <div class="acc-body-inner">
+            <div class="acc-content">
+              <!-- Soccer Bot Controls -->
+              <div id="roleSoccerBox" class="field" style="gap:8px;">
+                <div class="field">
+                  <label>Diameter Bola Standar</label>
+                  <select id="ballDia" onchange="onParamChange()">
+                    <option value="42.7" selected>42.7 mm (Bola Golf)</option>
+                    <option value="40.0">40.0 mm (Bola Pingpong)</option>
+                    <option value="65.0">65.0 mm (RoboCup Junior)</option>
+                  </select>
+                </div>
+                <div class="grid-2">
+                  <div class="field">
+                    <label>Dalam Coakan (mm)</label>
+                    <input type="number" id="pocketDepth" value="18" min="5" max="45" oninput="onParamChange()">
+                  </div>
+                  <div class="field">
+                    <label>Lebar Mulut (mm)</label>
+                    <input type="number" id="pocketWidth" value="50" min="35" max="90" oninput="onParamChange()">
+                  </div>
+                </div>
+              </div>
+
+              <!-- Line Follower Controls -->
+              <div id="roleLfBox" class="field" style="display:none; gap:8px;">
+                <div class="grid-2">
+                  <div class="field">
+                    <label>Kanal Sensor IR</label>
+                    <select id="sensorChannels" onchange="onParamChange()">
+                      <option value="5">5 Channel</option>
+                      <option value="8" selected>8 Channel</option>
+                      <option value="12">12 Channel</option>
+                      <option value="16">16 Channel</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label>Overhang Depan (mm)</label>
+                    <input type="number" id="sensorOverhang" value="38" min="10" max="90" oninput="onParamChange()">
+                  </div>
+                </div>
+                <div class="field">
+                  <label>Lebar Array Sensor (mm)</label>
+                  <input type="number" id="sensorBarWidth" value="95" min="45" max="180" oninput="onParamChange()">
+                </div>
+              </div>
+
+              <!-- Sumo Bot Controls -->
+              <div id="roleSumoBox" class="field" style="display:none; gap:8px;">
+                <div class="grid-3">
+                  <div class="field">
+                    <label>Scoop (mm)</label>
+                    <input type="number" id="scoopLength" value="16" min="5" max="45" oninput="onParamChange()">
+                  </div>
+                  <div class="field">
+                    <label>Sensor ToF</label>
+                    <select id="sumoSensors" onchange="onParamChange()">
+                      <option value="2">2 Sensor</option>
+                      <option value="3">3 Sensor</option>
+                      <option value="5" selected>5 Sensor</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label>Sudut (°)</label>
+                    <input type="number" id="sumoSideAngle" value="35" min="10" max="75" oninput="onParamChange()">
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CARD 6: BATERAI, MIKROKONTROLER, DRIVER & STEP-UP/DOWN (SKALA 1:1) -->
+      <div class="acc-card" id="card6">
+        <button type="button" class="acc-header" onclick="toggleCard('card6')">
+          <div class="acc-title-wrap">
+            <div class="acc-icon">🔋</div>
+            <div class="acc-text">
+              <span class="acc-title">6. Baterai & Modul Elektronik (1:1)</span>
+              <span class="acc-summary" id="sumCard6">2×18650 (7.4V) • ESP32 • TB6612</span>
+            </div>
+          </div>
+          <svg class="acc-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <div class="acc-body-wrap">
+          <div class="acc-body-inner">
+            <div class="acc-content">
+
+              <div class="field">
+                <label>Jenis Sel / Paket Baterai</label>
+                <select id="batteryType" onchange="onElecSpecChange()">
+                  <option value="liion_18650" selected>Li-Ion 18650 (65.0×18.4 mm/sel • 3.7V)</option>
+                  <option value="liion_14500">Li-Ion 14500 (50.5×14.5 mm/sel • 3.7V)</option>
+                  <option value="lipo_2s_500">LiPo 2S 500mAh Pack (55×30 mm • 7.4V)</option>
+                  <option value="lipo_2s_1000">LiPo 2S 1000mAh Pack (70×34 mm • 7.4V)</option>
+                  <option value="lipo_3s_850">LiPo 3S 850mAh Pack (68×35 mm • 11.1V)</option>
+                  <option value="aa_nimh">AA NiMH Cell (50.5×14.5 mm/sel • 1.2V)</option>
+                </select>
+              </div>
+
+              <div class="grid-2">
+                <div class="field">
+                  <label>Jumlah Baterai (Sel/Pack)</label>
+                  <select id="batteryCount" onchange="onElecSpecChange()">
+                    <option value="1">1 Unit</option>
+                    <option value="2" selected>2 Unit (Seri)</option>
+                    <option value="3">3 Unit (Seri)</option>
+                    <option value="4">4 Unit (Seri/Grid)</option>
+                    <option value="6">6 Unit (Grid 2×3)</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label>Susunan Baterai</label>
+                  <select id="batteryLayout" onchange="onElecSpecChange()">
+                    <option value="side_by_side" selected>Berjajar Lebar (1×N)</option>
+                    <option value="end_to_end">Memanjang (N×1)</option>
+                    <option value="grid_2x">Grid 2 Baris (2×N)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="spec-box" id="batteryDimBox">
+                Paket Baterai: 39×67 mm | Total: 7.4V | Berat: ~96g
+              </div>
+
+              <div class="field">
+                <label>Mikrokontroler (Ukuran Fisik PCB)</label>
+                <select id="mcuPreset" onchange="onElecSpecChange()">
+                  <option value="esp01">ESP-01 / ESP-01S WiFi (24.7×14.3 mm)</option>
+                  <option value="esp32_c3">ESP32-C3 SuperMini (22.5×18.0 mm)</option>
+                  <option value="wemos_d1_mini">WeMos D1 Mini ESP8266 (34.2×25.6 mm)</option>
+                  <option value="arduino_nano">Arduino Nano (45.0×18.0 mm)</option>
+                  <option value="esp32_devkit" selected>ESP32 DevKit V1 (51.5×28.0 mm)</option>
+                  <option value="esp32_s3">ESP32-S3 DevKitC-1 (62.7×25.4 mm)</option>
+                  <option value="stm32_bp">STM32 Blue/BlackPill (53.0×22.8 mm)</option>
+                  <option value="rpi_pico">Raspberry Pi Pico (51.0×21.0 mm)</option>
+                  <option value="arduino_uno">Arduino Uno R3 (68.6×53.4 mm)</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label>Driver Motor (Ukuran Fisik PCB)</label>
+                <select id="driverPreset" onchange="onElecSpecChange()">
+                  <option value="drv8833">DRV8833 Dual H-Bridge (18.5×16.0 mm)</option>
+                  <option value="tb6612" selected>TB6612FNG Dual Driver (20.5×20.5 mm)</option>
+                  <option value="mx1508">MX1508 Mini Dual (24.7×21.0 mm)</option>
+                  <option value="l298n">L298N Dual Module (43.0×43.0 mm)</option>
+                  <option value="bts7960">BTS7960 High-Current (50.0×50.0 mm)</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label>Modul Step-Up / Step-Down (Regulator)</label>
+                <select id="regPreset" onchange="onElecSpecChange()">
+                  <option value="none">Tidak Dipakai (Direct Battery)</option>
+                  <option value="mt3608" selected>MT3608 DC-DC Step-Up (36.0×17.0 mm)</option>
+                  <option value="xl6009">XL6009 High-Power Step-Up (43.0×21.0 mm)</option>
+                  <option value="lm2596">LM2596 DC-DC Step-Down (43.0×21.0 mm)</option>
+                  <option value="mini360">Mini-360 Buck Step-Down (17.0×11.0 mm)</option>
+                  <option value="pololu_5v">Pololu S7V7F5 Step-Up/Down (17.8×11.4 mm)</option>
+                </select>
+              </div>
+
+              <div class="volt-alert volt-ok" id="voltageAdvisor">
+                ✓ Tegangan Baterai 7.4V + Step-Up MT3608 siap menyuplai dinamo 12V.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CARD 7: TATA LETAK KOMPONEN & SUMBU RODA -->
+      <div class="acc-card" id="card7">
+        <button type="button" class="acc-header" onclick="toggleCard('card7')">
+          <div class="acc-title-wrap">
+            <div class="acc-icon">🎛️</div>
+            <div class="acc-text">
+              <span class="acc-title">7. Tata Letak Komponen & Sumbu</span>
+              <span class="acc-summary" id="sumCard7">Aktif: Baterai (0, 24 mm • 0°)</span>
+            </div>
+          </div>
+          <svg class="acc-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <div class="acc-body-wrap">
+          <div class="acc-body-inner">
+            <div class="acc-content">
+              <div class="field">
+                <label>Offset Sumbu Y (% dari tengah) <span class="val" id="axlePctVal">0%</span></label>
+                <input type="range" id="axleOffsetPct" min="-40" max="40" value="0" step="2" oninput="onParamChange()">
+              </div>
+
+              <div class="field" id="wheelbaseRow">
+                <label>Wheelbase 4WD (Sumbu Depan-Blkg) <span class="val" id="wheelbaseVal">90 mm</span></label>
+                <input type="range" id="wheelbase4wd" min="36" max="220" value="90" step="2" oninput="onParamChange()">
+              </div>
+
+              <button type="button" class="btn btn-primary" style="width:100%; height:36px;" onclick="autoArrangeElectronics()">
+                ⚡ Auto-Arrange Semua Komponen
+              </button>
+
+              <div class="comp-inspector">
+                <div style="font-size:11px; font-weight:700; color:#cbd5e1;">
+                  Pilih Komponen (atau geser langsung di Live Preview):
+                </div>
+
+                <div class="comp-tabs">
+                  <button type="button" class="comp-tab-btn active" id="tabComp_battery" onclick="selectComp('battery')">🔋 Bat</button>
+                  <button type="button" class="comp-tab-btn" id="tabComp_mcu" onclick="selectComp('mcu')">🧠 MCU</button>
+                  <button type="button" class="comp-tab-btn" id="tabComp_driver" onclick="selectComp('driver')">🔌 Drv</button>
+                  <button type="button" class="comp-tab-btn" id="tabComp_reg" onclick="selectComp('reg')">⚡ Reg</button>
+                </div>
+
+                <div class="grid-3">
+                  <div class="field">
+                    <label>X (mm)</label>
+                    <input type="number" id="compPosX" value="0" step="1" oninput="onManualPosInput()">
+                  </div>
+                  <div class="field">
+                    <label>Y (mm)</label>
+                    <input type="number" id="compPosY" value="24" step="1" oninput="onManualPosInput()">
+                  </div>
+                  <div class="field">
+                    <label>Rotasi</label>
+                    <button type="button" class="btn" style="height:36px; width:100%;" onclick="rotateSelectedComp()">
+                      🔄 <span id="compRotLabel">0°</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="nudge-pad">
+                  <button type="button" class="nudge-btn" onclick="nudgeComp(-1, 0)" title="Geser Kiri 1mm">◀ X-</button>
+                  <button type="button" class="nudge-btn" onclick="nudgeComp(1, 0)" title="Geser Kanan 1mm">X+ ▶</button>
+                  <button type="button" class="nudge-btn" onclick="nudgeComp(0, 1)" title="Geser Depan 1mm">▲ Y+</button>
+                  <button type="button" class="nudge-btn" onclick="nudgeComp(0, -1)" title="Geser Belakang 1mm">Y- ▼</button>
+                  <button type="button" class="nudge-btn" onclick="centerSelectedCompX()" title="Tengahkan X=0">X=0</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </aside>
+
+  <!-- AREA UTAMA KANAN (DESKTOP) / ATAS (MOBILE): LIVE PREVIEW CAD 2D -->
+  <main class="viewport-area">
+    <div class="canvas-container" id="canvasContainer">
+      <div class="floating-toolbar">
+        <div class="pill-scroll">
+          <button type="button" class="tool-pill active" id="pillDim" onclick="toggleLayer('dim')">Dimensi</button>
+          <button type="button" class="tool-pill active" id="pillElec" onclick="toggleLayer('elec')">Komponen 1:1</button>
+          <button type="button" class="tool-pill active" id="pillCog" onclick="toggleLayer('cog')">CoG</button>
+          <button type="button" class="tool-pill active" id="pillGrid" onclick="toggleLayer('grid')">Grid</button>
+          <button type="button" class="tool-pill" id="pillBlueprint" onclick="toggleCleanBlueprint()">📐 Clean Blueprint</button>
+          <button type="button" class="tool-pill" onclick="autoArrangeElectronics()">⚡ Auto-Arrange</button>
+        </div>
+
+        <div class="zoom-cluster">
+          <button type="button" class="tool-pill" onclick="stepZoom(1.2)" title="Zoom In">+</button>
+          <button type="button" class="tool-pill" onclick="stepZoom(0.83)" title="Zoom Out">−</button>
+          <button type="button" class="tool-pill active" onclick="fitView()" title="Fit View">⌖ Fit</button>
+        </div>
+      </div>
+
+      <div class="cursor-badge" id="cursorBadge">X: <b>0.0</b> Y: <b>0.0</b> mm (Snap 1mm)</div>
+      <canvas id="cadCanvas"></canvas>
+    </div>
+
+    <!-- 1 Baris Telemetry Bar Ringkas -->
+    <div class="telemetry-bar">
+      <div class="tele-group">
+        <span class="tele-item">Speed: <strong id="teleSpeed">2.01 m/s</strong></span>
+        <span class="tele-item">Torsi: <strong id="teleTorque">5.0 kg.cm</strong></span>
+        <span class="tele-item">Gap Motor: <strong id="teleMotorGap">17.0 mm</strong></span>
+        <span class="tele-item">Berat: <strong id="teleWeight">512 g</strong></span>
+      </div>
+      <span id="teleStatus" class="status-pill st-ok">✓ Semua Komponen Muat</span>
+    </div>
+  </main>
+
+</div>
+
+<!-- MODAL SAVE AS -->
+<div class="modal-backdrop" id="saveAsModal" onclick="if(event.target===this) closeModals()">
+  <div class="modal-box">
+    <div class="modal-header">
+      <span>💾 Simpan Desain (Save As)</span>
+      <button type="button" class="btn" onclick="closeModals()">✕</button>
+    </div>
+    <div class="field">
+      <label>Nama Desain Proyek</label>
+      <input type="text" id="saveProjectNameInput" placeholder="Contoh: SoccerBot_4WD_Rev2">
+    </div>
+    <div class="grid-2">
+      <button type="button" class="btn btn-primary" onclick="executeSaveLocal()">
+        💾 Simpan di Browser
+      </button>
+      <button type="button" class="btn btn-success" onclick="executeSaveDownloadJSON()">
+        📥 Unduh File .JSON
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL OPEN DESIGN -->
+<div class="modal-backdrop" id="openDesignModal" onclick="if(event.target===this) closeModals()">
+  <div class="modal-box">
+    <div class="modal-header">
+      <span>📂 Buka Desain (Open Design)</span>
+      <button type="button" class="btn" onclick="closeModals()">✕</button>
+    </div>
+
+    <button type="button" class="btn btn-primary" style="width:100%; height:38px;" onclick="document.getElementById('openDesignFileInput').click()">
+      📁 Pilih File Proyek (.json) dari Perangkat
+    </button>
+
+    <div style="font-size:11px; font-weight:700; color:var(--text-muted); margin-top:2px;">
+      Riwayat Desain Tersimpan di Browser (Auto-Load Aktif):
+    </div>
+    <div class="saved-list" id="savedDesignsList"></div>
+  </div>
+</div>
+
+<div id="toast">Notifikasi</div>
+
+<script>
+// ============================================================================
+// 1. DATABASE SPESIFIKASI FISIK KOMPONEN SKALA 1:1 (MILIMETER, VOLT & GRAM)
+// ============================================================================
+const MOTOR_DB = {
+  n20:            { name: "N20 Micro",       short: "N20",       l: 24.0, w: 12.0, h: 10.0, gbLen: 9.0,  shaftD: 3.0, holeD: 1.8, torqueBase: 0.7, weight: 10 },
+  ga12_enc:       { name: "GA12 Encoder",    short: "GA12-Enc",  l: 32.0, w: 12.0, h: 10.0, gbLen: 10.0, shaftD: 3.0, holeD: 1.8, torqueBase: 0.8, weight: 14 },
+  jga25_370:      { name: "JGA25-370",       short: "JGA25-370", l: 52.0, w: 25.0, h: 25.0, gbLen: 21.0, shaftD: 4.0, holeD: 3.2, torqueBase: 2.5, weight: 85 },
+  jgb37_520:      { name: "JGB37-520",       short: "JGB37-520", l: 65.0, w: 37.0, h: 37.0, gbLen: 26.0, shaftD: 6.0, holeD: 3.2, torqueBase: 6.5, weight: 155 },
+  // TT Kuning Lurus: Bodi memanjang sejajar panjang sasis (22.5mm ke dalam sasis x 65mm memanjang Y), poros melintang 11.5mm dari ujung gearbox
+  tt_motor_lurus: { name: "TT Kuning Lurus", short: "TT-Lurus",  l: 22.5, w: 65.0, h: 18.0, gbLen: 37.0, shaftD: 5.4, holeD: 3.2, torqueBase: 1.2, weight: 32, form: "tt_lurus" },
+  // TT Kuning Siku 90°: Bentuk L (gearbox 22.5x37mm di samping roda + bodi dinamo menyiku ke arah tengah sasis total 50.5mm)
+  tt_motor_siku:  { name: "TT Kuning Siku",  short: "TT-Siku",   l: 50.5, w: 37.0, h: 18.0, gbLen: 22.5, shaftD: 5.4, holeD: 3.2, torqueBase: 1.2, weight: 30, form: "tt_siku" },
+  custom_motor:   { name: "Custom Motor",    short: "Custom",    l: 48.0, w: 24.0, h: 24.0, gbLen: 18.0, shaftD: 4.0, holeD: 3.2, torqueBase: 2.2, weight: 65 }
+};
+
+const TIRE_PRESET_DB = {
+  mini_silicone: { dia: 32, width: 15, type: "silicone" },
+  lf_foam:       { dia: 34, width: 14, type: "foam" },
+  omni_48:       { dia: 48, width: 19, type: "omni" },
+  omni_58:       { dia: 58, width: 26, type: "omni" },
+  yellow_tt:     { dia: 65, width: 26, type: "rubber" }
+};
+
+const TIRE_DB = {
+  silicone: { name: "Silicone High-Grip", short: "Silicone", mu: 0.92, color: "#10b981", density: 0.0012 },
+  foam:     { name: "Foam Ringan",        short: "Foam",     mu: 0.68, color: "#38bdf8", density: 0.0004 },
+  rubber:   { name: "Rubber Off-road",    short: "Rubber",   mu: 0.80, color: "#94a3b8", density: 0.0011 },
+  omni:     { name: "Omni Wheel",         short: "Omni",     mu: 0.72, color: "#f59e0b", density: 0.0013 }
+};
+
+const BATTERY_CELL_DB = {
+  liion_18650:  { name: "18650",       cellW: 18.4, cellL: 65.0, volt: 3.7, weight: 46, isPack: false },
+  liion_14500:  { name: "14500",       cellW: 14.5, cellL: 50.5, volt: 3.7, weight: 21, isPack: false },
+  lipo_2s_500:  { name: "LiPo 2S 500", cellW: 30.0, cellL: 55.0, volt: 7.4, weight: 32, isPack: true },
+  lipo_2s_1000: { name: "LiPo 2S 1000",cellW: 34.0, cellL: 70.0, volt: 7.4, weight: 58, isPack: true },
+  lipo_3s_850:  { name: "LiPo 3S 850", cellW: 35.0, cellL: 68.0, volt: 11.1,weight: 76, isPack: true },
+  aa_nimh:      { name: "AA NiMH",     cellW: 14.5, cellL: 50.5, volt: 1.2, weight: 26, isPack: false }
+};
+
+const MCU_DB = {
+  esp01:         { name: "ESP-01",        w: 14.3, l: 24.7, color: "#ec4899", weight: 2 },
+  esp32_c3:      { name: "ESP32-C3",      w: 18.0, l: 22.5, color: "#ec4899", weight: 4 },
+  wemos_d1_mini: { name: "WeMos D1 Mini", w: 25.6, l: 34.2, color: "#ec4899", weight: 5 },
+  arduino_nano:  { name: "Arduino Nano",  w: 18.0, l: 45.0, color: "#ec4899", weight: 7 },
+  esp32_devkit:  { name: "ESP32 DevKit",  w: 28.0, l: 51.5, color: "#ec4899", weight: 10 },
+  esp32_s3:      { name: "ESP32-S3",      w: 25.4, l: 62.7, color: "#ec4899", weight: 11 },
+  stm32_bp:      { name: "STM32 Pill",    w: 22.8, l: 53.0, color: "#ec4899", weight: 8 },
+  rpi_pico:      { name: "RPi Pico",      w: 21.0, l: 51.0, color: "#ec4899", weight: 7 },
+  arduino_uno:   { name: "Arduino Uno",   w: 53.4, l: 68.6, color: "#ec4899", weight: 25 }
+};
+
+const DRIVER_DB = {
+  drv8833: { name: "DRV8833",   w: 16.0, l: 18.5, color: "#06b6d4", weight: 3 },
+  tb6612:  { name: "TB6612FNG", w: 20.5, l: 20.5, color: "#06b6d4", weight: 4 },
+  mx1508:  { name: "MX1508",    w: 21.0, l: 24.7, color: "#06b6d4", weight: 5 },
+  l298n:   { name: "L298N",     w: 43.0, l: 43.0, color: "#06b6d4", weight: 26 },
+  bts7960: { name: "BTS7960",   w: 50.0, l: 50.0, color: "#06b6d4", weight: 65 }
+};
+
+const REG_DB = {
+  none:      { name: "Direct",      w: 0,    l: 0,    mode: "none", color: "#f97316", weight: 0 },
+  mt3608:    { name: "MT3608 Up",   w: 17.0, l: 36.0, mode: "up",   color: "#f97316", weight: 5 },
+  xl6009:    { name: "XL6009 Up",   w: 21.0, l: 43.0, mode: "up",   color: "#f97316", weight: 11 },
+  lm2596:    { name: "LM2596 Down", w: 21.0, l: 43.0, mode: "down", color: "#f97316", weight: 11 },
+  mini360:   { name: "Mini360 Buck",w: 11.0, l: 17.0, mode: "down", color: "#f97316", weight: 3 },
+  pololu_5v: { name: "Pololu S7V7", w: 11.4, l: 17.8, mode: "both", color: "#f97316", weight: 3 }
+};
+
+// ============================================================================
+// 2. APPLICATION STATE & STORAGE CONSTANTS
+// ============================================================================
+const STORAGE_LAST_KEY = "robocad2d_last_active_v1";
+const STORAGE_LIBRARY_KEY = "robocad2d_saved_library_v1";
+
+let currentProjectName = "Soccer_4WD_Default";
+
+const layers = {
+  dim: true,
+  elec: true,
+  cog: true,
+  grid: true,
+  cleanBlueprint: false
+};
+
+const compTransform = {
+  battery: { x: 0,   y: 26,  rot: 0 },
+  mcu:     { x: -20, y: -38, rot: 0 },
+  driver:  { x: 20,  y: -38, rot: 0 },
+  reg:     { x: 0,   y: -62, rot: 90 }
+};
+
+let selectedCompKey = "battery";
+let state = {};
+let geom = {};
+
+const view = {
+  zoom: 2.3,
+  baseFitZoom: 2.3,
+  panX: 0,
+  panY: 0,
+  mode: "none",
+  dragTarget: null,
+  dragOffsetX: 0,
+  dragOffsetY: 0,
+  lastX: 0,
+  lastY: 0,
+  pinchDist: 0
+};
+
+let drawerState = 0;
+
+const canvas = document.getElementById("cadCanvas");
+const ctx = canvas.getContext("2d");
+
+// ============================================================================
+// 3. SAVE AS, OPEN DESIGN & AUTO-LOAD ENGINE
+// ============================================================================
+function setProjectName(name) {
+  currentProjectName = (name || "Untitled_Robot").trim();
+  const badge = document.getElementById("projectNameBadge");
+  if (badge) badge.textContent = currentProjectName;
+}
+
+function serializeDesign(customName) {
+  return {
+    app: "RoboCAD2D",
+    version: 1,
+    projectName: customName || currentProjectName,
+    savedAt: new Date().toISOString(),
+    inputs: {
+      robotRole: document.getElementById("robotRole").value,
+      chassisShape: document.getElementById("chassisShape").value,
+      chassisLength: document.getElementById("chassisLength").value,
+      chassisWidth: document.getElementById("chassisWidth").value,
+      chassisThickness: document.getElementById("chassisThickness").value,
+      cornerRadius: document.getElementById("cornerRadius").value,
+      frontTaperRatio: document.getElementById("frontTaperRatio").value,
+      weightSlots: document.getElementById("weightSlots").checked,
+      slotPattern: document.getElementById("slotPattern").value,
+      driveType: document.getElementById("driveType").value,
+      axleOffsetPct: document.getElementById("axleOffsetPct").value,
+      wheelbase4wd: document.getElementById("wheelbase4wd").value,
+      wheelMountPos: document.getElementById("wheelMountPos").value,
+      endmillDia: document.getElementById("endmillDia").value,
+      wheelClearance: document.getElementById("wheelClearance").value,
+      motorPreset: document.getElementById("motorPreset").value,
+      motorFlipY: document.getElementById("motorFlipY").value,
+      custMotorL: document.getElementById("custMotorL").value,
+      custMotorW: document.getElementById("custMotorW").value,
+      custMotorShaft: document.getElementById("custMotorShaft").value,
+      motorRpm: document.getElementById("motorRpm").value,
+      motorRatedV: document.getElementById("motorRatedV").value,
+      extGearRatio: document.getElementById("extGearRatio").value,
+      tirePreset: document.getElementById("tirePreset").value,
+      wheelDia: document.getElementById("wheelDia").value,
+      wheelWidth: document.getElementById("wheelWidth").value,
+      tireType: document.getElementById("tireType").value,
+      genMotorMounts: document.getElementById("genMotorMounts").checked,
+      ballDia: document.getElementById("ballDia").value,
+      pocketDepth: document.getElementById("pocketDepth").value,
+      pocketWidth: document.getElementById("pocketWidth").value,
+      sensorChannels: document.getElementById("sensorChannels").value,
+      sensorOverhang: document.getElementById("sensorOverhang").value,
+      sensorBarWidth: document.getElementById("sensorBarWidth").value,
+      scoopLength: document.getElementById("scoopLength").value,
+      sumoSensors: document.getElementById("sumoSensors").value,
+      sumoSideAngle: document.getElementById("sumoSideAngle").value,
+      batteryType: document.getElementById("batteryType").value,
+      batteryCount: document.getElementById("batteryCount").value,
+      batteryLayout: document.getElementById("batteryLayout").value,
+      mcuPreset: document.getElementById("mcuPreset").value,
+      driverPreset: document.getElementById("driverPreset").value,
+      regPreset: document.getElementById("regPreset").value
+    },
+    compTransform: JSON.parse(JSON.stringify(compTransform)),
+    layers: { ...layers }
+  };
+}
+
+function persistLastActiveDesign() {
+  try {
+    const payload = serializeDesign(currentProjectName);
+    localStorage.setItem(STORAGE_LAST_KEY, JSON.stringify(payload));
+  } catch (e) {
+    // Ignore storage quota errors
+  }
+}
+
+function loadDesignPayload(data, notifyMsg = null) {
+  if (!data || !data.inputs) return false;
+  const inp = data.inputs;
+
+  Object.keys(inp).forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (el.type === "checkbox") {
+      el.checked = Boolean(inp[id]);
+    } else {
+      el.value = inp[id];
+    }
+  });
+
+  if (data.compTransform) {
+    ["battery", "mcu", "driver", "reg"].forEach(k => {
+      if (data.compTransform[k]) {
+        compTransform[k] = {
+          x: Number(data.compTransform[k].x) || 0,
+          y: Number(data.compTransform[k].y) || 0,
+          rot: Number(data.compTransform[k].rot) === 90 ? 90 : 0
+        };
+      }
+    });
+  }
+
+  if (data.layers) {
+    Object.assign(layers, data.layers);
+    const pillMap = { dim: "pillDim", elec: "pillElec", cog: "pillCog", grid: "pillGrid" };
+    Object.keys(pillMap).forEach(k => {
+      const pEl = document.getElementById(pillMap[k]);
+      if (pEl) pEl.classList.toggle("active", Boolean(layers[k]));
+    });
+    const bpEl = document.getElementById("pillBlueprint");
+    if (bpEl) bpEl.classList.toggle("blueprint-on", Boolean(layers.cleanBlueprint));
+  }
+
+  setProjectName(data.projectName || "Loaded_Design");
+  document.getElementById("presetSelect").value = "custom";
+
+  onMotorSelect(false);
+  readInputs();
+  syncCompInspectorUI();
+  computeGeometry();
+  resizeCanvas();
+  fitView();
+  persistLastActiveDesign();
+
+  if (notifyMsg) showToast(notifyMsg);
+  return true;
+}
+
+function openSaveAsModal() {
+  document.getElementById("saveProjectNameInput").value = currentProjectName;
+  document.getElementById("saveAsModal").classList.add("show");
+}
+
+function closeModals() {
+  document.getElementById("saveAsModal").classList.remove("show");
+  document.getElementById("openDesignModal").classList.remove("show");
+}
+
+function getSavedLibrary() {
+  try {
+    const raw = localStorage.getItem(STORAGE_LIBRARY_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function executeSaveLocal() {
+  const nameInput = document.getElementById("saveProjectNameInput").value.trim();
+  const finalName = nameInput || `Robot_${state.L}x${state.W}mm`;
+  setProjectName(finalName);
+
+  const payload = serializeDesign(finalName);
+  const lib = getSavedLibrary().filter(item => item.projectName !== finalName);
+  lib.unshift(payload);
+
+  try {
+    localStorage.setItem(STORAGE_LIBRARY_KEY, JSON.stringify(lib.slice(0, 25)));
+    localStorage.setItem(STORAGE_LAST_KEY, JSON.stringify(payload));
+  } catch (e) {}
+
+  closeModals();
+  showToast(`Tersimpan: "${finalName}"`);
+}
+
+function executeSaveDownloadJSON() {
+  const nameInput = document.getElementById("saveProjectNameInput").value.trim();
+  const finalName = nameInput || `Robot_${state.L}x${state.W}mm`;
+  setProjectName(finalName);
+
+  const payload = serializeDesign(finalName);
+  persistLastActiveDesign();
+
+  const safeFile = finalName.replace(/[^a-zA-Z0-9_-]/g, "_");
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+  triggerDownload(blob, `${safeFile}.robocad.json`);
+  closeModals();
+  showToast(`File "${safeFile}.robocad.json" diunduh!`);
+}
+
+function openProjectModal() {
+  const listEl = document.getElementById("savedDesignsList");
+  const lib = getSavedLibrary();
+
+  if (!lib.length) {
+    listEl.innerHTML = `<div class="spec-box">Belum ada desain tersimpan di browser. Gunakan <b>Save As</b> untuk menyimpan.</div>`;
+  } else {
+    listEl.innerHTML = lib.map((item, idx) => {
+      const dt = new Date(item.savedAt).toLocaleString("id-ID", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+      const dim = item.inputs ? `${item.inputs.chassisLength}×${item.inputs.chassisWidth}mm` : "";
+      return `
+        <div class="saved-item">
+          <div class="saved-item-info" onclick="loadFromLibraryIndex(${idx})">
+            <span class="saved-item-title">${item.projectName}</span>
+            <span class="saved-item-meta">${dim} • ${dt}</span>
+          </div>
+          <button type="button" class="btn btn-primary" onclick="loadFromLibraryIndex(${idx})">Buka</button>
+          <button type="button" class="btn" onclick="deleteFromLibraryIndex(${idx})" title="Hapus">🗑️</button>
+        </div>
+      `;
+    }).join("");
+  }
+
+  document.getElementById("openDesignModal").classList.add("show");
+}
+
+function loadFromLibraryIndex(idx) {
+  const lib = getSavedLibrary();
+  if (lib[idx]) {
+    closeModals();
+    loadDesignPayload(lib[idx], `Dimuat: "${lib[idx].projectName}"`);
+  }
+}
+
+function deleteFromLibraryIndex(idx) {
+  const lib = getSavedLibrary();
+  lib.splice(idx, 1);
+  try {
+    localStorage.setItem(STORAGE_LIBRARY_KEY, JSON.stringify(lib));
+  } catch (e) {}
+  openProjectModal();
+}
+
+function handleFileImport(event) {
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const parsed = JSON.parse(e.target.result);
+      closeModals();
+      if (!parsed.projectName) {
+        parsed.projectName = file.name.replace(/\.robocad\.json$|\.json$/i, "");
+      }
+      const ok = loadDesignPayload(parsed, `File "${parsed.projectName}" berhasil dibuka!`);
+      if (!ok) showToast("Format file desain tidak valid.");
+    } catch (err) {
+      showToast("Gagal membaca file JSON.");
+    }
+    event.target.value = "";
+  };
+  reader.readAsText(file);
+}
+
+// ============================================================================
+// 4. ACCORDION & MOBILE DRAWER CONTROLS
+// ============================================================================
+function toggleCard(cardId) {
+  const card = document.getElementById(cardId);
+  if (!card) return;
+  const wasOpen = card.classList.contains("open");
+  document.querySelectorAll(".acc-card").forEach(c => c.classList.remove("open"));
+  if (!wasOpen) {
+    card.classList.add("open");
+  }
+}
+
+function cycleDrawerHeight() {
+  drawerState = (drawerState + 1) % 3;
+  const root = document.documentElement;
+  const label = document.getElementById("drawerModeText");
+  if (drawerState === 0) {
+    root.style.setProperty("--drawer-height", "44vh");
+    label.textContent = "Perbesar ▲";
+  } else if (drawerState === 1) {
+    root.style.setProperty("--drawer-height", "76vh");
+    label.textContent = "Perkecil ▼";
+  } else {
+    root.style.setProperty("--drawer-height", "16vh");
+    label.textContent = "Normal ▲";
+  }
+  setTimeout(() => {
+    resizeCanvas();
+    fitView();
+  }, 260);
+}
+
+function toggleLayer(key) {
+  if (layers.cleanBlueprint) {
+    layers.cleanBlueprint = false;
+    document.getElementById("pillBlueprint").classList.remove("blueprint-on");
+  }
+  layers[key] = !layers[key];
+  const pillMap = { dim: "pillDim", elec: "pillElec", cog: "pillCog", grid: "pillGrid" };
+  document.getElementById(pillMap[key]).classList.toggle("active", layers[key]);
+  persistLastActiveDesign();
+  renderCAD();
+}
+
+function toggleCleanBlueprint() {
+  layers.cleanBlueprint = !layers.cleanBlueprint;
+  document.getElementById("pillBlueprint").classList.toggle("blueprint-on", layers.cleanBlueprint);
+  persistLastActiveDesign();
+  renderCAD();
+}
+
+// ============================================================================
+// 5. CUSTOM COMPONENT INSPECTOR & AUTO-ARRANGE ENGINE
+// ============================================================================
+function selectComp(key) {
+  selectedCompKey = key;
+  ["battery", "mcu", "driver", "reg"].forEach(k => {
+    const btn = document.getElementById("tabComp_" + k);
+    if (btn) btn.classList.toggle("active", k === key);
+  });
+  syncCompInspectorUI();
+  renderCAD();
+}
+
+function syncCompInspectorUI() {
+  const t = compTransform[selectedCompKey] || { x: 0, y: 0, rot: 0 };
+  document.getElementById("compPosX").value = Math.round(t.x);
+  document.getElementById("compPosY").value = Math.round(t.y);
+  document.getElementById("compRotLabel").textContent = t.rot + "°";
+
+  const labelMap = { battery: "Baterai", mcu: "MCU", driver: "Driver", reg: "Regulator" };
+  document.getElementById("sumCard7").textContent =
+    `Aktif: ${labelMap[selectedCompKey]} (${Math.round(t.x)}, ${Math.round(t.y)} mm • ${t.rot}°)`;
+}
+
+function onManualPosInput() {
+  const x = parseFloat(document.getElementById("compPosX").value);
+  const y = parseFloat(document.getElementById("compPosY").value);
+  if (!isNaN(x)) compTransform[selectedCompKey].x = x;
+  if (!isNaN(y)) compTransform[selectedCompKey].y = y;
+  syncCompInspectorUI();
+  computeGeometry();
+  persistLastActiveDesign();
+  renderCAD();
+}
+
+function rotateSelectedComp() {
+  compTransform[selectedCompKey].rot = compTransform[selectedCompKey].rot === 0 ? 90 : 0;
+  syncCompInspectorUI();
+  computeGeometry();
+  persistLastActiveDesign();
+  renderCAD();
+}
+
+function nudgeComp(dx, dy) {
+  compTransform[selectedCompKey].x = Math.round(compTransform[selectedCompKey].x + dx);
+  compTransform[selectedCompKey].y = Math.round(compTransform[selectedCompKey].y + dy);
+  syncCompInspectorUI();
+  computeGeometry();
+  persistLastActiveDesign();
+  renderCAD();
+}
+
+function centerSelectedCompX() {
+  compTransform[selectedCompKey].x = 0;
+  syncCompInspectorUI();
+  computeGeometry();
+  persistLastActiveDesign();
+  renderCAD();
+}
+
+function getBatteryPackMetrics() {
+  const cell = BATTERY_CELL_DB[state.batteryType];
+  const count = state.batteryCount;
+  const layout = state.batteryLayout;
+  const holderPad = cell.isPack ? 0 : 2.5;
+
+  let cols = 1;
+  let rows = 1;
+  if (layout === "side_by_side") {
+    cols = count;
+    rows = 1;
+  } else if (layout === "end_to_end") {
+    cols = 1;
+    rows = count;
+  } else {
+    cols = Math.min(2, count);
+    rows = Math.ceil(count / 2);
+  }
+
+  const w = cols * cell.cellW + holderPad * 2;
+  const l = rows * cell.cellL + holderPad * 2;
+  const totalVolt = +(cell.volt * (cell.isPack ? 1 : count)).toFixed(1);
+  const totalWeight = Math.round(cell.weight * count + (cell.isPack ? 0 : 8));
+  const label = count > 1 ? `${count}× ${cell.name}` : cell.name;
+
+  return { w, l, totalVolt, totalWeight, label, cols, rows, count };
+}
+
+function autoArrangeElectronics(doRender = true) {
+  readInputs();
+  const { L, W, role, pocketDepth } = state;
+  const bat = getBatteryPackMetrics();
+  const mcu = MCU_DB[state.mcuKey];
+  const drv = DRIVER_DB[state.driverKey];
+  const reg = REG_DB[state.regKey];
+
+  const frontMargin = role === "soccer" ? pocketDepth + 6 : 8;
+  const topEdge = (L / 2) - frontMargin;
+  const botEdge = -(L / 2) + 8;
+
+  const batRot = (bat.w > W * 0.65 && bat.l < bat.w) ? 90 : 0;
+  const effBatL = batRot === 90 ? bat.w : bat.l;
+  compTransform.battery = {
+    x: 0,
+    y: Math.round(Math.max(0, topEdge - effBatL / 2)),
+    rot: batRot
+  };
+
+  const rearY = Math.round(Math.min(-10, botEdge + Math.max(mcu.l, drv.l) / 2 + (state.regKey !== "none" ? 16 : 2)));
+  const pairSpan = (mcu.w + drv.w) / 2 + 4;
+  const spreadX = Math.round(Math.min(W * 0.22, pairSpan));
+
+  compTransform.mcu = { x: -spreadX, y: rearY, rot: 0 };
+  compTransform.driver = { x: spreadX, y: rearY, rot: 0 };
+
+  if (state.regKey !== "none") {
+    compTransform.reg = {
+      x: 0,
+      y: Math.round(botEdge + reg.w / 2),
+      rot: 90
+    };
+  }
+
+  syncCompInspectorUI();
+  if (doRender) {
+    computeGeometry();
+    persistLastActiveDesign();
+    renderCAD();
+    showToast("Tata letak komponen otomatis disusun.");
+  }
+}
+
+// ============================================================================
+// 6. PRESETS & INPUT SYNCHRONIZATION
+// ============================================================================
+function applyPreset(key, saveState = true) {
+  if (key === "custom") return;
+
+  const setV = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+  const setC = (id, v) => { const el = document.getElementById(id); if (el) el.checked = v; };
+
+  if (key === "sumo_10x10") {
+    setProjectName("Sumo_10x10cm");
+    setV("robotRole", "sumo");
+    setV("chassisShape", "chamfer");
+    setV("chassisLength", 100);
+    setV("chassisWidth", 100);
+    setV("chassisThickness", "3.0");
+    setV("cornerRadius", 5);
+    setC("weightSlots", false);
+    setV("driveType", "2wd_rear");
+    setV("axleOffsetPct", -16);
+    setV("wheelMountPos", "inboard");
+    setV("wheelClearance", 2.5);
+    setV("endmillDia", "2.0");
+    setV("motorPreset", "n20");
+    setV("motorRpm", 1000);
+    setV("motorRatedV", "12");
+    setV("extGearRatio", 1.0);
+    setV("tirePreset", "mini_silicone");
+    setV("wheelDia", 32);
+    setV("wheelWidth", 15);
+    setV("tireType", "silicone");
+    setV("scoopLength", 16);
+    setV("sumoSensors", "5");
+    setV("sumoSideAngle", 35);
+    setV("batteryType", "lipo_2s_500");
+    setV("batteryCount", "1");
+    setV("batteryLayout", "side_by_side");
+    setV("mcuPreset", "esp32_c3");
+    setV("driverPreset", "drv8833");
+    setV("regPreset", "mt3608");
+  } else if (key === "soccer_4wd") {
+    setProjectName("Soccer_4WD_Default");
+    setV("robotRole", "soccer");
+    setV("chassisShape", "chamfer");
+    setV("chassisLength", 175);
+    setV("chassisWidth", 165);
+    setV("chassisThickness", "3.0");
+    setV("cornerRadius", 12);
+    setC("weightSlots", true);
+    setV("slotPattern", "4");
+    setV("driveType", "4wd");
+    setV("axleOffsetPct", 0);
+    setV("wheelbase4wd", 90);
+    setV("wheelMountPos", "inboard");
+    setV("wheelClearance", 3.0);
+    setV("endmillDia", "2.0");
+    setV("motorPreset", "jga25_370");
+    setV("motorRpm", 800);
+    setV("motorRatedV", "12");
+    setV("extGearRatio", 1.0);
+    setV("tirePreset", "omni_48");
+    setV("wheelDia", 48);
+    setV("wheelWidth", 19);
+    setV("tireType", "omni");
+    setV("ballDia", "42.7");
+    setV("pocketDepth", 18);
+    setV("pocketWidth", 50);
+    setV("batteryType", "liion_18650");
+    setV("batteryCount", "2");
+    setV("batteryLayout", "side_by_side");
+    setV("mcuPreset", "esp32_devkit");
+    setV("driverPreset", "tb6612");
+    setV("regPreset", "mt3608");
+  } else if (key === "soccer_2wd") {
+    setProjectName("Soccer_2WD_Default");
+    setV("robotRole", "soccer");
+    setV("chassisShape", "rounded");
+    setV("chassisLength", 150);
+    setV("chassisWidth", 140);
+    setV("chassisThickness", "3.0");
+    setV("cornerRadius", 14);
+    setC("weightSlots", true);
+    setV("slotPattern", "2");
+    setV("driveType", "2wd_rear");
+    setV("axleOffsetPct", -20);
+    setV("wheelMountPos", "inboard");
+    setV("wheelClearance", 3.0);
+    setV("endmillDia", "2.0");
+    setV("motorPreset", "jga25_370");
+    setV("motorRpm", 600);
+    setV("motorRatedV", "12");
+    setV("extGearRatio", 1.0);
+    setV("tirePreset", "omni_48");
+    setV("wheelDia", 48);
+    setV("wheelWidth", 19);
+    setV("tireType", "silicone");
+    setV("ballDia", "42.7");
+    setV("pocketDepth", 16);
+    setV("pocketWidth", 48);
+    setV("batteryType", "lipo_3s_850");
+    setV("batteryCount", "1");
+    setV("batteryLayout", "side_by_side");
+    setV("mcuPreset", "wemos_d1_mini");
+    setV("driverPreset", "tb6612");
+    setV("regPreset", "none");
+  } else if (key === "lf_pid") {
+    setProjectName("LineFollower_PID");
+    setV("robotRole", "line_follower");
+    setV("chassisShape", "tapered");
+    setV("chassisLength", 160);
+    setV("chassisWidth", 118);
+    setV("frontTaperRatio", 48);
+    setV("chassisThickness", "2.0");
+    setV("cornerRadius", 8);
+    setC("weightSlots", true);
+    setV("slotPattern", "4");
+    setV("driveType", "2wd_rear");
+    setV("axleOffsetPct", -24);
+    setV("wheelMountPos", "inboard");
+    setV("wheelClearance", 2.5);
+    setV("endmillDia", "1.5");
+    setV("motorPreset", "n20");
+    setV("motorRpm", 1500);
+    setV("motorRatedV", "12");
+    setV("extGearRatio", 1.0);
+    setV("tirePreset", "lf_foam");
+    setV("wheelDia", 34);
+    setV("wheelWidth", 14);
+    setV("tireType", "foam");
+    setV("sensorChannels", "12");
+    setV("sensorOverhang", 40);
+    setV("sensorBarWidth", 105);
+    setV("batteryType", "liion_14500");
+    setV("batteryCount", "2");
+    setV("batteryLayout", "side_by_side");
+    setV("mcuPreset", "esp32_c3");
+    setV("driverPreset", "drv8833");
+    setV("regPreset", "mt3608");
+  }
+
+  onMotorSelect(false);
+  readInputs();
+  autoArrangeElectronics(false);
+  computeGeometry();
+  if (saveState) persistLastActiveDesign();
+  fitView();
+}
+
+function onMotorSelect(trigger = true) {
+  const mKey = document.getElementById("motorPreset").value;
+  document.getElementById("customMotorBox").style.display = mKey === "custom_motor" ? "grid" : "none";
+  if (mKey === "tt_motor_siku" || mKey === "tt_motor_lurus") {
+    document.getElementById("motorRatedV").value = "6";
+  }
+  if (trigger) onParamChange();
+}
+
+function onTirePresetSelect() {
+  const pKey = document.getElementById("tirePreset").value;
+  if (pKey !== "custom_tire" && TIRE_PRESET_DB[pKey]) {
+    const p = TIRE_PRESET_DB[pKey];
+    document.getElementById("wheelDia").value = p.dia;
+    document.getElementById("wheelWidth").value = p.width;
+    document.getElementById("tireType").value = p.type;
+  }
+  onParamChange();
+}
+
+function onTireManualChange() {
+  document.getElementById("tirePreset").value = "custom_tire";
+  onParamChange();
+}
+
+function onElecSpecChange() {
+  readInputs();
+  computeGeometry();
+  persistLastActiveDesign();
+  renderCAD();
+}
+
+function onParamChange() {
+  document.getElementById("presetSelect").value = "custom";
+  readInputs();
+  computeGeometry();
+  persistLastActiveDesign();
+  renderCAD();
+}
+
+// ============================================================================
+// 7. READ INPUTS & GEOMETRY / KINEMATICS / COLLISION ENGINE
+// ============================================================================
+function readInputs() {
+  const shape = document.getElementById("chassisShape").value;
+  document.getElementById("taperRow").style.display = shape === "tapered" ? "flex" : "none";
+
+  const weightSlots = document.getElementById("weightSlots").checked;
+  document.getElementById("slotCountRow").style.display = weightSlots ? "flex" : "none";
+
+  const driveType = document.getElementById("driveType").value;
+  document.getElementById("wheelbaseRow").style.display = driveType === "4wd" ? "flex" : "none";
+
+  const wheelMountPos = document.getElementById("wheelMountPos").value;
+  document.getElementById("clearanceRow").style.display = wheelMountPos === "inboard" ? "flex" : "none";
+
+  const role = document.getElementById("robotRole").value;
+  document.getElementById("roleSoccerBox").style.display = role === "soccer" ? "flex" : "none";
+  document.getElementById("roleLfBox").style.display = role === "line_follower" ? "flex" : "none";
+  document.getElementById("roleSumoBox").style.display = role === "sumo" ? "flex" : "none";
+
+  const mKey = document.getElementById("motorPreset").value;
+  const baseMotor = { ...MOTOR_DB[mKey] };
+  if (mKey === "custom_motor") {
+    baseMotor.l = parseFloat(document.getElementById("custMotorL").value) || 48;
+    baseMotor.w = parseFloat(document.getElementById("custMotorW").value) || 24;
+    baseMotor.h = baseMotor.w;
+    baseMotor.gbLen = baseMotor.l * 0.4;
+    baseMotor.shaftD = parseFloat(document.getElementById("custMotorShaft").value) || 4;
+  }
+
+  document.getElementById("motorSpecBox").textContent =
+    `Fisik: ${baseMotor.l}×${baseMotor.w}×${baseMotor.h} mm (GB ${baseMotor.gbLen.toFixed(0)}mm) | Shaft: Ø${baseMotor.shaftD}mm`;
+
+  state = {
+    role,
+    shape,
+    L: parseFloat(document.getElementById("chassisLength").value) || 175,
+    W: parseFloat(document.getElementById("chassisWidth").value) || 165,
+    thickness: parseFloat(document.getElementById("chassisThickness").value) || 3.0,
+    cornerRadius: parseFloat(document.getElementById("cornerRadius").value) || 12,
+    frontTaperRatio: parseFloat(document.getElementById("frontTaperRatio").value) || 50,
+    weightSlots,
+    slotPattern: parseInt(document.getElementById("slotPattern").value) || 4,
+
+    driveType,
+    axleOffsetPct: parseFloat(document.getElementById("axleOffsetPct").value) || 0,
+    wheelbase4wd: parseFloat(document.getElementById("wheelbase4wd").value) || 90,
+    wheelMountPos,
+    wheelClearance: parseFloat(document.getElementById("wheelClearance").value) || 3.0,
+    endmillDia: parseFloat(document.getElementById("endmillDia").value) || 2.0,
+
+    motorKey: mKey,
+    motorFlipY: document.getElementById("motorFlipY").value,
+    motor: baseMotor,
+    motorRpm: parseFloat(document.getElementById("motorRpm").value) || 800,
+    motorRatedV: parseFloat(document.getElementById("motorRatedV").value) || 12,
+    extGearRatio: parseFloat(document.getElementById("extGearRatio").value) || 1.0,
+
+    tireType: document.getElementById("tireType").value,
+    wheelDia: parseFloat(document.getElementById("wheelDia").value) || 48,
+    wheelWidth: parseFloat(document.getElementById("wheelWidth").value) || 19,
+    genMotorMounts: document.getElementById("genMotorMounts").checked,
+
+    ballDia: parseFloat(document.getElementById("ballDia").value) || 42.7,
+    pocketDepth: parseFloat(document.getElementById("pocketDepth").value) || 18,
+    pocketWidth: parseFloat(document.getElementById("pocketWidth").value) || 50,
+    sensorChannels: parseInt(document.getElementById("sensorChannels").value) || 8,
+    sensorOverhang: parseFloat(document.getElementById("sensorOverhang").value) || 38,
+    sensorBarWidth: parseFloat(document.getElementById("sensorBarWidth").value) || 95,
+    scoopLength: parseFloat(document.getElementById("scoopLength").value) || 16,
+    sumoSensors: parseInt(document.getElementById("sumoSensors").value) || 5,
+    sumoSideAngle: parseFloat(document.getElementById("sumoSideAngle").value) || 35,
+
+    batteryType: document.getElementById("batteryType").value,
+    batteryCount: parseInt(document.getElementById("batteryCount").value) || 2,
+    batteryLayout: document.getElementById("batteryLayout").value,
+    mcuKey: document.getElementById("mcuPreset").value,
+    driverKey: document.getElementById("driverPreset").value,
+    regKey: document.getElementById("regPreset").value
+  };
+
+  document.getElementById("taperVal").textContent = state.frontTaperRatio + "%";
+  document.getElementById("axlePctVal").textContent = (state.axleOffsetPct > 0 ? "+" : "") + state.axleOffsetPct + "%";
+  document.getElementById("wheelbaseVal").textContent = state.wheelbase4wd + " mm";
+  document.getElementById("clearanceVal").textContent = state.wheelClearance.toFixed(1) + " mm";
+
+  const shapeNames = { chamfer: "Chamfer", rounded: "Rounded", oval: "Oval", tapered: "Tapered" };
+  document.getElementById("sumCard1").textContent = `${state.L}×${state.W} mm • ${shapeNames[shape]}`;
+  document.getElementById("sumCard2").textContent = `${driveType === "4wd" ? "4WD" : "2WD"} • ${wheelMountPos === "inboard" ? "Inboard" : "Outboard"} • DB ${state.endmillDia}mm`;
+  document.getElementById("sumCard3").textContent = `${baseMotor.short} (${baseMotor.l}×${baseMotor.w}mm) • ${state.motorRpm} RPM`;
+  document.getElementById("sumCard4").textContent = `${TIRE_DB[state.tireType].short} • Ø${state.wheelDia}×${state.wheelWidth} mm`;
+
+  if (role === "soccer") {
+    document.getElementById("sumCard5").textContent = `Bola ${state.ballDia}mm • Pocket ${state.pocketDepth}mm`;
+  } else if (role === "line_follower") {
+    document.getElementById("sumCard5").textContent = `${state.sensorChannels}ch IR • Overhang ${state.sensorOverhang}mm`;
+  } else {
+    document.getElementById("sumCard5").textContent = `Scoop ${state.scoopLength}mm • ${state.sumoSensors} Sensor`;
+  }
+
+  const batM = getBatteryPackMetrics();
+  document.getElementById("batteryDimBox").textContent =
+    `Paket Baterai: ${batM.w.toFixed(1)}×${batM.l.toFixed(1)} mm | Total: ${batM.totalVolt}V | Berat: ~${batM.totalWeight}g`;
+
+  document.getElementById("sumCard6").textContent =
+    `${batM.label} (${batM.totalVolt}V) • ${MCU_DB[state.mcuKey].name} • ${DRIVER_DB[state.driverKey].name}`;
+
+  const advEl = document.getElementById("voltageAdvisor");
+  const regObj = REG_DB[state.regKey];
+  if (batM.totalVolt < state.motorRatedV - 1.5 && regObj.mode !== "up" && regObj.mode !== "both") {
+    advEl.className = "volt-alert volt-warn";
+    advEl.textContent = `⚠️ Baterai ${batM.totalVolt}V < Dinamo ${state.motorRatedV}V. Disarankan pakai modul Step-Up (MT3608/XL6009).`;
+  } else if (batM.totalVolt > state.motorRatedV + 2.5 && regObj.mode !== "down" && regObj.mode !== "both") {
+    advEl.className = "volt-alert volt-warn";
+    advEl.textContent = `⚠️ Baterai ${batM.totalVolt}V > Dinamo ${state.motorRatedV}V. Disarankan pakai modul Step-Down (LM2596/Mini-360).`;
+  } else {
+    advEl.className = "volt-alert volt-ok";
+    advEl.textContent = regObj.mode === "none"
+      ? `✓ Tegangan baterai ${batM.totalVolt}V sesuai dengan rating dinamo ${state.motorRatedV}V.`
+      : `✓ Baterai ${batM.totalVolt}V + ${regObj.name} siap menyuplai dinamo ${state.motorRatedV}V & MCU.`;
+  }
+}
+
+function boxesOverlap(a, b, margin = 1.0) {
+  return !(
+    a.xMax + margin <= b.xMin ||
+    a.xMin - margin >= b.xMax ||
+    a.yMax + margin <= b.yMin ||
+    a.yMin - margin >= b.yMax
+  );
+}
+
+function computeGeometry() {
+  const { L, W, wheelDia, wheelWidth, wheelClearance, wheelMountPos, driveType, axleOffsetPct, wheelbase4wd, motor, motorRpm, motorRatedV, extGearRatio, tireType, thickness } = state;
+
+  const inboard = wheelMountPos === "inboard";
+  const wheelCenterX = inboard
+    ? (W / 2) - (wheelWidth / 2) - 1.5
+    : (W / 2) + (wheelWidth / 2) + 2.5;
+
+  const trackWidth = wheelCenterX * 2;
+  const totalOuterWidth = (wheelCenterX + wheelWidth / 2) * 2;
+
+  const baseAy = (axleOffsetPct / 100) * L;
+  let axlesY = [];
+  if (driveType === "4wd") {
+    axlesY = [baseAy + wheelbase4wd / 2, baseAy - wheelbase4wd / 2];
+  } else if (driveType === "2wd_mid") {
+    axlesY = [0];
+  } else {
+    axlesY = [baseAy];
+  }
+
+  const wellWidth = wheelWidth + wheelClearance * 2;
+  const wellLength = wheelDia + wheelClearance * 2;
+  const wheelWells = [];
+
+  if (inboard) {
+    axlesY.forEach(ay => {
+      wheelWells.push({ side: "L", xMin: -W / 2, xMax: -W / 2 + wellWidth, yMin: ay - wellLength / 2, yMax: ay + wellLength / 2, w: wellWidth, l: wellLength, ay });
+      wheelWells.push({ side: "R", xMin: W / 2 - wellWidth, xMax: W / 2, yMin: ay - wellLength / 2, yMax: ay + wellLength / 2, w: wellWidth, l: wellLength, ay });
+    });
+  }
+
+  const motorBoxes = [];
+  let motorCollision = false;
+  let minMotorGap = 999;
+
+  axlesY.forEach((ay, idx) => {
+    const mountEdge = (W / 2) - (inboard ? wellWidth : 0);
+    const flipMode = state.motorFlipY || "normal";
+    // Pada mode 4WD back_to_back: sumbu depan (idx===0) menghadap depan (+1), sumbu belakang (idx===1) flip menghadap belakang (-1)
+    const dirY = flipMode === "flip_all" ? -1 : (flipMode === "back_to_back" && driveType === "4wd" && idx === 1 ? -1 : 1);
+
+    // Offset Y khusus untuk TT Motor (mengikuti arah dirY: +1 normal ke depan, -1 flip ke belakang)
+    let yMinOff = -motor.w / 2;
+    let yMaxOff = motor.w / 2;
+    if (motor.form === "tt_lurus") {
+      if (dirY === 1) {
+        yMinOff = -11.5;
+        yMaxOff = 53.5;
+      } else {
+        yMinOff = -53.5;
+        yMaxOff = 11.5;
+      }
+    } else if (motor.form === "tt_siku") {
+      if (dirY === 1) {
+        yMinOff = -11.5;
+        yMaxOff = 25.5;
+      } else {
+        yMinOff = -25.5;
+        yMaxOff = 11.5;
+      }
+    }
+
+    const leftBox = {
+      id: `ML_${idx}`, side: "L", ay, dirY,
+      xMin: -mountEdge, xMax: -mountEdge + motor.l,
+      yMin: ay + yMinOff, yMax: ay + yMaxOff,
+      colliding: false
+    };
+    const rightBox = {
+      id: `MR_${idx}`, side: "R", ay, dirY,
+      xMin: mountEdge - motor.l, xMax: mountEdge,
+      yMin: ay + yMinOff, yMax: ay + yMaxOff,
+      colliding: false
+    };
+
+    const gap = rightBox.xMin - leftBox.xMax;
+    if (gap < minMotorGap) minMotorGap = gap;
+
+    if (gap < 1.5) {
+      leftBox.colliding = true;
+      rightBox.colliding = true;
+      motorCollision = true;
+    }
+    motorBoxes.push(leftBox, rightBox);
+  });
+
+  const batM = getBatteryPackMetrics();
+  const mcuSpec = MCU_DB[state.mcuKey];
+  const drvSpec = DRIVER_DB[state.driverKey];
+  const regSpec = REG_DB[state.regKey];
+
+  const makeBox = (key, label, rawW, rawL, color, weight, extra = null) => {
+    const tr = compTransform[key];
+    const w = tr.rot === 90 ? rawL : rawW;
+    const l = tr.rot === 90 ? rawW : rawL;
+    return {
+      key, label, color, weight, cx: tr.x, cy: tr.y, w, l, rot: tr.rot,
+      xMin: tr.x - w / 2, xMax: tr.x + w / 2,
+      yMin: tr.y - l / 2, yMax: tr.y + l / 2,
+      colliding: false, outOfBounds: false, extra
+    };
+  };
+
+  const elecBoxes = [
+    makeBox("battery", batM.label, batM.w, batM.l, "#a855f7", batM.totalWeight, batM),
+    makeBox("mcu", mcuSpec.name, mcuSpec.w, mcuSpec.l, mcuSpec.color, mcuSpec.weight),
+    makeBox("driver", drvSpec.name, drvSpec.w, drvSpec.l, drvSpec.color, drvSpec.weight)
+  ];
+
+  if (state.regKey !== "none") {
+    elecBoxes.push(makeBox("reg", regSpec.name, regSpec.w, regSpec.l, regSpec.color, regSpec.weight));
+  }
+
+  let elecCollision = false;
+  let elecOutOfBounds = false;
+
+  for (let i = 0; i < elecBoxes.length; i++) {
+    const eb = elecBoxes[i];
+    if (eb.xMin < -W / 2 + 1 || eb.xMax > W / 2 - 1 || eb.yMin < -L / 2 + 1 || eb.yMax > L / 2 - 1) {
+      eb.outOfBounds = true;
+      elecOutOfBounds = true;
+    }
+
+    for (let j = i + 1; j < elecBoxes.length; j++) {
+      if (boxesOverlap(eb, elecBoxes[j], 1.5)) {
+        eb.colliding = true;
+        elecBoxes[j].colliding = true;
+        elecCollision = true;
+      }
+    }
+
+    motorBoxes.forEach(mb => {
+      if (boxesOverlap(eb, mb, 1.5)) {
+        eb.colliding = true;
+        mb.colliding = true;
+        elecCollision = true;
+      }
+    });
+
+    wheelWells.forEach(ww => {
+      if (boxesOverlap(eb, ww, 1.0)) {
+        eb.colliding = true;
+        elecCollision = true;
+      }
+    });
+  }
+
+  const effectiveV = (regSpec.mode === "up" || regSpec.mode === "both")
+    ? Math.max(batM.totalVolt, motorRatedV)
+    : (regSpec.mode === "down" ? Math.min(batM.totalVolt, motorRatedV) : batM.totalVolt);
+  const voltRatio = Math.min(1.25, Math.max(0.4, effectiveV / motorRatedV));
+
+  const effectiveRpm = (motorRpm * voltRatio) / Math.max(0.1, extGearRatio);
+  const wheelCirc = Math.PI * wheelDia;
+  const speedMs = (wheelCirc * effectiveRpm) / 60000;
+
+  const numMotors = driveType === "4wd" ? 4 : 2;
+  const relTorque = (motor.torqueBase * extGearRatio * voltRatio * (numMotors / 2));
+
+  const plateAreaCm2 = (L * W) / 100;
+  const plateWeight = plateAreaCm2 * (thickness / 10) * 1.25 * (state.weightSlots ? 0.85 : 1.0);
+  const motorsWeight = motor.weight * numMotors;
+  const wheelsWeight = Math.round((Math.PI * Math.pow(wheelDia / 20, 2) * (wheelWidth / 10) * TIRE_DB[tireType].density * 1000 + 8) * numMotors);
+  const elecWeightSum = elecBoxes.reduce((acc, b) => acc + b.weight, 0);
+  const totalWeight = Math.round(plateWeight + motorsWeight + wheelsWeight + elecWeightSum + 20);
+
+  let sumWY = 0;
+  let sumWX = 0;
+  axlesY.forEach(ay => {
+    sumWY += ay * (motor.weight * 2 + wheelsWeight / axlesY.length);
+  });
+  elecBoxes.forEach(eb => {
+    sumWX += eb.cx * eb.weight;
+    sumWY += eb.cy * eb.weight;
+  });
+  const cogX = sumWX / totalWeight;
+  const cogY = sumWY / totalWeight;
+
+  geom = {
+    wheelCenterX,
+    trackWidth,
+    totalOuterWidth,
+    axlesY,
+    wheelWells,
+    wellWidth,
+    wellLength,
+    motorBoxes,
+    elecBoxes,
+    motorCollision,
+    elecCollision,
+    elecOutOfBounds,
+    minMotorGap,
+    speedMs,
+    relTorque,
+    totalWeight,
+    cogX,
+    cogY
+  };
+
+  document.getElementById("teleSpeed").textContent = speedMs.toFixed(2) + " m/s";
+  document.getElementById("teleTorque").textContent = relTorque.toFixed(1) + " kg.cm";
+  document.getElementById("teleMotorGap").textContent = minMotorGap.toFixed(1) + " mm";
+  document.getElementById("teleWeight").textContent = totalWeight + " g";
+
+  const stEl = document.getElementById("teleStatus");
+  if (motorCollision) {
+    stEl.className = "status-pill st-err";
+    stEl.textContent = "⚠️ Dinamo Tabrakan!";
+  } else if (driveType === "4wd" && wheelbase4wd < wheelDia + 4) {
+    stEl.className = "status-pill st-err";
+    stEl.textContent = "⚠️ Ban Nempel!";
+  } else if (elecOutOfBounds && layers.elec) {
+    stEl.className = "status-pill st-err";
+    stEl.textContent = "⚠️ Komponen Keluar Sasis";
+  } else if (elecCollision && layers.elec) {
+    stEl.className = "status-pill st-warn";
+    stEl.textContent = "⚡ Komponen Bertumpuk";
+  } else {
+    stEl.className = "status-pill st-ok";
+    stEl.textContent = "✓ Semua Komponen Muat";
+  }
+}
+
+// ============================================================================
+// 8. CHASSIS OUTLINE, WEIGHT SLOTS & MOUNTING HOLES
+// ============================================================================
+function getChassisPolygon() {
+  const { L, W, shape, cornerRadius, frontTaperRatio, role, pocketDepth, pocketWidth } = state;
+  const hw = W / 2;
+  const hl = L / 2;
+  const r = Math.min(cornerRadius, hw * 0.44, hl * 0.44);
+  let pts = [];
+
+  if (shape === "tapered") {
+    const fHw = (W * (frontTaperRatio / 100)) / 2;
+    const splitY = -hl * 0.05;
+    pts = [
+      { x: -hw, y: -hl },
+      { x: hw, y: -hl },
+      { x: hw, y: splitY },
+      { x: fHw, y: hl },
+      { x: -fHw, y: hl },
+      { x: -hw, y: splitY }
+    ];
+  } else if (shape === "oval") {
+    const segs = 40;
+    for (let i = 0; i < segs; i++) {
+      const a = (Math.PI * 2 * i) / segs - Math.PI / 2;
+      pts.push({ x: Math.cos(a) * hw, y: Math.sin(a) * hl });
+    }
+  } else if (shape === "rounded") {
+    if (r <= 0.5) {
+      pts = [{ x: -hw, y: -hl }, { x: hw, y: -hl }, { x: hw, y: hl }, { x: -hw, y: hl }];
+    } else {
+      const segs = 7;
+      const corners = [
+        { cx: hw - r, cy: -hl + r, a0: -Math.PI / 2, a1: 0 },
+        { cx: hw - r, cy: hl - r, a0: 0, a1: Math.PI / 2 },
+        { cx: -hw + r, cy: hl - r, a0: Math.PI / 2, a1: Math.PI },
+        { cx: -hw + r, cy: -hl + r, a0: Math.PI, a1: 1.5 * Math.PI }
+      ];
+      corners.forEach(c => {
+        for (let i = 0; i <= segs; i++) {
+          const a = c.a0 + (c.a1 - c.a0) * (i / segs);
+          pts.push({ x: c.cx + Math.cos(a) * r, y: c.cy + Math.sin(a) * r });
+        }
+      });
+    }
+  } else {
+    const ch = Math.max(r, 8);
+    pts = [
+      { x: -hw + ch * 0.6, y: -hl },
+      { x: hw - ch * 0.6, y: -hl },
+      { x: hw, y: -hl + ch * 0.6 },
+      { x: hw, y: hl - ch },
+      { x: hw - ch, y: hl },
+      { x: -hw + ch, y: hl },
+      { x: -hw, y: hl - ch },
+      { x: -hw, y: -hl + ch * 0.6 }
+    ];
+  }
+
+  if (role === "soccer" && pocketDepth > 2 && shape !== "oval") {
+    const pHalfW = Math.min(hw - 6, pocketWidth / 2);
+    const out = [];
+    for (let i = 0; i < pts.length; i++) {
+      const p1 = pts[i];
+      const p2 = pts[(i + 1) % pts.length];
+      out.push(p1);
+      if (Math.abs(p1.y - hl) < 0.5 && Math.abs(p2.y - hl) < 0.5 && p1.x > pHalfW && p2.x < -pHalfW) {
+        out.push({ x: pHalfW, y: hl });
+        const segs = 14;
+        for (let s = 0; s <= segs; s++) {
+          const th = (Math.PI * s) / segs;
+          out.push({ x: Math.cos(th) * pHalfW, y: hl - Math.sin(th) * pocketDepth });
+        }
+        out.push({ x: -pHalfW, y: hl });
+      }
+    }
+    return out;
+  }
+
+  return pts;
+}
+
+function getWeightReductionSlots() {
+  if (!state.weightSlots) return [];
+  const { L, W, slotPattern, role, pocketDepth } = state;
+  const slots = [];
+  const topLimit = (L / 2) - (role === "soccer" ? pocketDepth + 12 : 16);
+  const botLimit = -(L / 2) + 16;
+  const spanY = topLimit - botLimit;
+  if (spanY < 25) return [];
+
+  const rows = slotPattern === 2 ? 1 : (slotPattern === 4 ? 2 : 3);
+  const slotW = Math.min(14, W * 0.12);
+  const slotH = Math.min(20, (spanY / rows) * 0.55);
+  const offsetX = W * 0.16;
+
+  for (let r = 0; r < rows; r++) {
+    const cy = botLimit + (spanY * (r + 0.5)) / rows;
+    slots.push({ x: -offsetX - slotW / 2, y: cy - slotH / 2, w: slotW, h: slotH });
+    slots.push({ x: offsetX - slotW / 2, y: cy - slotH / 2, w: slotW, h: slotH });
+  }
+  return slots;
+}
+
+function getAllDrillHoles() {
+  const holes = [];
+  const { motor, genMotorMounts, W, wheelMountPos, driveType, motorFlipY } = state;
+  const { axlesY, wellWidth } = geom;
+
+  if (genMotorMounts) {
+    axlesY.forEach((ay, idx) => {
+      const flipMode = motorFlipY || "normal";
+      const dirY = flipMode === "flip_all" ? -1 : (flipMode === "back_to_back" && driveType === "4wd" && idx === 1 ? -1 : 1);
+
+      [-1, 1].forEach(dir => {
+        const edgeX = dir * (W / 2 - (wheelMountPos === "inboard" ? wellWidth : 0));
+        if (motor.form === "tt_lurus" || motor.form === "tt_siku") {
+          // 2 lubang baut vertikal di tengah lebar bodi gearbox TT mengikuti arah flip dirY
+          const bx = edgeX - dir * 11.25;
+          holes.push({ x: bx, y: ay + dirY * 2.0, d: 3.2 });
+          holes.push({ x: bx, y: ay + dirY * 19.5, d: 3.2 });
+        } else {
+          const bx = edgeX - dir * (motor.gbLen * 0.55);
+          const hy = motor.w * 0.52;
+          holes.push({ x: bx, y: ay - hy, d: motor.holeD });
+          holes.push({ x: bx, y: ay + hy, d: motor.holeD });
+        }
+      });
+    });
+  }
+
+  const mcu = MCU_DB[state.mcuKey];
+  const tr = compTransform.mcu;
+  const effW = tr.rot === 90 ? mcu.l : mcu.w;
+  const effL = tr.rot === 90 ? mcu.w : mcu.l;
+  const hw = effW / 2 - 2.2;
+  const hl = effL / 2 - 2.2;
+  [[-hw, -hl], [hw, -hl], [hw, hl], [-hw, hl]].forEach(([dx, dy]) => {
+    holes.push({ x: tr.x + dx, y: tr.y + dy, d: 2.2 });
+  });
+
+  return holes;
+}
+
+// ============================================================================
+// 9. SCALABLE AUTO-FIT & COORDINATE TRANSFORMS
+// ============================================================================
+function getViewportSize() {
+  const container = document.getElementById("canvasContainer");
+  if (!container) return { w: 600, h: 420 };
+  const rect = container.getBoundingClientRect();
+  let w = Math.round(rect.width || container.clientWidth || 0);
+  let h = Math.round(rect.height || container.clientHeight || 0);
+
+  // Fallback jika container masih dalam proses layout iframe/preview
+  if (w < 50) {
+    const isMobile = window.innerWidth < 768;
+    w = Math.max(280, window.innerWidth - (isMobile ? 0 : 365));
+  }
+  if (h < 50) {
+    const isMobile = window.innerWidth < 768;
+    h = Math.max(220, Math.round((window.innerHeight - 84) * (isMobile ? 0.56 : 1)));
+  }
+
+  return { w, h };
+}
+
+function resizeCanvas() {
+  const { w, h } = getViewportSize();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const targetW = Math.round(w * dpr);
+  const targetH = Math.round(h * dpr);
+
+  if (canvas.width !== targetW || canvas.height !== targetH) {
+    canvas.width = targetW;
+    canvas.height = targetH;
+  }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return true;
+}
+
+function fitView() {
+  const { w: cW, h: cH } = getViewportSize();
+
+  const extraFront = state.role === "line_follower"
+    ? state.sensorOverhang + 15
+    : (state.role === "sumo" ? state.scoopLength + 6 : 16);
+
+  const totalWorldW = Math.max(geom.totalOuterWidth || 165, 100) + 92;
+  const totalWorldH = (state.L || 175) + extraFront + 95;
+
+  const scaleX = (cW * 0.82) / totalWorldW;
+  const scaleY = (cH * 0.80) / totalWorldH;
+
+  view.zoom = Math.max(0.75, Math.min(scaleX, scaleY, 7.0));
+  view.baseFitZoom = view.zoom;
+  view.panX = cW / 2;
+  view.panY = cH / 2 + (extraFront * 0.25 * view.zoom) + 10;
+
+  renderCAD();
+  return true;
+}
+
+function stepZoom(factor) {
+  const { w: cW, h: cH } = getViewportSize();
+  const cx = cW / 2;
+  const cy = cH / 2;
+  const wx = s2wX(cx);
+  const wy = s2wY(cy);
+  view.zoom = Math.max(0.5, Math.min(20, view.zoom * factor));
+  view.panX = cx - wx * view.zoom;
+  view.panY = cy + wy * view.zoom;
+  renderCAD();
+}
+
+function w2sX(wx) { return view.panX + wx * view.zoom; }
+function w2sY(wy) { return view.panY - wy * view.zoom; }
+function s2wX(sx) { return (sx - view.panX) / view.zoom; }
+function s2wY(sy) { return (view.panY - sy) / view.zoom; }
+
+// ============================================================================
+// 10. 2D CAD CANVAS RENDERER (1:1 PROPORTIONAL SCALE)
+// ============================================================================
+function renderCAD() {
+  const { w: Wpx, h: Hpx } = getViewportSize();
+  if (Wpx === 0 || Hpx === 0) return;
+
+  const bp = layers.cleanBlueprint;
+  const container = document.getElementById("canvasContainer");
+  container.style.backgroundColor = bp ? "#062846" : "#0B0F19";
+  ctx.clearRect(0, 0, Wpx, Hpx);
+
+  if (bp) {
+    drawBlueprintGrid(Wpx, Hpx);
+  } else if (layers.grid) {
+    drawCadGrid(Wpx, Hpx);
+  }
+
+  if (!bp) drawRoleOverlays();
+
+  drawChassisOutline(bp);
+  drawWeightSlots(bp);
+  drawWheelWellsAndDogbones(bp);
+  drawDrillHoles(bp);
+
+  if (!bp) {
+    drawMotors();
+    drawWheels();
+  }
+
+  if (layers.elec && !bp) {
+    drawElectronics();
+  }
+
+  if (layers.cog && !bp) {
+    drawCoG();
+  }
+
+  if (layers.dim && !bp) {
+    drawTieredDimensions();
+  }
+}
+
+function drawCadGrid(Wpx, Hpx) {
+  const stepPx = 10 * view.zoom;
+  if (stepPx < 5) return;
+
+  const startX = view.panX % stepPx;
+  const startY = view.panY % stepPx;
+
+  ctx.lineWidth = 1;
+  for (let x = startX; x < Wpx; x += stepPx) {
+    const wx = Math.round(s2wX(x));
+    ctx.strokeStyle = (wx % 50 === 0) ? "rgba(56, 189, 248, 0.14)" : "rgba(148, 163, 184, 0.05)";
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, Hpx); ctx.stroke();
+  }
+  for (let y = startY; y < Hpx; y += stepPx) {
+    const wy = Math.round(s2wY(y));
+    ctx.strokeStyle = (wy % 50 === 0) ? "rgba(56, 189, 248, 0.14)" : "rgba(148, 163, 184, 0.05)";
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(Wpx, y); ctx.stroke();
+  }
+
+  ctx.strokeStyle = "rgba(56, 189, 248, 0.24)";
+  ctx.setLineDash([6, 4, 2, 4]);
+  ctx.beginPath();
+  ctx.moveTo(view.panX, 0); ctx.lineTo(view.panX, Hpx);
+  ctx.moveTo(0, view.panY); ctx.lineTo(Wpx, view.panY);
+  ctx.stroke();
+  ctx.setLineDash([]);
+}
+
+function drawBlueprintGrid(Wpx, Hpx) {
+  const stepPx = 10 * view.zoom;
+  if (stepPx < 5) return;
+  const startX = view.panX % stepPx;
+  const startY = view.panY % stepPx;
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.09)";
+  ctx.lineWidth = 1;
+  for (let x = startX; x < Wpx; x += stepPx) {
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, Hpx); ctx.stroke();
+  }
+  for (let y = startY; y < Hpx; y += stepPx) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(Wpx, y); ctx.stroke();
+  }
+}
+
+function drawChassisOutline(bp) {
+  const pts = getChassisPolygon();
+  if (!pts.length) return;
+
+  ctx.save();
+  ctx.beginPath();
+  pts.forEach((p, i) => {
+    const sx = w2sX(p.x);
+    const sy = w2sY(p.y);
+    if (i === 0) ctx.moveTo(sx, sy);
+    else ctx.lineTo(sx, sy);
+  });
+  ctx.closePath();
+
+  if (!bp) {
+    ctx.fillStyle = "rgba(30, 58, 138, 0.22)";
+    ctx.fill();
+  }
+
+  ctx.lineWidth = bp ? 2.0 : 2.3;
+  ctx.strokeStyle = bp ? "#ffffff" : "#38bdf8";
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawWeightSlots(bp) {
+  const slots = getWeightReductionSlots();
+  slots.forEach(s => {
+    const x = w2sX(s.x);
+    const y = w2sY(s.y + s.h);
+    const w = s.w * view.zoom;
+    const h = s.h * view.zoom;
+
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, Math.min(w, h) * 0.35);
+    if (!bp) {
+      ctx.fillStyle = "#0B0F19";
+      ctx.fill();
+    }
+    ctx.strokeStyle = bp ? "#7dd3fc" : "rgba(56, 189, 248, 0.55)";
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+  });
+}
+
+function drawWheelWellsAndDogbones(bp) {
+  const { wheelWells } = geom;
+  const { endmillDia } = state;
+  const dbRadiusPx = (endmillDia / 2) * view.zoom;
+
+  wheelWells.forEach(w => {
+    const x1 = w2sX(w.xMin);
+    const x2 = w2sX(w.xMax);
+    const y1 = w2sY(w.yMax);
+    const y2 = w2sY(w.yMin);
+
+    if (!bp) {
+      ctx.fillStyle = "#0B0F19";
+      ctx.fillRect(x1, y1, x2 - x1, y2 - y1);
+    }
+
+    ctx.strokeStyle = bp ? "#ffffff" : "#f59e0b";
+    ctx.lineWidth = 1.6;
+    ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
+
+    if (endmillDia > 0) {
+      const innerX = w.side === "L" ? x2 : x1;
+      [y1, y2].forEach(cy => {
+        ctx.fillStyle = bp ? "#062846" : "#0B0F19";
+        ctx.beginPath();
+        ctx.arc(innerX, cy, Math.max(2.2, dbRadiusPx), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      });
+    }
+  });
+}
+
+function drawDrillHoles(bp) {
+  const holes = getAllDrillHoles();
+  holes.forEach(h => {
+    const sx = w2sX(h.x);
+    const sy = w2sY(h.y);
+    const r = Math.max(1.8, (h.d / 2) * view.zoom);
+
+    ctx.fillStyle = bp ? "#062846" : "#0B0F19";
+    ctx.strokeStyle = bp ? "#fde047" : "#f59e0b";
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.arc(sx, sy, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  });
+}
+
+function drawMotors() {
+  const { motor, wheelWidth } = state;
+  const { motorBoxes, wheelCenterX } = geom;
+
+  motorBoxes.forEach(mb => {
+    const x1 = w2sX(mb.xMin);
+    const x2 = w2sX(mb.xMax);
+    const y1 = w2sY(mb.yMax);
+    const y2 = w2sY(mb.yMin);
+
+    ctx.fillStyle = mb.colliding ? "rgba(239, 68, 68, 0.34)" : "rgba(250, 204, 21, 0.16)";
+    ctx.strokeStyle = mb.colliding ? "#ef4444" : (motor.form ? "#facc15" : "#10b981");
+    ctx.lineWidth = mb.colliding ? 2.2 : 1.5;
+
+    if (motor.form === "tt_lurus") {
+      // Gambar bodi gearbox kuning memanjang sejajar Y + dinamo perak di ujung (atas jika normal, bawah jika flip)
+      const gbSplitY = w2sY(mb.ay + mb.dirY * 25.5);
+      const gbY1 = mb.dirY === 1 ? gbSplitY : y1;
+      const gbY2 = mb.dirY === 1 ? y2 : gbSplitY;
+      ctx.fillRect(x1, gbY1, x2 - x1, gbY2 - gbY1);
+      ctx.strokeRect(x1, gbY1, x2 - x1, gbY2 - gbY1);
+
+      // Silinder dinamo DC di ujung gearbox
+      const mY1 = mb.dirY === 1 ? y1 : gbSplitY;
+      const mY2 = mb.dirY === 1 ? gbSplitY : y2;
+      ctx.fillStyle = mb.colliding ? "rgba(239, 68, 68, 0.4)" : "rgba(203, 213, 225, 0.25)";
+      const mInset = 2 * view.zoom;
+      ctx.fillRect(x1 + mInset, mY1, (x2 - x1) - mInset * 2, mY2 - mY1);
+      ctx.strokeRect(x1 + mInset, mY1, (x2 - x1) - mInset * 2, mY2 - mY1);
+    } else if (motor.form === "tt_siku") {
+      // Bentuk L: Gearbox 22.5x37mm di sisi roda + Dinamo 28x18mm menyiku 90° ke arah dalam sasis
+      const gbSplitX = mb.side === "L" ? w2sX(mb.xMin + 22.5) : w2sX(mb.xMax - 22.5);
+      const gbX1 = mb.side === "L" ? x1 : gbSplitX;
+      const gbX2 = mb.side === "L" ? gbSplitX : x2;
+
+      // Kotak Gearbox Kuning
+      ctx.fillRect(gbX1, y1, gbX2 - gbX1, y2 - y1);
+      ctx.strokeRect(gbX1, y1, gbX2 - gbX1, y2 - y1);
+
+      // Silinder Dinamo menyiku ke arah tengah sasis (di ujung atas jika normal, ujung bawah jika flip)
+      const mTipX1 = mb.side === "L" ? gbSplitX : x1;
+      const mTipX2 = mb.side === "L" ? x2 : gbSplitX;
+      const mSplitY = w2sY(mb.ay + mb.dirY * 7.5);
+      const mY1 = mb.dirY === 1 ? y1 : mSplitY;
+      const mY2 = mb.dirY === 1 ? mSplitY : y2;
+      ctx.fillStyle = mb.colliding ? "rgba(239, 68, 68, 0.4)" : "rgba(203, 213, 225, 0.25)";
+      ctx.fillRect(mTipX1, mY1, mTipX2 - mTipX1, mY2 - mY1);
+      ctx.strokeRect(mTipX1, mY1, mTipX2 - mTipX1, mY2 - mY1);
+    } else {
+      // Dinamo Silinder Standar (N20, GA12, JGA25, JGB37)
+      ctx.fillStyle = mb.colliding ? "rgba(239, 68, 68, 0.34)" : "rgba(16, 185, 129, 0.18)";
+      ctx.fillRect(x1, y1, x2 - x1, y2 - y1);
+      ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
+
+      const gbX = mb.side === "L" ? w2sX(mb.xMin + motor.gbLen) : w2sX(mb.xMax - motor.gbLen);
+      ctx.beginPath();
+      ctx.moveTo(gbX, y1);
+      ctx.lineTo(gbX, y2);
+      ctx.stroke();
+    }
+
+    const dir = mb.side === "L" ? -1 : 1;
+    const shaftStart = mb.side === "L" ? mb.xMin : mb.xMax;
+    const shaftEnd = dir * (wheelCenterX + wheelWidth * 0.25);
+    const sx1 = w2sX(Math.min(shaftStart, shaftEnd));
+    const sx2 = w2sX(Math.max(shaftStart, shaftEnd));
+    const sy1 = w2sY(mb.ay + motor.shaftD / 2);
+    const sy2 = w2sY(mb.ay - motor.shaftD / 2);
+
+    ctx.fillStyle = (motor.form === "tt_lurus" || motor.form === "tt_siku") ? "#f8fafc" : "#cbd5e1";
+    ctx.fillRect(sx1, sy1, sx2 - sx1, sy2 - sy1);
+  });
+}
+
+function drawWheels() {
+  const { wheelDia, wheelWidth, tireType } = state;
+  const { axlesY, wheelCenterX } = geom;
+  const tColor = TIRE_DB[tireType].color;
+
+  axlesY.forEach(ay => {
+    [-1, 1].forEach(dir => {
+      const cx = dir * wheelCenterX;
+      const x1 = w2sX(cx - wheelWidth / 2);
+      const x2 = w2sX(cx + wheelWidth / 2);
+      const y1 = w2sY(ay + wheelDia / 2);
+      const y2 = w2sY(ay - wheelDia / 2);
+      const wPx = x2 - x1;
+      const hPx = y2 - y1;
+
+      ctx.fillStyle = "#0f172a";
+      ctx.strokeStyle = tColor;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(x1, y1, wPx, hPx, 3);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.strokeStyle = tColor;
+      ctx.globalAlpha = 0.35;
+      ctx.lineWidth = 1;
+      const steps = Math.max(4, Math.floor(wheelDia / 6));
+      for (let i = 1; i < steps; i++) {
+        const ty = y1 + (hPx * i) / steps;
+        ctx.beginPath();
+        ctx.moveTo(x1 + 2, ty);
+        ctx.lineTo(x2 - 2, ty);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+
+      ctx.strokeStyle = "#ef4444";
+      ctx.beginPath();
+      ctx.moveTo(x1 - 3, w2sY(ay));
+      ctx.lineTo(x2 + 3, w2sY(ay));
+      ctx.stroke();
+    });
+  });
+}
+
+function drawRoleOverlays() {
+  const { role, L, W, ballDia, pocketDepth, sensorChannels, sensorOverhang, sensorBarWidth, scoopLength, sumoSensors } = state;
+
+  if (role === "soccer") {
+    const ballR = (ballDia / 2) * view.zoom;
+    const ballY = (L / 2) - pocketDepth + (ballDia / 2);
+    ctx.save();
+    ctx.strokeStyle = "rgba(249, 115, 22, 0.8)";
+    ctx.fillStyle = "rgba(249, 115, 22, 0.12)";
+    ctx.setLineDash([4, 3]);
+    ctx.beginPath();
+    ctx.arc(w2sX(0), w2sY(ballY), ballR, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+  } else if (role === "line_follower") {
+    const barY = (L / 2) + sensorOverhang;
+    ctx.fillStyle = "rgba(56, 189, 248, 0.15)";
+    ctx.strokeStyle = "#38bdf8";
+    ctx.fillRect(w2sX(-10), w2sY(barY), 20 * view.zoom, sensorOverhang * view.zoom);
+    ctx.strokeRect(w2sX(-10), w2sY(barY), 20 * view.zoom, sensorOverhang * view.zoom);
+
+    ctx.fillStyle = "rgba(16, 185, 129, 0.22)";
+    ctx.strokeStyle = "#10b981";
+    ctx.fillRect(w2sX(-sensorBarWidth / 2), w2sY(barY + 6), sensorBarWidth * view.zoom, 12 * view.zoom);
+    ctx.strokeRect(w2sX(-sensorBarWidth / 2), w2sY(barY + 6), sensorBarWidth * view.zoom, 12 * view.zoom);
+
+    for (let i = 0; i < sensorChannels; i++) {
+      const lx = -sensorBarWidth * 0.42 + (sensorBarWidth * 0.84 * i) / Math.max(1, sensorChannels - 1);
+      ctx.fillStyle = "#ef4444";
+      ctx.beginPath();
+      ctx.arc(w2sX(lx), w2sY(barY), 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (role === "sumo") {
+    const by = L / 2;
+    ctx.fillStyle = "rgba(148, 163, 184, 0.22)";
+    ctx.strokeStyle = "#e2e8f0";
+    ctx.beginPath();
+    ctx.moveTo(w2sX(-W / 2), w2sY(by));
+    ctx.lineTo(w2sX(W / 2), w2sY(by));
+    ctx.lineTo(w2sX(W / 2 + 2), w2sY(by + scoopLength));
+    ctx.lineTo(w2sX(-W / 2 - 2), w2sY(by + scoopLength));
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    for (let i = 0; i < sumoSensors; i++) {
+      const sx = -W * 0.35 + (W * 0.7 * i) / Math.max(1, sumoSensors - 1);
+      ctx.fillStyle = "#38bdf8";
+      ctx.beginPath();
+      ctx.arc(w2sX(sx), w2sY(by - 3), 2.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+}
+
+function drawElectronics() {
+  geom.elecBoxes.forEach(eb => {
+    const x1 = w2sX(eb.xMin);
+    const x2 = w2sX(eb.xMax);
+    const y1 = w2sY(eb.yMax);
+    const y2 = w2sY(eb.yMin);
+    const wPx = x2 - x1;
+    const hPx = y2 - y1;
+    const isSel = eb.key === selectedCompKey;
+    const isBad = eb.colliding || eb.outOfBounds;
+
+    ctx.save();
+    ctx.fillStyle = isBad ? "rgba(239, 68, 68, 0.34)" : (eb.color + "2c");
+    ctx.strokeStyle = isBad ? "#ef4444" : (isSel ? "#facc15" : eb.color);
+    ctx.lineWidth = isSel ? 2.4 : (isBad ? 2.0 : 1.4);
+
+    if (!isSel) ctx.setLineDash([4, 2]);
+    ctx.fillRect(x1, y1, wPx, hPx);
+    ctx.strokeRect(x1, y1, wPx, hPx);
+    ctx.setLineDash([]);
+
+    if (eb.key === "battery" && eb.extra && eb.extra.count > 1) {
+      const { cols, rows } = eb.extra;
+      const effCols = eb.rot === 90 ? rows : cols;
+      const effRows = eb.rot === 90 ? cols : rows;
+      ctx.strokeStyle = "rgba(216, 180, 254, 0.45)";
+      ctx.lineWidth = 1;
+      for (let c = 1; c < effCols; c++) {
+        const gx = x1 + (wPx * c) / effCols;
+        ctx.beginPath(); ctx.moveTo(gx, y1 + 2); ctx.lineTo(gx, y2 - 2); ctx.stroke();
+      }
+      for (let r = 1; r < effRows; r++) {
+        const gy = y1 + (hPx * r) / effRows;
+        ctx.beginPath(); ctx.moveTo(x1 + 2, gy); ctx.lineTo(x2 - 2, gy); ctx.stroke();
+      }
+    }
+
+    if (isSel) {
+      ctx.fillStyle = "#facc15";
+      [[x1, y1], [x2, y1], [x2, y2], [x1, y2]].forEach(([cx, cy]) => {
+        ctx.fillRect(cx - 2.5, cy - 2.5, 5, 5);
+      });
+    }
+
+    if (wPx > 22 && hPx > 12) {
+      ctx.fillStyle = isBad ? "#fca5a5" : "#f8fafc";
+      ctx.font = "700 9.5px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(eb.label, (x1 + x2) / 2, (y1 + y2) / 2 + 2);
+
+      if (hPx > 24 && wPx > 34) {
+        ctx.fillStyle = "#cbd5e1";
+        ctx.font = "600 8px monospace";
+        ctx.fillText(`${eb.w.toFixed(0)}×${eb.l.toFixed(0)}mm`, (x1 + x2) / 2, (y1 + y2) / 2 + 11);
+      }
+    }
+    ctx.restore();
+  });
+}
+
+function drawCoG() {
+  const sx = w2sX(geom.cogX);
+  const sy = w2sY(geom.cogY);
+  const r = 6;
+
+  ctx.save();
+  ctx.strokeStyle = "#facc15";
+  ctx.fillStyle = "#facc15";
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.arc(sx, sy, r, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.moveTo(sx, sy);
+  ctx.arc(sx, sy, r, 0, Math.PI / 2);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.moveTo(sx, sy);
+  ctx.arc(sx, sy, r, Math.PI, 1.5 * Math.PI);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawTieredDimensions() {
+  const { L, W } = state;
+  const { totalOuterWidth, trackWidth } = geom;
+
+  ctx.save();
+  ctx.strokeStyle = "#64748b";
+  ctx.font = "10px monospace";
+  ctx.lineWidth = 1;
+
+  drawDimH(w2sX(-W / 2), w2sX(W / 2), w2sY(-L / 2) + 16, `Sasis W: ${W}mm`);
+  drawDimH(w2sX(-totalOuterWidth / 2), w2sX(totalOuterWidth / 2), w2sY(-L / 2) + 34, `Total: ${totalOuterWidth.toFixed(0)}mm`);
+  drawDimV(w2sX(-totalOuterWidth / 2) - 20, w2sY(L / 2), w2sY(-L / 2), `P: ${L}mm`);
+
+  const frontExt = state.role === "line_follower" ? state.sensorOverhang + 10 : (state.role === "sumo" ? state.scoopLength + 6 : 6);
+  drawDimH(w2sX(-trackWidth / 2), w2sX(trackWidth / 2), w2sY(L / 2 + frontExt) - 16, `Track: ${trackWidth.toFixed(0)}mm`);
+
+  ctx.restore();
+}
+
+function drawDimH(x1, x2, y, label) {
+  ctx.beginPath();
+  ctx.moveTo(x1, y); ctx.lineTo(x2, y);
+  ctx.moveTo(x1, y - 3.5); ctx.lineTo(x1, y + 3.5);
+  ctx.moveTo(x2, y - 3.5); ctx.lineTo(x2, y + 3.5);
+  ctx.stroke();
+
+  const mid = (x1 + x2) / 2;
+  const tw = ctx.measureText(label).width + 6;
+  ctx.fillStyle = "#0B0F19";
+  ctx.fillRect(mid - tw / 2, y - 6.5, tw, 13);
+  ctx.fillStyle = "#38bdf8";
+  ctx.textAlign = "center";
+  ctx.fillText(label, mid, y + 3.5);
+}
+
+function drawDimV(x, yTop, yBot, label) {
+  ctx.beginPath();
+  ctx.moveTo(x, yTop); ctx.lineTo(x, yBot);
+  ctx.moveTo(x - 3.5, yTop); ctx.lineTo(x + 3.5, yTop);
+  ctx.moveTo(x - 3.5, yBot); ctx.lineTo(x + 3.5, yBot);
+  ctx.stroke();
+
+  const mid = (yTop + yBot) / 2;
+  ctx.save();
+  ctx.translate(x - 5, mid);
+  ctx.rotate(-Math.PI / 2);
+  ctx.fillStyle = "#38bdf8";
+  ctx.textAlign = "center";
+  ctx.fillText(label, 0, 0);
+  ctx.restore();
+}
+
+// ============================================================================
+// 11. DESKTOP MOUSE & MOBILE MULTI-TOUCH GESTURES (1MM GRID SNAP)
+// ============================================================================
+function hitTestElec(wx, wy) {
+  if (!layers.elec || layers.cleanBlueprint) return null;
+  for (let i = geom.elecBoxes.length - 1; i >= 0; i--) {
+    const eb = geom.elecBoxes[i];
+    if (wx >= eb.xMin && wx <= eb.xMax && wy >= eb.yMin && wy <= eb.yMax) {
+      return eb.key;
+    }
+  }
+  return null;
+}
+
+canvas.addEventListener("mousedown", e => {
+  const rect = canvas.getBoundingClientRect();
+  const sx = e.clientX - rect.left;
+  const sy = e.clientY - rect.top;
+  const wx = s2wX(sx);
+  const wy = s2wY(sy);
+  view.lastX = e.clientX;
+  view.lastY = e.clientY;
+
+  const hit = hitTestElec(wx, wy);
+  if (hit) {
+    view.mode = "drag_elec";
+    view.dragTarget = hit;
+    view.dragOffsetX = wx - compTransform[hit].x;
+    view.dragOffsetY = wy - compTransform[hit].y;
+    selectComp(hit);
+    canvas.style.cursor = "move";
+  } else {
+    view.mode = "pan";
+  }
+});
+
+window.addEventListener("mouseup", () => {
+  if (view.mode === "drag_elec") {
+    persistLastActiveDesign();
+  }
+  view.mode = "none";
+  view.dragTarget = null;
+  canvas.style.cursor = "grab";
+});
+
+canvas.addEventListener("mousemove", e => {
+  const rect = canvas.getBoundingClientRect();
+  const sx = e.clientX - rect.left;
+  const sy = e.clientY - rect.top;
+  const wx = s2wX(sx);
+  const wy = s2wY(sy);
+
+  document.getElementById("cursorBadge").innerHTML = `X: <b>${wx.toFixed(1)}</b> Y: <b>${wy.toFixed(1)}</b> mm (Snap 1mm)`;
+
+  if (view.mode === "drag_elec" && view.dragTarget) {
+    compTransform[view.dragTarget].x = Math.round(wx - view.dragOffsetX);
+    compTransform[view.dragTarget].y = Math.round(wy - view.dragOffsetY);
+    syncCompInspectorUI();
+    computeGeometry();
+    renderCAD();
+    return;
+  }
+
+  if (view.mode === "pan") {
+    view.panX += e.clientX - view.lastX;
+    view.panY += e.clientY - view.lastY;
+    view.lastX = e.clientX;
+    view.lastY = e.clientY;
+    renderCAD();
+  }
+});
+
+canvas.addEventListener("wheel", e => {
+  e.preventDefault();
+  const rect = canvas.getBoundingClientRect();
+  const sx = e.clientX - rect.left;
+  const sy = e.clientY - rect.top;
+  const wx = s2wX(sx);
+  const wy = s2wY(sy);
+
+  const factor = e.deltaY < 0 ? 1.12 : 0.89;
+  view.zoom = Math.max(0.5, Math.min(20, view.zoom * factor));
+  view.panX = sx - wx * view.zoom;
+  view.panY = sy + wy * view.zoom;
+  renderCAD();
+}, { passive: false });
+
+canvas.addEventListener("touchstart", e => {
+  e.preventDefault();
+  const rect = canvas.getBoundingClientRect();
+
+  if (e.touches.length === 1) {
+    const t = e.touches[0];
+    const sx = t.clientX - rect.left;
+    const sy = t.clientY - rect.top;
+    const wx = s2wX(sx);
+    const wy = s2wY(sy);
+    view.lastX = t.clientX;
+    view.lastY = t.clientY;
+
+    const hit = hitTestElec(wx, wy);
+    if (hit) {
+      view.mode = "drag_elec";
+      view.dragTarget = hit;
+      view.dragOffsetX = wx - compTransform[hit].x;
+      view.dragOffsetY = wy - compTransform[hit].y;
+      selectComp(hit);
+    } else {
+      view.mode = "pan";
+    }
+  } else if (e.touches.length === 2) {
+    view.mode = "pinch";
+    const t1 = e.touches[0];
+    const t2 = e.touches[1];
+    view.pinchDist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+    view.lastX = (t1.clientX + t2.clientX) / 2;
+    view.lastY = (t1.clientY + t2.clientY) / 2;
+  }
+}, { passive: false });
+
+canvas.addEventListener("touchmove", e => {
+  e.preventDefault();
+  const rect = canvas.getBoundingClientRect();
+
+  if (e.touches.length === 1 && (view.mode === "pan" || view.mode === "drag_elec")) {
+    const t = e.touches[0];
+    if (view.mode === "drag_elec" && view.dragTarget) {
+      const wx = s2wX(t.clientX - rect.left);
+      const wy = s2wY(t.clientY - rect.top);
+      compTransform[view.dragTarget].x = Math.round(wx - view.dragOffsetX);
+      compTransform[view.dragTarget].y = Math.round(wy - view.dragOffsetY);
+      syncCompInspectorUI();
+      computeGeometry();
+    } else {
+      view.panX += t.clientX - view.lastX;
+      view.panY += t.clientY - view.lastY;
+    }
+    view.lastX = t.clientX;
+    view.lastY = t.clientY;
+    renderCAD();
+  } else if (e.touches.length === 2 && view.mode === "pinch") {
+    const t1 = e.touches[0];
+    const t2 = e.touches[1];
+    const newDist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+    const midClientX = (t1.clientX + t2.clientX) / 2;
+    const midClientY = (t1.clientY + t2.clientY) / 2;
+
+    const sx = midClientX - rect.left;
+    const sy = midClientY - rect.top;
+    const wx = s2wX(sx);
+    const wy = s2wY(sy);
+
+    if (view.pinchDist > 5) {
+      const scale = newDist / view.pinchDist;
+      view.zoom = Math.max(0.5, Math.min(20, view.zoom * scale));
+    }
+
+    view.panX = sx - wx * view.zoom + (midClientX - view.lastX);
+    view.panY = sy + wy * view.zoom + (midClientY - view.lastY);
+
+    view.pinchDist = newDist;
+    view.lastX = midClientX;
+    view.lastY = midClientY;
+    renderCAD();
+  }
+}, { passive: false });
+
+canvas.addEventListener("touchend", () => {
+  if (view.mode === "drag_elec") {
+    persistLastActiveDesign();
+  }
+  view.mode = "none";
+  view.dragTarget = null;
+});
+
+// ============================================================================
+// 12. EXPORTS: DXF R12 (MM) & SVG 1:1 (MM)
+// ============================================================================
+function exportDXF() {
+  const lines = [];
+  const add = (c, v) => { lines.push(String(c), String(v)); };
+
+  add(0, "SECTION");
+  add(2, "HEADER");
+  add(9, "$INSUNITS");
+  add(70, 4);
+  add(0, "ENDSEC");
+
+  add(0, "SECTION");
+  add(2, "ENTITIES");
+
+  const writePoly = (pts, layer) => {
+    add(0, "LWPOLYLINE");
+    add(8, layer);
+    add(90, pts.length);
+    add(70, 1);
+    pts.forEach(p => {
+      add(10, p.x.toFixed(4));
+      add(20, p.y.toFixed(4));
+    });
+  };
+
+  const writeCircle = (cx, cy, r, layer) => {
+    add(0, "CIRCLE");
+    add(8, layer);
+    add(10, cx.toFixed(4));
+    add(20, cy.toFixed(4));
+    add(30, "0.0");
+    add(40, r.toFixed(4));
+  };
+
+  writePoly(getChassisPolygon(), "CUT_OUTER");
+
+  getWeightReductionSlots().forEach(s => {
+    writePoly([
+      { x: s.x, y: s.y },
+      { x: s.x + s.w, y: s.y },
+      { x: s.x + s.w, y: s.y + s.h },
+      { x: s.x, y: s.y + s.h }
+    ], "CUT_INNER");
+  });
+
+  geom.wheelWells.forEach(w => {
+    writePoly([
+      { x: w.xMin, y: w.yMin },
+      { x: w.xMax, y: w.yMin },
+      { x: w.xMax, y: w.yMax },
+      { x: w.xMin, y: w.yMax }
+    ], "CUT_INNER");
+
+    if (state.endmillDia > 0) {
+      const ix = w.side === "L" ? w.xMax : w.xMin;
+      writeCircle(ix, w.yMin, state.endmillDia / 2, "CUT_INNER");
+      writeCircle(ix, w.yMax, state.endmillDia / 2, "CUT_INNER");
+    }
+  });
+
+  getAllDrillHoles().forEach(h => {
+    writeCircle(h.x, h.y, h.d / 2, "DRILL");
+  });
+
+  add(0, "ENDSEC");
+  add(0, "EOF");
+
+  const safeName = currentProjectName.replace(/[^a-zA-Z0-9_-]/g, "_");
+  const blob = new Blob([lines.join("\n")], { type: "application/dxf" });
+  triggerDownload(blob, `${safeName}_${state.L}x${state.W}mm.dxf`);
+  showToast("DXF R12 (mm) berhasil diekspor!");
+}
+
+function exportSVG1to1() {
+  const pad = 20;
+  const wMm = state.W + pad * 2;
+  const hMm = state.L + pad * 2 + 20;
+  const minX = -wMm / 2;
+  const minY = -state.L / 2 - pad;
+
+  const polyPoints = getChassisPolygon().map(p => `${p.x.toFixed(3)},${(-p.y).toFixed(3)}`).join(" ");
+
+  let innerXml = "";
+  getWeightReductionSlots().forEach(s => {
+    innerXml += `<rect x="${s.x.toFixed(3)}" y="${(-(s.y + s.h)).toFixed(3)}" width="${s.w.toFixed(3)}" height="${s.h.toFixed(3)}" rx="3" fill="none" stroke="#0284c7" stroke-width="0.25"/>\n`;
+  });
+
+  geom.wheelWells.forEach(w => {
+    innerXml += `<rect x="${w.xMin.toFixed(3)}" y="${(-w.yMax).toFixed(3)}" width="${w.w.toFixed(3)}" height="${w.l.toFixed(3)}" fill="none" stroke="#0284c7" stroke-width="0.25"/>\n`;
+    if (state.endmillDia > 0) {
+      const ix = w.side === "L" ? w.xMax : w.xMin;
+      const r = state.endmillDia / 2;
+      innerXml += `<circle cx="${ix.toFixed(3)}" cy="${(-w.yMin).toFixed(3)}" r="${r.toFixed(3)}" fill="none" stroke="#0284c7" stroke-width="0.2"/>\n`;
+      innerXml += `<circle cx="${ix.toFixed(3)}" cy="${(-w.yMax).toFixed(3)}" r="${r.toFixed(3)}" fill="none" stroke="#0284c7" stroke-width="0.2"/>\n`;
+    }
+  });
+
+  let holesXml = "";
+  getAllDrillHoles().forEach(h => {
+    holesXml += `<circle cx="${h.x.toFixed(3)}" cy="${(-h.y).toFixed(3)}" r="${(h.d / 2).toFixed(3)}" fill="none" stroke="#dc2626" stroke-width="0.25"/>\n`;
+  });
+
+  const calY = state.L / 2 + 9;
+  const svg = `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="${wMm}mm" height="${hMm}mm" viewBox="${minX} ${minY} ${wMm} ${hMm}">
+  <polygon points="${polyPoints}" fill="none" stroke="#000000" stroke-width="0.3"/>
+  ${innerXml}
+  ${holesXml}
+  <rect x="-25" y="${calY}" width="50" height="7" fill="none" stroke="#000000" stroke-width="0.25"/>
+  <text x="0" y="${calY + 5}" font-family="sans-serif" font-size="3.2" text-anchor="middle">SKALA 1:1 = 50.0 mm (${state.L}×${state.W}mm)</text>
+</svg>`;
+
+  const safeName = currentProjectName.replace(/[^a-zA-Z0-9_-]/g, "_");
+  const blob = new Blob([svg], { type: "image/svg+xml" });
+  triggerDownload(blob, `${safeName}_SVG_1to1_${state.L}x${state.W}mm.svg`);
+  showToast("SVG Skala 1:1 (mm) berhasil diunduh!");
+}
+
+function triggerDownload(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  setTimeout(() => t.classList.remove("show"), 2800);
+}
+
+// ============================================================================
+// 13. INITIALIZATION WITH AUTO-LOAD & RELIABLE INITIAL VIEWPORT SCALING
+// ============================================================================
+let lastObservedW = 0;
+let lastObservedH = 0;
+
+function initApp() {
+  let loadedLast = false;
+  try {
+    const rawLast = localStorage.getItem(STORAGE_LAST_KEY);
+    if (rawLast) {
+      const parsedLast = JSON.parse(rawLast);
+      loadedLast = loadDesignPayload(parsedLast, `Auto-Load: "${parsedLast.projectName}"`);
+    }
+  } catch (e) {
+    loadedLast = false;
+  }
+
+  if (!loadedLast) {
+    applyPreset("soccer_4wd", false);
+  }
+
+  // Render langsung dengan ukuran fallback aman lalu sinkronkan ulang saat frame stabil
+  resizeCanvas();
+  fitView();
+
+  requestAnimationFrame(() => {
+    resizeCanvas();
+    fitView();
+  });
+
+  setTimeout(() => {
+    resizeCanvas();
+    fitView();
+  }, 150);
+
+  setTimeout(() => {
+    resizeCanvas();
+    fitView();
+  }, 450);
+
+  if (typeof ResizeObserver !== "undefined") {
+    const ro = new ResizeObserver(entries => {
+      for (const entry of entries) {
+        const nw = Math.round(entry.contentRect.width);
+        const nh = Math.round(entry.contentRect.height);
+        if (nw > 50 && nh > 50 && (nw !== lastObservedW || nh !== lastObservedH)) {
+          lastObservedW = nw;
+          lastObservedH = nh;
+          resizeCanvas();
+          fitView();
+        }
+      }
+    });
+    ro.observe(document.getElementById("canvasContainer"));
+  }
+}
+
+window.addEventListener("resize", () => {
+  resizeCanvas();
+  fitView();
+});
+
+window.addEventListener("load", () => {
+  resizeCanvas();
+  fitView();
+});
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", initApp);
+} else {
+  initApp();
+}
+</script>
+</body>
+</html>
