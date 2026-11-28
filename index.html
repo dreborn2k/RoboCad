@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>RoboCAD Design — Chassis Designer · By DmarchX Robotic</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -29,25 +29,25 @@ input,select,output{font-family:var(--mono);font-size:12px;color:var(--ink)}
 svg text{user-select:none}
 
 /* ── Header ─────────────────────────── */
-#topbar{height:var(--headH);display:flex;align-items:center;gap:10px;padding:0 14px;
+#topbar{height:var(--headH);display:flex;align-items:center;gap:8px;padding:0 12px;
   background:linear-gradient(180deg,#0d1a30,#0a1424);border-bottom:1px solid var(--line);position:relative;z-index:40}
 #topbar::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:1px;
   background:linear-gradient(90deg,transparent,var(--cyan) 30%,var(--mag) 70%,transparent);opacity:.55}
-.brand{display:flex;align-items:center;gap:9px;min-width:0}
+.brand{display:flex;align-items:center;gap:9px;min-width:0;flex:none}
 .brand .logo{width:30px;height:30px;flex:none;filter:drop-shadow(0 0 8px rgba(34,211,238,.5))}
 .brand b{font-size:15px;font-weight:700;letter-spacing:.3px;white-space:nowrap}
 .brand b i{font-style:normal;color:var(--cyan)}
 .brand small{display:block;font-size:9px;color:var(--ink3);letter-spacing:1.6px;text-transform:uppercase}
-#presets{display:flex;gap:6px;margin-left:8px;overflow-x:auto;scrollbar-width:none}
+#presets{display:flex;gap:6px;margin-left:4px;overflow-x:auto;scrollbar-width:none;min-width:0}
 #presets::-webkit-scrollbar{display:none}
 .pchip{padding:6px 11px;border-radius:999px;border:1px solid var(--line2);background:var(--surf);
-  color:var(--ink2);font-size:11.5px;font-weight:600;white-space:nowrap;transition:.18s}
+  color:var(--ink2);font-size:11.5px;font-weight:600;white-space:nowrap;transition:.18s;flex:none}
 .pchip:hover{border-color:var(--cyan);color:var(--ink);transform:translateY(-1px)}
 .pchip.on{background:linear-gradient(135deg,rgba(34,211,238,.22),rgba(96,165,250,.14));border-color:var(--cyan);color:#cffafe;box-shadow:0 0 14px rgba(34,211,238,.25)}
-.pchip.name{border-style:dashed;max-width:190px;overflow:hidden;text-overflow:ellipsis}
+.pchip.name{border-style:dashed;max-width:170px;overflow:hidden;text-overflow:ellipsis}
 .spacer{flex:1}
 .btn{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:9px;font-size:12px;font-weight:600;
-  border:1px solid var(--line2);background:var(--surf2);color:var(--ink);transition:.16s;white-space:nowrap}
+  border:1px solid var(--line2);background:var(--surf2);color:var(--ink);transition:.16s;white-space:nowrap;flex:none}
 .btn:hover{border-color:var(--cyan);box-shadow:0 0 12px rgba(34,211,238,.2);transform:translateY(-1px)}
 .btn:active{transform:translateY(0)}
 .btn.pri{background:linear-gradient(135deg,#0891b2,#2563eb);border-color:#38bdf8;color:#fff}
@@ -56,13 +56,14 @@ svg text{user-select:none}
 .btn:disabled{opacity:.35;pointer-events:none}
 .btn.ic{padding:7px 9px}
 .btn.ghost{background:transparent}
+#btnSound.off{color:var(--ink3);border-color:var(--line)}
 
 /* ── App grid ───────────────────────── */
-#app{display:grid;grid-template-columns:64px var(--panelW) 1fr;height:calc(100vh - var(--headH));transition:grid-template-columns .25s}
+#app{display:grid;grid-template-columns:64px var(--panelW) 1fr;height:calc(100vh - var(--headH));height:calc(100dvh - var(--headH));transition:grid-template-columns .25s}
 body.wide #app{grid-template-columns:64px 380px 1fr}
 body.focus #app{grid-template-columns:0 0 1fr}
 body.focus #rail,body.focus #panel{display:none}
-#btnUnfocus{display:none;position:fixed;top:calc(var(--headH) + 10px);left:12px;z-index:60}
+#btnUnfocus{display:none}
 body.focus #btnUnfocus{display:inline-flex}
 
 /* rail */
@@ -74,12 +75,12 @@ body.focus #btnUnfocus{display:inline-flex}
 .rbtn.on{color:#a5f3fc;background:linear-gradient(180deg,rgba(34,211,238,.16),rgba(34,211,238,.05));border-color:rgba(34,211,238,.4);box-shadow:inset 0 0 12px rgba(34,211,238,.1)}
 
 /* panel */
-#panel{background:var(--surf);border-right:1px solid var(--line);display:flex;flex-direction:column;min-width:0}
+#panel{background:var(--surf);border-right:1px solid var(--line);display:flex;flex-direction:column;min-width:0;min-height:0}
 .phead{padding:12px 14px 10px;border-bottom:1px solid var(--line);display:flex;align-items:flex-start;gap:8px;background:linear-gradient(180deg,var(--surf2),var(--surf))}
 .phead h2{font-size:14px;font-weight:700}
 .phead p{font-size:10.5px;color:var(--ink3);margin-top:2px;font-family:var(--mono)}
 .phead .btn{margin-left:auto}
-.pbody{flex:1;overflow-y:auto;padding:12px 14px 30px}
+.pbody{flex:1;overflow-y:auto;padding:12px 14px 30px;min-height:0}
 .psec{display:none;animation:pin .25s ease}
 .psec.on{display:block}
 @keyframes pin{from{opacity:0;transform:translateX(8px)}to{opacity:1;transform:none}}
@@ -142,8 +143,8 @@ details.adv .inner{padding:4px 10px 10px}
 #pinSummary span{flex:1;text-align:center;font-family:var(--mono);font-size:11px;padding:6px 4px;border-radius:8px;background:var(--bg2);border:1px solid var(--line)}
 
 /* ── Workspace ──────────────────────── */
-#work{display:flex;flex-direction:column;min-width:0;background:var(--bg)}
-#viewbar{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--bg2);flex-wrap:wrap}
+#work{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--bg)}
+#viewbar{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--bg2);flex-wrap:wrap;flex:none}
 .vtab{padding:7px 14px;border-radius:9px;font-size:12px;font-weight:700;color:var(--ink3);border:1px solid transparent;display:flex;gap:7px;align-items:center;transition:.16s}
 .vtab:hover{color:var(--ink)}
 .vtab.on{color:#cffafe;background:linear-gradient(135deg,rgba(34,211,238,.18),rgba(96,165,250,.1));border-color:rgba(34,211,238,.45)}
@@ -162,6 +163,7 @@ details.adv .inner{padding:4px 10px 10px}
 #cvwrap{flex:1;position:relative;min-height:0}
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:crosshair;touch-action:none}
 #hud{position:absolute;left:12px;bottom:10px;font-family:var(--mono);font-size:10.5px;color:var(--ink2);background:rgba(10,20,36,.85);border:1px solid var(--line);padding:5px 9px;border-radius:8px;pointer-events:none;backdrop-filter:blur(4px)}
+#povTag{position:absolute;top:10px;left:34px;font-family:var(--mono);font-size:9.5px;letter-spacing:1.2px;color:#a5f3fc;background:rgba(8,145,178,.18);border:1px solid rgba(34,211,238,.45);padding:4px 9px;border-radius:99px;pointer-events:none}
 .corner{position:absolute;width:18px;height:18px;border:2px solid rgba(34,211,238,.4);pointer-events:none}
 .corner.tl{top:8px;left:8px;border-right:none;border-bottom:none}
 .corner.tr{top:8px;right:8px;border-left:none;border-bottom:none}
@@ -223,7 +225,7 @@ details.adv .inner{padding:4px 10px 10px}
 .lchip i{width:14px;height:3px;border-radius:2px;background:var(--lc)}
 .lchip.off{opacity:.35;text-decoration:line-through}
 .lchip:hover{border-color:var(--lc)}
-#wwrap{flex:1;overflow:auto;background:#081120;background-image:radial-gradient(rgba(96,165,250,.10) 1px,transparent 1px);background-size:22px 22px;position:relative}
+#wwrap{flex:1;overflow:auto;background:#081120;background-image:radial-gradient(rgba(96,165,250,.10) 1px,transparent 1px);background-size:22px 22px;position:relative;min-height:0}
 #wsVG{padding:20px;display:inline-block;min-width:100%}
 #wsVG svg{display:block}
 #wsVG svg path,#wsVG svg line,#wsVG svg circle,#wsVG svg text{transition:opacity .15s}
@@ -267,16 +269,26 @@ details.adv .inner{padding:4px 10px 10px}
 /* responsive */
 @media (max-width:1240px){:root{--panelW:280px}.dyn-grid{grid-template-columns:270px 1fr}}
 @media (max-width:980px){
-  body{overflow:auto}
-  #app{grid-template-columns:1fr!important;grid-template-rows:auto auto 1fr;height:auto;min-height:calc(100vh - var(--headH))}
+  #app{grid-template-columns:1fr!important;grid-template-rows:auto auto minmax(0,1fr)}
   #rail{flex-direction:row;overflow-x:auto;border-right:none;border-bottom:1px solid var(--line);padding:6px}
   .rbtn{flex:none;flex-direction:row;padding:7px 10px}.rbtn em{font-size:10px}
-  #panel{border-right:none;border-bottom:1px solid var(--line);max-height:38vh}
-  #work{min-height:62vh}
-  #views{min-height:52vh}
+  #panel{border-right:none;border-bottom:1px solid var(--line);max-height:34vh}
   .dyn-grid{grid-template-columns:1fr}
   .brand small{display:none}
-  #presets{max-width:38vw}
+  #presets{max-width:36vw}
+  #viewbar{padding:6px 8px;gap:5px}
+  .vtab{padding:6px 10px;font-size:11.5px}
+}
+@media (max-width:720px){
+  .btn .bl{display:none}
+  .btn{padding:7px 9px}
+  .brand b{font-size:13px}
+  .brand .logo{width:26px;height:26px}
+  #presets{max-width:30vw}
+  .pchip{padding:5px 8px;font-size:10.5px}
+  #topbar{gap:5px;padding:0 8px}
+  .tbgrp{gap:4px}
+  .tbtn{width:28px;height:28px}
 }
 </style>
 </head>
@@ -284,7 +296,7 @@ details.adv .inner{padding:4px 10px 10px}
 
 <header id="topbar">
   <div class="brand">
-    <svg class="logo" viewBox="0 0 32 32" fill="none"><rect x="5" y="5" width="22" height="22" rx="5" stroke="#22d3ee" stroke-width="2"/><circle cx="16" cy="16" r="5.5" stroke="#e879f9" stroke-width="2"/><path d="M16 1v4M16 27v4M1 16h4M27 16h4M6 6l3 3M26 6l-3 3M6 26l3-3M26 26l-3-3" stroke="#60a5fa" stroke-width="2" stroke-linecap="round"/></svg>
+    <svg class="logo" viewBox="0 0 32 32" fill="none"><rect x="5" y="5" width="22" height="22" rx="5" stroke="#22d3ee" stroke-width="2"/><rect x="1" y="10" width="4" height="12" rx="1.5" stroke="#fbbf24" stroke-width="1.6"/><rect x="27" y="10" width="4" height="12" rx="1.5" stroke="#fbbf24" stroke-width="1.6"/><circle cx="16" cy="16" r="5.5" stroke="#e879f9" stroke-width="2"/></svg>
     <div><b>Robo<i>CAD</i> Design</b><small>By DmarchX Robotic</small></div>
   </div>
   <div id="presets">
@@ -295,13 +307,14 @@ details.adv .inner{padding:4px 10px 10px}
     <button class="pchip name" id="chipName" title="Simpan desain aktif">✏️ —</button>
   </div>
   <div class="spacer"></div>
+  <button class="btn ic ghost" id="btnSound" title="Suara UI on/off">🔊</button>
   <button class="btn ic ghost" id="btnUndo" title="Undo (Ctrl+Z)">↩</button>
   <button class="btn ic ghost" id="btnRedo" title="Redo (Ctrl+Y)">↪</button>
-  <button class="btn" id="btnOpen">📂 Open</button>
-  <button class="btn" id="btnSave">💾 Save</button>
+  <button class="btn" id="btnOpen">📂<span class="bl">Open</span></button>
+  <button class="btn" id="btnSave">💾<span class="bl">Save</span></button>
   <button class="btn" id="btnSVG" title="Export SVG skala 1:1 (mm)">SVG</button>
-  <button class="btn pri" id="btnDXF" title="Export DXF R12 presisi 0.001 mm">DXF R12</button>
-  <button class="btn warn" id="btnInstall" hidden>📲 Install</button>
+  <button class="btn pri" id="btnDXF" title="Export DXF R12 presisi 0.001 mm">DXF<span class="bl"> R12</span></button>
+  <button class="btn warn" id="btnInstall" hidden>📲</button>
 </header>
 
 <div id="app">
@@ -369,7 +382,7 @@ details.adv .inner{padding:4px 10px 10px}
         </div>
         <div class="note ok" data-read="notch">—</div>
         <div class="note" data-read="wgap">—</div>
-        <div class="note">🛡️ <b>Auto-Relief aktif:</b> bila ujung ban menabrak sasis, poligon sasis otomatis mengalah (boolean cut) — roda tidak pernah digeser. Hasil cut diekspor presisi ke DXF.</div>
+        <div class="note">🛡️ <b>Top-view benar:</b> ban tampak sebagai <b>persegi panjang</b> (lebar tapak × diameter). Coakan = rounded-rect footprint ban + clearance — sasis otomatis mengalah (boolean cut), roda tidak pernah digeser. Dogbone hanya diterapkan pada sudut internal yang lebih tajam dari radius endmill.</div>
       </section>
 
       <!-- 3 MOTOR -->
@@ -411,6 +424,7 @@ details.adv .inner{padding:4px 10px 10px}
             <option value="rubber">Rubber Off-road (μ 0.80)</option><option value="omni">Omni Rollers (μ 0.72)</option></select></div>
         </div>
         <div class="note" data-read="winfo">—</div>
+        <div class="note">👁️ <b>TOP VIEW:</b> sumbu as roda sejajar sumbu X. Tapak ban terlihat sebagai persegi panjang <b>W (lebar) × D (diameter)</b> — bukan lingkaran. Lingkaran hanya muncul di view Dinamika (side view lintasan).</div>
       </section>
 
       <!-- 5 MODULE -->
@@ -517,6 +531,7 @@ details.adv .inner{padding:4px 10px 10px}
 
   <main id="work">
     <div id="viewbar">
+      <button class="btn" id="btnUnfocus">⤡<span class="bl"> Panel</span></button>
       <button class="vtab on" data-view="layout">📐 Layout CAD</button>
       <button class="vtab" data-view="dyn">⚡ Dinamika</button>
       <button class="vtab" data-view="wire">🔌 Wiring <span class="bdg ok" id="wireBadge">✓</span></button>
@@ -530,7 +545,7 @@ details.adv .inner{padding:4px 10px 10px}
         <button class="tbtn" id="btnFocus" title="Focus mode — sembunyikan panel">⛶</button>
       </div>
       <div class="tbgrp" id="tb-dyn" hidden>
-        <span style="font-family:var(--mono);font-size:10px;color:var(--ink3)">SIMULASI FISIKA REAL-TIME</span>
+        <span style="font-family:var(--mono);font-size:10px;color:var(--ink3)">SIDE VIEW · SIMULASI FISIKA</span>
       </div>
       <div class="tbgrp" id="tb-wire" hidden>
         <div id="legend">
@@ -543,7 +558,7 @@ details.adv .inner{padding:4px 10px 10px}
           <button class="lchip" data-cls="motor" style="--lc:#34d399"><i></i>Motor</button>
         </div>
         <button class="tbtn" id="btnWZoomOut">−</button><button class="tbtn" id="btnWZoomIn">+</button><button class="tbtn" id="btnWFit">⌖</button>
-        <button class="btn" id="btnWExport">⬇ SVG Skematik</button>
+        <button class="btn" id="btnWExport">⬇<span class="bl"> SVG Skematik</span></button>
       </div>
     </div>
 
@@ -553,6 +568,7 @@ details.adv .inner{padding:4px 10px 10px}
         <div id="cvwrap">
           <canvas id="cv"></canvas>
           <div class="corner tl"></div><div class="corner tr"></div><div class="corner bl"></div><div class="corner br"></div>
+          <div id="povTag">TOP VIEW · XY · 1:1 mm</div>
           <div id="hud">X: 0.0 &nbsp;Y: 0.0 mm</div>
         </div>
       </section>
@@ -627,8 +643,6 @@ details.adv .inner{padding:4px 10px 10px}
   </main>
 </div>
 
-<button class="btn" id="btnUnfocus">⤡ Tampilkan Panel</button>
-
 <!-- SAVE -->
 <div class="modal" id="mSave"><div class="dialog">
   <h3>💾 Simpan Desain <button class="x" data-close>✕</button></h3>
@@ -694,7 +708,7 @@ function P(id,label,o={}){return{id,label,pwm:!!o.pwm,adc:!!o.adc,out:o.out!==0,
 
 /* ═══════════════ STATE ═══════════════ */
 function defaultState(){return{
- v:2,meta:{name:'Soccer_4WD_Default',preset:'soccer4'},robot:'soccer',
+ v:3,meta:{name:'Soccer_4WD_Default',preset:'soccer4'},robot:'soccer',
  chassis:{shape:'chamfer',L:175,W:165,T:2,mat:'akrilik',R:12,frontRatio:.5,pattern:'hex',rows:3,cols:3},
  drive:{config:'4wd',pos:'inboard',dogbone:2,clearance:3,axleOffset:0,wheelbase:90,bolts:true},
  motor:{model:'jga25',L:52,W:25,shaft:4,rpm:800,volt:12,stall:2.4,weight:95,gear:34,flip:false,backToBack:true},
@@ -704,7 +718,7 @@ function defaultState(){return{
  layout:{bat:{x:0,y:26,rot:0},mcu:{x:0,y:-38,rot:0},drv:{x:0,y:-8,rot:0},reg:{x:-34,y:2,rot:90}},
  pins:{map:{},stbyVcc:true},
  sim:{dist:1,payload:0,volt:12,surface:1,timescale:1,throttle:100},
- ui:{grid:true,cog:true,blue:true,snap:true}};}
+ ui:{grid:true,cog:true,blue:true,snap:true,sound:true}};}
 const PRESETS={
  sumo:s=>{s.robot='sumo';Object.assign(s.chassis,{shape:'chamfer',L:100,W:100,T:3,mat:'g10',R:10,frontRatio:.6,pattern:'hex',rows:2,cols:2});
   Object.assign(s.drive,{config:'2wd-pivot',pos:'inboard',dogbone:2,clearance:2.5,axleOffset:0,wheelbase:60});
@@ -740,6 +754,25 @@ const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const fmtN=(v,d=1)=>Number(v).toFixed(d);
 const store={get(k){try{return JSON.parse(localStorage.getItem(k));}catch(e){return null;}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
 
+/* ═══════════════ SOUND (UI feedback) ═══════════════ */
+const SFX={ctx:null,gain:null,lastSnap:0,
+ ensure(){if(this.ctx)return;try{this.ctx=new (window.AudioContext||window.webkitAudioContext)();
+  this.gain=this.ctx.createGain();this.gain.gain.value=.11;this.gain.connect(this.ctx.destination);}catch(e){}},
+ tone(f,dur,type='sine',vol=1,slide=0){if(!S.ui.sound)return;this.ensure();if(!this.ctx)return;
+  if(this.ctx.state==='suspended')this.ctx.resume();
+  const t=this.ctx.currentTime,o=this.ctx.createOscillator(),g=this.ctx.createGain();
+  o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(40,f+slide),t+dur);
+  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);
+  o.connect(g);g.connect(this.gain);o.start(t);o.stop(t+dur+.02);},
+ click(){this.tone(1700,.045,'sine',.5,-500);},
+ snap(){const n=performance.now();if(n-this.lastSnap<70)return;this.lastSnap=n;this.tone(950,.03,'square',.22);},
+ ok(){this.tone(880,.09,'sine',.5);setTimeout(()=>this.tone(1320,.12,'sine',.45),70);},
+ err(){this.tone(170,.14,'sawtooth',.4,-60);},
+ start(){this.tone(520,.08,'triangle',.5,300);},
+ finish(){this.tone(660,.1,'sine',.5);setTimeout(()=>this.tone(990,.14,'sine',.5),90);setTimeout(()=>this.tone(1320,.2,'sine',.4),190);}};
+document.addEventListener('pointerdown',()=>SFX.ensure(),{once:true});
+document.addEventListener('click',e=>{if(e.target.closest('.btn,.tbtn,.rbtn,.vtab,.pchip,.cchip,.lchip,.nudge button'))SFX.click();});
+
 /* ═══════════════ GEOMETRY ═══════════════ */
 function ptInPoly(p,poly){let ins=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];
  if((a.y>p.y)!==(b.y>p.y)&&p.x<(b.x-a.x)*(p.y-a.y)/(b.y-a.y)+a.x)ins=!ins;}return ins;}
@@ -749,15 +782,35 @@ function polyCentroid(p){let a=0,cx=0,cy=0;for(let i=0;i<p.length;i++){const q=p
 function segDist(p,a,b){const dx=b.x-a.x,dy=b.y-a.y;const l2=dx*dx+dy*dy;if(l2<1e-12)return Math.hypot(p.x-a.x,p.y-a.y);
  let t=((p.x-a.x)*dx+(p.y-a.y)*dy)/l2;t=clamp(t,0,1);return Math.hypot(p.x-(a.x+dx*t),p.y-(a.y+dy*t));}
 function polyDist(p,poly){let m=1e9;for(let i=0;i<poly.length;i++)m=Math.min(m,segDist(p,poly[i],poly[(i+1)%poly.length]));return m;}
-function circlePoly(c,r,n=48){const p=[];for(let i=0;i<n;i++){const a=i/n*TAU;p.push({x:c.x+r*Math.cos(a),y:c.y+r*Math.sin(a)});}return p;}
+function segCross(a,b,c,d){const o=(p,q,r)=>Math.sign((q.x-p.x)*(r.y-p.y)-(q.y-p.y)*(r.x-p.x));
+ const o1=o(a,b,c),o2=o(a,b,d),o3=o(c,d,a),o4=o(c,d,b);return o1!==o2&&o3!==o4;}
+function segSegDist(a,b,c,d){if(segCross(a,b,c,d))return 0;
+ return Math.min(segDist(a,c,d),segDist(b,c,d),segDist(c,a,b),segDist(d,a,b));}
+function polyPolyDist(A,B){if(!A.length||!B.length)return 1e9;
+ if(ptInPoly(A[0],B)||ptInPoly(B[0],A))return 0;
+ let m=1e9;
+ for(let i=0;i<A.length;i++){const a=A[i],b=A[(i+1)%A.length];
+  for(let j=0;j<B.length;j++){const d=segSegDist(a,b,B[j],B[(j+1)%B.length]);if(d<m)m=d;if(m<1e-9)return 0;}}
+ return m;}
+function convexHull(pts){const p=pts.slice().sort((a,b)=>a.x-b.x||a.y-b.y);if(p.length<3)return p;
+ const cr=(o,a,b)=>(a.x-o.x)*(b.y-o.y)-(a.y-o.y)*(b.x-o.x);
+ const lo=[];for(const q of p){while(lo.length>=2&&cr(lo[lo.length-2],lo[lo.length-1],q)<=0)lo.pop();lo.push(q);}
+ const up=[];for(let i=p.length-1;i>=0;i--){const q=p[i];while(up.length>=2&&cr(up[up.length-2],up[up.length-1],q)<=0)up.pop();up.push(q);}
+ lo.pop();up.pop();return lo.concat(up);}
+function circlePoly(c,r,n=64){const p=[];for(let i=0;i<n;i++){const a=i/n*TAU;p.push({x:c.x+r*Math.cos(a),y:c.y+r*Math.sin(a)});}return p;}
+/* TOP-VIEW wheel footprint: rectangle W(x) × D(y), rounded tire corners */
+function rrPoly(cx,cy,hx,hy,r){r=Math.max(.01,Math.min(r,hx*.99,hy*.99));const p=[];
+ const cs=[[cx+hx-r,cy+hy-r,0],[cx-hx+r,cy+hy-r,Math.PI/2],[cx-hx+r,cy-hy+r,Math.PI],[cx+hx-r,cy-hy+r,3*Math.PI/2]];
+ for(const[ax,ay,a0]of cs)for(let k=0;k<=6;k++){const a=a0+k/6*Math.PI/2;p.push({x:ax+r*Math.cos(a),y:ay+r*Math.sin(a)});}
+ return p;}
 function norm(v){const l=Math.hypot(v.x,v.y)||1;return{x:v.x/l,y:v.y/l};}
-function chamferPoly(P,r){const out=[];const n=P.length;
- for(let i=0;i<n;i++){const A=P[(i-1+n)%n],Vv=P[i],B=P[(i+1)%n];
+function chamferPoly(Pp,r){const out=[];const n=Pp.length;
+ for(let i=0;i<n;i++){const A=Pp[(i-1+n)%n],Vv=Pp[i],B=Pp[(i+1)%n];
   const d1=norm({x:Vv.x-A.x,y:Vv.y-A.y}),d2=norm({x:B.x-Vv.x,y:B.y-Vv.y});
   const t=Math.min(r,.45*Math.hypot(Vv.x-A.x,Vv.y-A.y),.45*Math.hypot(B.x-Vv.x,B.y-Vv.y));
   out.push({x:Vv.x-d1.x*t,y:Vv.y-d1.y*t},{x:Vv.x+d2.x*t,y:Vv.y+d2.y*t});}return out;}
-function roundPoly(P,rOrFn){const out=[];const n=P.length;
- for(let i=0;i<n;i++){const A=P[(i-1+n)%n],Vv=P[i],B=P[(i+1)%n];
+function roundPoly(Pp,rOrFn){const out=[];const n=Pp.length;
+ for(let i=0;i<n;i++){const A=Pp[(i-1+n)%n],Vv=Pp[i],B=Pp[(i+1)%n];
   const d1=norm({x:Vv.x-A.x,y:Vv.y-A.y}),d2=norm({x:B.x-Vv.x,y:B.y-Vv.y});
   const phi=Math.atan2(d1.x*d2.y-d1.y*d2.x,d1.x*d2.x+d1.y*d2.y);
   if(phi<=.02){out.push(Vv);continue;}
@@ -783,48 +836,58 @@ function buildOutline(ch){
   case'tapered':{const f=ch.frontRatio;const b=[{x:-hw,y:-hl},{x:hw,y:-hl},{x:hw*f,y:hl},{x:-hw*f,y:hl}];
     return roundPoly(b,Math.min(R,hw*f*.4));}
  }return base;}
-/* Boolean: polygon ⊖ circle (mode sub) / polygon ⊕ circle (mode add) — chassis yields to wheels */
-function cutCircle(poly,c,r,arcInside=true){
- const n=poly.length,ints=[];
+/* ── Generic boolean: subject polygon ⊖ convex cutter (arcInside=true → chassis yields)
+      arcInside=false → union-expand (dogbone into hole). Single-loop result assumed (edge notches). ── */
+function cutterPath(C,cA,cB,dir,pA,pB){const m=C.length;const pts=[pA];
+ if(dir>0){let idx=(Math.floor(cA)+1)%m;const end=Math.floor(cB);let guard=0;
+  while(guard++<=m){pts.push(C[idx]);if(idx===end)break;idx=(idx+1)%m;}}
+ else{let idx=Math.floor(cA)%m;const end=(Math.floor(cB)+1)%m;let guard=0;
+  while(guard++<=m){pts.push(C[idx]);if(idx===end)break;idx=(idx-1+m)%m;}}
+ pts.push(pB);return pts;}
+function pathMid(pts){let tot=0;for(let i=1;i<pts.length;i++)tot+=Math.hypot(pts[i].x-pts[i-1].x,pts[i].y-pts[i-1].y);
+ let acc=0;for(let i=1;i<pts.length;i++){const l=Math.hypot(pts[i].x-pts[i-1].x,pts[i].y-pts[i-1].y);
+  if(acc+l>=tot/2){const t=(tot/2-acc)/(l||1);return{x:pts[i-1].x+(pts[i].x-pts[i-1].x)*t,y:pts[i-1].y+(pts[i].y-pts[i-1].y)*t};}acc+=l;}
+ return pts[Math.floor(pts.length/2)];}
+function cutConvex(poly,C,arcInside=true){
+ const n=poly.length,m=C.length,I=[];
  for(let i=0;i<n;i++){const A=poly[i],B=poly[(i+1)%n];
-  const dx=B.x-A.x,dy=B.y-A.y,fx=A.x-c.x,fy=A.y-c.y;
-  const a=dx*dx+dy*dy;if(a<1e-12)continue;
-  const b=2*(fx*dx+fy*dy),cc=fx*fx+fy*fy-r*r;let disc=b*b-4*a*cc;
-  if(disc<1e-9)continue;disc=Math.sqrt(disc);
-  for(const t of[(-b-disc)/(2*a),(-b+disc)/(2*a)])
-   if(t>1e-7&&t<1-1e-7)ints.push({s:i+t,p:{x:A.x+dx*t,y:A.y+dy*t}});}
- if(!ints.length){
-  if(ptInPoly(c,poly))return arcInside?{poly,junctions:[],hole:{c:{...c},r}}:{poly:circlePoly(c,r),junctions:[]};
+  const rx=B.x-A.x,ry=B.y-A.y;
+  for(let j=0;j<m;j++){const Pp=C[j],Q=C[(j+1)%m];
+   const sx=Q.x-Pp.x,sy=Q.y-Pp.y;const den=rx*sy-ry*sx;if(Math.abs(den)<1e-12)continue;
+   const qx=Pp.x-A.x,qy=Pp.y-A.y;
+   const t=(qx*sy-qy*sx)/den,u=(qx*ry-qy*rx)/den;
+   if(t>1e-7&&t<1-1e-7&&u>1e-7&&u<1-1e-7)I.push({s:i+t,c:j+u,p:{x:A.x+rx*t,y:A.y+ry*t}});}}
+ const cc=polyCentroid(C);
+ if(!I.length){
+  if(ptInPoly(cc,poly))return arcInside?{poly:[],junctions:[],hole:C}:{poly,junctions:[]};
+  if(ptInPoly(poly[0],C))return{poly:[],junctions:[]};
   return{poly,junctions:[]};}
- ints.sort((u,v)=>u.s-v.s);
- const I=[];for(const it of ints)if(!I.length||it.s-I[I.length-1].s>1e-6)I.push(it);
- if(I.length>1&&I[0].s+n-I[I.length-1].s<1e-4)I.pop();
- if(I.length%2||I.length<2)return{poly,junctions:[]};
- const m=I.length,spans=[];
- for(let k=0;k<m;k++){const s0=I[k].s,s1=I[(k+1)%m].s+(k===m-1?n:0);
+ I.sort((a,b)=>a.s-b.s);
+ const J=[];for(const it of I)if(!J.length||it.s-J[J.length-1].s>1e-6)J.push(it);
+ if(J.length>1&&J[0].s+n-J[J.length-1].s<1e-4)J.pop();
+ if(J.length%2||J.length<2)return{poly,junctions:J.map(x=>x.p)};
+ const M=J.length,spans=[];
+ for(let k=0;k<M;k++){const s0=J[k].s,s1=J[(k+1)%M].s+(k===M-1?n:0);
   const sm=(s0+s1)/2,e=Math.floor(sm)%n,t=sm-Math.floor(sm);
-  const A=poly[e],B=poly[(e+1)%n];const Pp={x:A.x+(B.x-A.x)*t,y:A.y+(B.y-A.y)*t};
-  spans.push({s0,s1,inside:(Pp.x-c.x)**2+(Pp.y-c.y)**2<r*r});}
- if(spans.every(s=>s.inside))return arcInside?{poly:[],junctions:I.map(x=>x.p)}:{poly:circlePoly(c,r),junctions:[]};
+  const A=poly[e],B=poly[(e+1)%n];const mid={x:A.x+(B.x-A.x)*t,y:A.y+(B.y-A.y)*t};
+  spans.push({s0,s1,inside:ptInPoly(mid,C)});}
+ if(spans.every(s=>s.inside))return{poly:[],junctions:J.map(x=>x.p)};
+ if(spans.every(s=>!s.inside))return{poly,junctions:J.map(x=>x.p)};
  const start=spans.findIndex(s=>!s.inside),out=[];
- for(let q=0;q<m;q++){const idx=(start+q)%m,sp=spans[idx],i1=(idx+1)%m;
-  const p0=I[idx].p,p1=I[i1].p;
-  if(!sp.inside){out.push(p0);
+ for(let q=0;q<M;q++){const idx=(start+q)%M,sp=spans[idx],i1=(idx+1)%M;
+  const a=J[idx],b=J[i1];
+  if(!sp.inside){out.push(a.p);
    const eEnd=Math.floor(sp.s1);for(let e=Math.floor(sp.s0)+1;e<=eEnd;e++)out.push(poly[e%n]);
-   out.push(p1);}
-  else{const a0=Math.atan2(p0.y-c.y,p0.x-c.x),a1=Math.atan2(p1.y-c.y,p1.x-c.x);
-   let d=a1-a0;while(d<=-Math.PI)d+=TAU;while(d>Math.PI)d-=TAU;
-   const dPos=d>0?d:d+TAU,am=a0+dPos/2;
-   const midCCW={x:c.x+r*Math.cos(am),y:c.y+r*Math.sin(am)};
-   const inCCW=ptInPoly(midCCW,poly);
-   const delta=arcInside?(inCCW?dPos:dPos-TAU):(inCCW?dPos-TAU:dPos);
-   const steps=Math.max(6,Math.ceil(Math.abs(delta)/TAU*96));
-   out.push(p0);for(let k=1;k<steps;k++){const a=a0+delta*k/steps;out.push({x:c.x+r*Math.cos(a),y:c.y+r*Math.sin(a)});}
-   out.push(p1);}}
+   out.push(b.p);}
+  else{const pPlus=cutterPath(C,a.c,b.c,1,a.p,b.p),pMinus=cutterPath(C,a.c,b.c,-1,a.p,b.p);
+   const inPlus=ptInPoly(pathMid(pPlus),poly);
+   const chosen=arcInside?(inPlus?pPlus:pMinus):(inPlus?pMinus:pPlus);
+   out.push(a.p);for(let k=1;k<chosen.length-1;k++)out.push(chosen[k]);out.push(b.p);}}
  const clean=[];for(const p of out){const l=clean[clean.length-1];if(!l||Math.hypot(p.x-l.x,p.y-l.y)>.004)clean.push(p);}
  if(clean.length>2){const f=clean[0],l=clean[clean.length-1];if(Math.hypot(f.x-l.x,f.y-l.y)<.004)clean.pop();}
- if(polyArea(clean)<0)clean.reverse();
- return{poly:clean,junctions:I.map(x=>x.p)};}
+ if(clean.length&&polyArea(clean)<0)clean.reverse();
+ return{poly:clean,junctions:J.map(x=>x.p)};}
+function cutCircle(poly,c,r,arcInside=true){return cutConvex(poly,circlePoly(c,r,Math.max(24,Math.min(96,Math.round(r*6)))),arcInside);}
 function obb(comp){const sw=comp.rot%180!==0;const w=sw?comp.h:comp.w,h=sw?comp.w:comp.h;
  return{x:comp.x,y:comp.y,w,h,corners:[{x:comp.x-w/2,y:comp.y-h/2},{x:comp.x+w/2,y:comp.y-h/2},{x:comp.x+w/2,y:comp.y+h/2},{x:comp.x-w/2,y:comp.y+h/2}]};}
 function aabbOverlap(a,b){return Math.abs(a.x-b.x)<(a.w+b.w)/2&&Math.abs(a.y-b.y)<(a.h+b.h)/2;}
@@ -837,29 +900,39 @@ function packDims(cellId,count,arr){const c=DB.cells[cellId];const uw=c.D,ul=c.L
 function derive(){
  const ch=S.chassis,hl=ch.L/2,hw=ch.W/2;
  let poly=buildOutline(ch);const holes=[];let pocket=null;
- /* ball pocket */
+ /* ball pocket (sphere → circular in top view, correct) */
  if(S.robot==='soccer'){const R=S.module.ballD/2+1;const depth=clamp(S.module.pocketDepth,3,R*.92);
   const d=R-depth;const c={x:0,y:hl+d};pocket={c,r:R,depth,mouth:2*Math.sqrt(Math.max(0,R*R-d*d))};
   poly=cutCircle(poly,c,R,true).poly;}
- /* wheels */
- const wr=S.wheel.D/2,cr=wr+S.drive.clearance;
+ /* ── WHEELS: TOP VIEW = rectangle (W along axle X, D along rolling Y) ── */
+ const hx=S.wheel.W/2, hy=S.wheel.D/2, rr=Math.min(3,hx*.35);
+ const c=S.drive.clearance;
  const off=S.drive.axleOffset/100*hl;
  const ys=S.drive.config==='4wd'?[off+S.drive.wheelbase/2,off-S.drive.wheelbase/2]
-  :S.drive.config==='2wd-rear'?[-hl+wr+6+off]:[off];
- const cx=S.drive.pos==='inboard'?hw-S.wheel.W/2-1:hw+S.wheel.W/2+2;
- const wheels=[];
+  :S.drive.config==='2wd-rear'?[-hl+hy+6+off]:[off];
+ const cx=S.drive.pos==='inboard'?hw-hx-1:hw+hx+2;
+ const wheels=[];let notchMax=0;
+ const toolR=S.drive.dogbone/2;
  for(const y of ys)for(const sx of[-1,1]){
-  const w={x:sx*cx,y,r:cr,rw:wr,side:sx};
-  const res=cutCircle(poly,{x:w.x,y:w.y},cr,true);poly=res.poly;
-  if(res.hole)holes.push({kind:'circle',c:res.hole.c,r:res.hole.r});
-  if(S.drive.dogbone>0)for(const j of res.junctions){
-   const dir=norm({x:w.x-j.x,y:w.y-j.y});const rr=S.drive.dogbone/2;
-   const dc={x:j.x+dir.x*rr*.9,y:j.y+dir.y*rr*.9};
-   poly=cutCircle(poly,dc,rr,true).poly;}
-  wheels.push(w);}
- if(poly.length<3)poly=buildOutline(ch); /* safety */
- /* motors */
- const motors=[];const mInner=S.drive.pos==='inboard'?Math.abs(cx)-S.wheel.W/2-1:hw-2;
+  const wx=sx*cx;
+  const foot=rrPoly(wx,y,hx,hy,rr);
+  const clear=rrPoly(wx,y,hx+c,hy+c,rr+c);
+  const res=cutConvex(poly,clear,true);
+  if(res.poly.length>=3)poly=res.poly;
+  if(res.hole)holes.push({kind:'poly',pts:res.hole});
+  /* dogbone only where internal corner sharper than endmill */
+  if(toolR>0&&toolR>rr+c){
+   for(const dx of[-1,1])for(const dy of[-1,1]){
+    const corner={x:wx+dx*(hx+c),y:y+dy*(hy+c)};
+    if(ptInPoly(corner,poly)||polyDist(corner,poly)<toolR*2){
+     const r2=cutCircle(poly,corner,toolR,true);if(r2.poly.length>=3)poly=r2.poly;}}}
+  /* notch depth beyond chassis edge */
+  const outer=Math.abs(wx)+hx+c, inner=Math.abs(wx)-hx-c;
+  notchMax=Math.max(notchMax, S.drive.pos==='inboard'?outer-hw:hw-inner, 0);
+  wheels.push({x:wx,y,hx,hy,rr,foot,clear,side:sx});}
+ if(poly.length<3)poly=buildOutline(ch);
+ /* motors: body rectangle L×W along X, shaft to wheel center */
+ const motors=[];const mInner=S.drive.pos==='inboard'?Math.abs(cx)-hx-1:hw-2;
  for(const y of ys)for(const sx of[-1,1])
   motors.push({x:sx*(mInner-S.motor.L/2),y,w:S.motor.L,h:S.motor.W,side:sx,front:y>off});
  const motorGap=2*(mInner-S.motor.L);
@@ -888,21 +961,22 @@ function derive(){
  if(ch.pattern!=='none'){
   const rows=ch.rows,cols=ch.cols,mx=12,my=12;
   const cw=(ch.W-2*mx)/cols,chh=(ch.L-2*my)/rows;
-  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
-   const ctr={x:-hw+mx+cw*(c+.5),y:-hl+my+chh*(r+.5)};
+  for(let r=0;r<rows;r++)for(let cc=0;cc<cols;cc++){
+   const ctr={x:-hw+mx+cw*(cc+.5),y:-hl+my+chh*(r+.5)};
    const rad=Math.min(cw,chh)*.40;
    if(!ptInPoly(ctr,poly)||polyDist(ctr,poly)<rad+5)continue;
-   if(wheels.some(w=>Math.hypot(ctr.x-w.x,ctr.y-w.y)<rad+w.r+3))continue;
+   const holeCircle=circlePoly(ctr,rad,24);
+   if(wheels.some(w=>polyPolyDist(holeCircle,w.foot)<3))continue;
    if(pocket&&Math.hypot(ctr.x-pocket.c.x,ctr.y-pocket.c.y)<rad+pocket.r+3)continue;
    let hp;
-   if(ch.pattern==='slot'){const sw2=cw*.62,sh=chh*.42,rr=sh/2;hp=[];
-    for(let k=0;k<=10;k++){const a=-Math.PI/2+Math.PI*k/10;hp.push({x:ctr.x+sw2/2-rr+rr*Math.cos(a),y:ctr.y+rr*Math.sin(a)});}
-    for(let k=0;k<=10;k++){const a=Math.PI/2+Math.PI*k/10;hp.push({x:ctr.x-sw2/2+rr+rr*Math.cos(a),y:ctr.y+rr*Math.sin(a)});}}
+   if(ch.pattern==='slot'){const sw2=cw*.62,sh=chh*.42,rr2=sh/2;hp=[];
+    for(let k=0;k<=10;k++){const a=-Math.PI/2+Math.PI*k/10;hp.push({x:ctr.x+sw2/2-rr2+rr2*Math.cos(a),y:ctr.y+rr2*Math.sin(a)});}
+    for(let k=0;k<=10;k++){const a=Math.PI/2+Math.PI*k/10;hp.push({x:ctr.x-sw2/2+rr2+rr2*Math.cos(a),y:ctr.y+rr2*Math.sin(a)});}}
    else{const nv=ch.pattern==='hex'?6:8;hp=[];for(let k=0;k<nv;k++){const a=k/nv*TAU+(ch.pattern==='hex'?Math.PI/6:Math.PI/8);
     hp.push({x:ctr.x+rad*Math.cos(a),y:ctr.y+rad*Math.sin(a)});}}
-   if(ch.pattern!=='slot'&&S.drive.dogbone>0){const rr=S.drive.dogbone/2;
+   if(ch.pattern!=='slot'&&toolR>0){
     for(const v of hp){const dir=norm({x:ctr.x-v.x,y:ctr.y-v.y});
-     hp=cutCircle(hp,{x:v.x+dir.x*rr*.9,y:v.y+dir.y*rr*.9},rr,false).poly;}}
+     const r2=cutCircle(hp,{x:v.x+dir.x*toolR*.9,y:v.y+dir.y*toolR*.9},toolR,false);if(r2.poly.length>=3)hp=r2.poly;}}
    holes.push({kind:'poly',pts:hp});}}
  for(const b of bolts)if(ptInPoly(b.c,poly))holes.push({kind:'circle',c:b.c,r:b.r});
  /* mass & CoG */
@@ -924,16 +998,21 @@ function derive(){
  if(modules.scoop)items.push({m:mass.modules-(modules.ir?8:0)-modules.tof.length*2,x:0,y:hl+modules.scoop.h/2});
  const mt=items.reduce((s,i)=>s+i.m,0)||1;
  const cog={x:items.reduce((s,i)=>s+i.m*i.x,0)/mt,y:items.reduce((s,i)=>s+i.m*i.y,0)/mt};
- /* clearance check (post-cut truth) */
- let clearMin=1e9,notchMax=0;
- for(const w of wheels){const gap=polyDist({x:w.x,y:w.y},poly)-w.rw;clearMin=Math.min(clearMin,gap);
-  const d=Math.abs(hw-Math.abs(w.x));if(cr>d)notchMax=Math.max(notchMax,cr-d);}
+ /* clearance truth: rectangle-to-polygon distance */
+ let clearMin=1e9;
+ for(const w of wheels)clearMin=Math.min(clearMin,polyPolyDist(w.foot,poly));
+ /* support polygon = convex hull of tire contact patches */
+ const supPts=[];
+ wheels.forEach(w=>{supPts.push({x:w.x-w.hx,y:w.y-w.hy},{x:w.x+w.hx,y:w.y-w.hy},{x:w.x+w.hx,y:w.y+w.hy},{x:w.x-w.hx,y:w.y+w.hy});});
+ if(modules.caster)modules.caster.forEach(cc=>supPts.push({x:cc.x,y:cc.y}));
+ const hull=convexHull(supPts);
+ const stable=hull.length>2&&ptInPoly(cog,hull)&&polyDist(cog,hull)>5;
  /* layout checks */
  const checks=[];const boxes={};
  for(const k of['bat','mcu','drv','reg']){if(comps[k].ghost)continue;boxes[k]=obb(comps[k]);}
  for(const k in boxes){const b=boxes[k];
-  const out=b.corners.some(c=>!ptInPoly(c,poly));
-  const inWheel=wheels.some(w=>b.corners.some(c=>Math.hypot(c.x-w.x,c.y-w.y)<w.r));
+  const out=b.corners.some(cc=>!ptInPoly(cc,poly));
+  const inWheel=wheels.some(w=>aabbOverlap(b,{x:w.x,y:w.y,w:2*(w.hx+c),h:2*(w.hy+c)}));
   const onMotor=motors.some(m=>aabbOverlap(b,{x:m.x,y:m.y,w:m.w,h:m.h}));
   if(out)checks.push({level:'err',msg:`${comps[k].label} keluar dari outline sasis`});
   else if(inWheel)checks.push({level:'err',msg:`${comps[k].label} menggantung di coakan roda`});
@@ -944,10 +1023,8 @@ function derive(){
  if(motorGap<0)checks.push({level:'err',msg:`Badan motor kiri–kanan tabrakan (${fmtN(motorGap)} mm)`});
  if(clearMin<S.drive.clearance-.05)checks.push({level:'err',msg:`Gap ban–sasis ${fmtN(clearMin)} mm < clearance`});
  else checks.push({level:'ok',msg:`Clearance ban–sasis ${fmtN(clearMin,1)} mm — auto-relief OK`});
- const supportYs=ys.slice();if(modules.caster)modules.caster.forEach(c=>supportYs.push(c.y));
- const stable=Math.abs(cog.x)<Math.abs(cx)*.85&&cog.y>Math.min(...supportYs)+4&&cog.y<Math.max(...supportYs)-4;
- checks.push({level:stable?'ok':'warn',msg:stable?`CoG stabil dalam support polygon`:`CoG dekat tepi support — risiko tipping`});
- if(!checks.some(c=>c.level!=='ok'))checks.unshift({level:'ok',msg:'Semua komponen muat & valid ✓'});
+ checks.push({level:stable?'ok':'warn',msg:stable?'CoG stabil dalam support polygon (hull tapak ban)':'CoG dekat tepi support — risiko tipping'});
+ if(!checks.some(cc=>cc.level!=='ok'))checks.unshift({level:'ok',msg:'Semua komponen muat & valid ✓'});
  /* power tree */
  const VBAT=pk.v;const regKind=reg.kind;
  const VM=regKind==='boost'?reg.vout:VBAT;
@@ -969,7 +1046,7 @@ function derive(){
  const Nd=m*G*frac,Fd0=nMot*eta*Tstall/r*(S.sim.throttle/100),Ft=mu*Nd;
  const a0=Math.max(0,(Math.min(Fd0,Ft)-crr*m*G)/m);
  const vLoad=Math.max(0,v0*(1-crr*m*G*r/(nMot*eta*Tstall)));
- D={poly,holes,pocket,wheels,motors,bolts,comps,modules,mass,cog,area,checks,motorGap,clearMin,notchMax,stable,
+ D={poly,holes,pocket,wheels,motors,bolts,comps,modules,mass,cog,area,checks,motorGap,clearMin,notchMax,stable,hull,
   power:{VBAT,VM,VLOG,notes,regKind},
   ph:{m,r,w0,v0,Tstall,eta,mu,crr,nMot,Nd,Fd0,Ft,a0,vLoad,frac,mat}};
 }
@@ -1061,10 +1138,7 @@ function buildSchematic(){
  dv.h=tH+pad*2+(3+sigs.length)*pitch;
  const four=S.drive.config==='4wd';
  const moX=dv.x+dv.w+132;const motors=[];
- const mNames=four?['M_A1','M_A2','M_B1','M_B2']:['M_A','M_B'];
- if(drv.ch===1)mNames.splice(1,four?2:0,...(four?['M_A2']:[]));
- const mCount=drv.ch===1?(four?2:2):mNames.length;
- const names=drv.ch===1?(four?['M_A1','M_A2']:['M_A','M_B']):mNames;
+ const names=drv.ch===1?(four?['M_A1','M_A2']:['M_A','M_B']):(four?['M_A1','M_A2','M_B1','M_B2']:['M_A','M_B']);
  names.forEach((n,i)=>motors.push({n,x:moX,y:y0+8+i*84,w:112,h:64}));
  const ir=S.robot==='line'?{x:mc.x,y:mc.y+mc.h+150,w:Math.max(170,S.module.irCh*24+34),h:74,n:S.module.irCh}:null;
  const tofs=[];
@@ -1085,7 +1159,6 @@ function buildSchematic(){
  const pinL=(b,y,label)=>{E.push(`<line x1="${b.x-7}" y1="${y}" x2="${b.x}" y2="${y}" stroke="#3b567c" stroke-width="1.6"/>`);txt(b.x+6,y+3,label,8.5,'#9fb4d8');return{x:b.x-7,y};};
  const pinB=(b,x,label)=>{E.push(`<line x1="${x}" y1="${b.y+b.h}" x2="${x}" y2="${b.y+b.h+7}" stroke="#3b567c" stroke-width="1.6"/>`);txt(x+3,b.y+b.h-5,label,8,'#9fb4d8','start',-90);return{x,y:b.y+b.h+7};};
  const pinT=(b,x,label)=>{E.push(`<line x1="${x}" y1="${b.y-7}" x2="${x}" y2="${b.y}" stroke="#3b567c" stroke-width="1.6"/>`);txt(x+3,b.y+13,label,8,'#9fb4d8','start',-90);return{x,y:b.y-7};};
- /* rails */
  const railX0=26,railX1=dv.x+dv.w+20;
  const rail=(y,cls,label,net)=>{E.push(`<line x1="${railX0}" y1="${y}" x2="${railX1}" y2="${y}" stroke="${WCOL[cls]}" stroke-width="2.6" data-net="${esc(net)}" data-cls="${WGRP[cls]}" style="color:${WCOL[cls]}"/>`);
   txt(railX0,y-7,label,9.5,WCOL[cls],'start',0,WGRP[cls],net);};
@@ -1095,33 +1168,26 @@ function buildSchematic(){
  txt(railX0,yG+16,'GND ⏚',9.5,WCOL.gnd,'start',0,'gnd','GND');
  const stubUp=(p,railY,cls,net)=>{const cx2=p.x+(p.dir==='L'?-18:18);wire(`M ${p.x} ${p.y} H ${cx2} V ${railY}`,cls,net);dot(cx2,railY,cls,net);};
  const stubDn=(p,cls,net)=>{const cx2=p.x-18;wire(`M ${p.x} ${p.y} H ${cx2} V ${yG}`,cls,net);dot(cx2,yG,cls,net);};
- /* battery */
  block(bat,'BATTERY',`${DB.cells[S.elec.cell].name} ×${S.elec.count}`,'#34d399');
  const bPlus=pinR(bat,bat.y+46,'B+'),bMinus=pinR(bat,bat.y+72,'B−');
  stubUp(bPlus,yV,'power','VBAT');
  wire(`M ${bMinus.x} ${bMinus.y} H ${bMinus.x+18} V ${yG}`,'gnd','GND');dot(bMinus.x+18,yG,'gnd','GND');
  nets.push({net:`VBAT ${fmtN(pw.VBAT)}V`,cls:'power',from:'BAT.B+',to:hasReg?'REG.VIN':'DRV.VM / MCU.VIN',gpio:'—'});
- /* regulator */
  let voutPin=null;
  if(hasReg){block(rg,reg.name.toUpperCase(),reg.kind==='boost'?`BOOST → ${reg.vout}V`:`BUCK → ${reg.vout}V`,'#fbbf24');
   const vin=pinL(rg,rg.y+48,'VIN'),rgnd=pinL(rg,rg.y+76,'GND');voutPin=pinR(rg,rg.y+48,'VOUT');
   stubUp(vin,yV,'power','VBAT');stubDn(rgnd,'gnd','GND');
   const outCls=reg.kind==='boost'?'vm':'vlog';const outNet=reg.kind==='boost'?'VM':'VLOG';
-  wire(`M ${voutPin.x} ${voutPin.y} H ${voutPin.x+20} V ${reg.kind==='boost'?yV-14:yL}`.replace(`V ${yV-14}`,`V ${yL-16}`),outCls,outNet);
-  /* route VOUT up to a dedicated feed: boost feeds VM rail via vertical at x, buck feeds VLOG */
   const fx=voutPin.x+20,fy=reg.kind==='boost'?yV:yL;
-  E.pop();wire(`M ${voutPin.x} ${voutPin.y} H ${fx} V ${fy}`,outCls,outNet);dot(fx,fy,outCls,outNet);
+  wire(`M ${voutPin.x} ${voutPin.y} H ${fx} V ${fy}`,outCls,outNet);dot(fx,fy,outCls,outNet);
   nets.push({net:outNet+' (reg out)',cls:outCls,from:'REG.VOUT',to:reg.kind==='boost'?'DRV.VM':'MCU.5V / DRV.VCC / SENSOR',gpio:'—'});}
- /* MCU */
  block(mc,mcu.name.split(' ')[0].toUpperCase(),mcu.name,'#22d3ee');
  const mVin=pinL(mc,mc.y+48,pw.regKind==='buck'?'5V':'VIN'),mGnd=pinL(mc,mc.y+76,'GND');
  stubUp(mVin,pw.regKind==='buck'?yL:yV,pw.regKind==='buck'?'vlog':'power',pw.regKind==='buck'?'VLOG':'VBAT');
  stubDn(mGnd,'gnd','GND');
  const mcuRight={};sigs.forEach((p,i)=>{const y=mc.y+tH+pad+10+i*pitch;mcuRight[p.n]=pinR(mc,y,S.pins.map['drv.'+p.n]&&S.pins.map['drv.'+p.n]!=='VCC'?(V.byId[S.pins.map['drv.'+p.n]]||{label:'?'}).label:'—');});
- /* driver */
  block(dv,drv.name.toUpperCase(),`${drv.ch} channel H-bridge`,'#e879f9');
  const dVM=pinL(dv,dv.y+tH+pad,'VM'),dVCC=pinL(dv,dv.y+tH+pad+pitch,'VCC'),dGND=pinL(dv,dv.y+tH+pad+2*pitch,'GND');
- const vmNet=pw.regKind==='boost'?'VM':'VBAT';
  stubUp(dVM,pw.regKind==='boost'?yL-16:yV,'vm','VM');
  if(pw.regKind==='boost'){txt(dv.x-46,yL-22,`VM ${fmtN(pw.VM)}V`,8.5,WCOL.vm,'start',0,'power','VM');}
  stubUp(dVCC,yL,'vlog','VLOG');stubDn(dGND,'gnd','GND');
@@ -1129,7 +1195,6 @@ function buildSchematic(){
  nets.push({net:`VLOG ${fmtN(pw.VLOG)}V`,cls:'vlog',from:pw.regKind==='buck'?'REG.VOUT':'BAT (onboard)',to:'MCU / DRV.VCC / SENSOR',gpio:'—'});
  nets.push({net:'GND',cls:'gnd',from:'BAT.B−',to:'Semua modul',gpio:'—'});
  const drvLeft={};sigs.forEach((p,i)=>{drvLeft[p.n]=pinL(dv,dv.y+tH+pad+(3+i)*pitch,p.n);});
- /* MCU → driver signals */
  const sorted=sigs.slice().sort((a,b)=>drvLeft[a.n].y-drvLeft[b.n].y);
  sorted.forEach((p,i)=>{
   const id='drv.'+p.n,g=S.pins.map[id],st=V.res[id]||{level:'nc'};
@@ -1145,25 +1210,23 @@ function buildSchematic(){
   txt(chX+3,(mp.y+dp.y)/2,net,7.5,WCOL[cls],'start',-90,WGRP[cls],net);
   if(st.level==='err')E[E.length-2]=E[E.length-2].replace('stroke-width="1.8"','stroke-width="1.8" stroke-dasharray="5 3"');
   nets.push({net,cls,from:'MCU.'+V.byId[g].label,to:'DRV.'+p.n,gpio:V.byId[g].label+(st.level==='err'?' ✕':st.level==='warn'?' ⚠':'')});});
- /* driver → motors */
  const drvRight={};drv.mot.forEach((n,i)=>{drvRight[n]=pinR(dv,dv.y+tH+pad+10+i*pitch,n);});
  const mPins={};motors.forEach(m=>{block(m,m.n,four?'paralel '+m.n.slice(2,3):'DC motor','#94a3b8');
   mPins[m.n]={p:pinL(m,m.y+26,'+'),m:pinL(m,m.y+46,'−')};});
  const groups=drv.ch===1?[{src:['M+','M−'],dst:names}]:four?
-  [{src:['AO1','AO2'],dst:['M_A1','M_A2'],alt:['AOUT1','AOUT2'],alt2:['A1','A2','OUT1']},{src:['BO1','BO2'],dst:['M_B1','M_B2'],alt:['BOUT1','BOUT2'],alt2:['B1','B2','OUT3']}]:
-  [{src:['AO1','AO2'],dst:['M_A'],alt:['AOUT1','AOUT2'],alt2:['A1','A2','OUT1']},{src:['BO1','BO2'],dst:['M_B'],alt:['BOUT1','BOUT2'],alt2:['B1','B2','OUT3']}];
+  [{src:['AO1','AO2'],dst:['M_A1','M_A2']},{src:['BO1','BO2'],dst:['M_B1','M_B2']}]:
+  [{src:['AO1','AO2'],dst:['M_A']},{src:['BO1','BO2'],dst:['M_B']}];
  let gi=0;
  const findSrc=n=>drvRight[n]||drvRight[({AO1:'AOUT1',AO2:'AOUT2',BO1:'BOUT1',BO2:'BOUT2'})[n]]||drvRight[({AO1:'A1',AO2:'A2',BO1:'B1',BO2:'B2'})[n]]||drvRight[({AO1:'OUT1',AO2:'OUT2',BO1:'OUT3',BO2:'OUT4'})[n]];
  groups.forEach(gr=>{['p','m'].forEach((pol,pi)=>{
-  const srcName=drv.ch===1?gr.src[pi]:gr.src[pi];const sp=findSrc(srcName);if(!sp)return;
+  const srcName=gr.src[pi];const sp=findSrc(srcName);if(!sp)return;
   const targets=gr.dst.map(n=>mPins[n]&&mPins[n][pol]).filter(Boolean);if(!targets.length)return;
   const tx=dv.x+dv.w+26+gi*13;gi++;
-  const ys2=targets.map(t=>t.y);const net=(drv.ch===1?'M':srcName)+(pol==='p'?'+':'−');
+  const ys2=targets.map(t=>t.y);const net=srcName+(pol==='p'?'+':'−');
   wire(`M ${sp.x} ${sp.y} H ${tx} V ${Math.max(...ys2,sp.y)}`,'motor',net);
   if(Math.min(...ys2)<sp.y)wire(`M ${tx} ${sp.y} V ${Math.min(...ys2)}`,'motor',net);
   targets.forEach(t=>{wire(`M ${tx} ${t.y} H ${t.x}`,'motor',net);dot(tx,t.y,'motor',net);});
   nets.push({net,cls:'motor',from:'DRV.'+srcName,to:gr.dst.join(' ∥ '),gpio:'—'});});});
- /* sensors bottom pins of MCU */
  const mcuBottom={};bottom.forEach((p,i)=>{mcuBottom[p.id]=pinB(mc,mc.x+24+i*26,p.label);});
  if(ir){block(ir,'IR ARRAY',`${ir.n} channel · analog`,'#60a5fa');
   const iv=pinL(ir,ir.y+30,'VCC'),ig=pinL(ir,ir.y+52,'GND');
@@ -1218,9 +1281,10 @@ function dl(name,text,mime){const b=new Blob([text],{type:mime});const u=URL.cre
 const f3=v=>(Math.round(v*1000)/1000).toFixed(3);
 function exportDXF(){
  const L=[];const add=(...p)=>L.push(...p);
- const pts=[...D.poly,...D.wheels.map(w=>({x:w.x+w.r,y:w.y})),...D.wheels.map(w=>({x:w.x-w.r,y:w.y}))];
- const minX=Math.min(...pts.map(p=>p.x))-5,maxX=Math.max(...pts.map(p=>p.x))+5;
- const minY=Math.min(...D.poly.map(p=>p.y))-5,maxY=Math.max(...D.poly.map(p=>p.y))+5;
+ const minX=Math.min(...D.poly.map(p=>p.x),...D.wheels.map(w=>w.x-w.hx))-5;
+ const maxX=Math.max(...D.poly.map(p=>p.x),...D.wheels.map(w=>w.x+w.hx))+5;
+ const minY=Math.min(...D.poly.map(p=>p.y),...D.wheels.map(w=>w.y-w.hy))-5;
+ const maxY=Math.max(...D.poly.map(p=>p.y),...D.wheels.map(w=>w.y+w.hy))+5;
  add('0','SECTION','2','HEADER','9','$ACADVER','1','AC1009','9','$EXTMIN','10',f3(minX),'20',f3(minY),'9','$EXTMAX','10',f3(maxX),'20',f3(maxY),'0','ENDSEC');
  add('0','SECTION','2','TABLES','0','TABLE','2','LTYPE','70','1','0','LTYPE','2','CONTINUOUS','70','0','3','Solid line','72','65','73','0','40','0.0','0','ENDTAB');
  add('0','TABLE','2','LAYER','70','5');
@@ -1236,50 +1300,53 @@ function exportDXF(){
  const circ=(c,r,layer)=>add('0','CIRCLE','8',layer,'10',f3(c.x),'20',f3(c.y),'30','0.0','40',f3(r));
  pline(D.poly,'CUT');
  D.holes.forEach(h=>h.kind==='circle'?circ(h.c,h.r,'HOLES'):pline(h.pts,'HOLES'));
- D.wheels.forEach(w=>circ({x:w.x,y:w.y},w.rw,'WHEELS_REF'));
+ /* TOP VIEW: wheel reference = rectangle footprint, not circle */
+ D.wheels.forEach(w=>{pline(rrPoly(w.x,w.y,w.hx,w.hy,w.rr),'WHEELS_REF');circ({x:w.x,y:w.y},S.motor.shaft/2,'WHEELS_REF');});
  for(const k of['bat','mcu','drv','reg']){if(D.comps[k].ghost)continue;pline(obb(D.comps[k]).corners,'COMPONENTS');}
- add('0','TEXT','8','NOTES','10',f3(minX),'20',f3(minY-8),'30','0.0','40','3.0','1',`RoboCAD ${S.meta.name} ${S.chassis.L}x${S.chassis.W}mm 1:1`);
+ add('0','TEXT','8','NOTES','10',f3(minX),'20',f3(minY-8),'30','0.0','40','3.0','1',`RoboCAD ${S.meta.name} TOP-VIEW ${S.chassis.L}x${S.chassis.W}mm 1:1`);
  add('0','ENDSEC','0','EOF');
  dl(S.meta.name.replace(/\s+/g,'_')+'.dxf',L.join('\n'),'application/dxf');
- toast('DXF R12 diekspor — presisi 0.001 mm, vertex ter-dedupe, auto-relief termasuk ✓','ok');}
+ SFX.ok();toast('DXF R12 diekspor — coakan persegi (top-view), presisi 0.001 mm, vertex dedupe ✓','ok');}
 function exportSVG(){
  const{L,W}=S.chassis;const mx=p=>({x:p.x+W/2,y:L/2-p.y});
  const path=poly=>{const p=poly.map(mx);return'M '+p.map(q=>`${f3(q.x)} ${f3(q.y)}`).join(' L ')+' Z';};
  let d=path(D.poly);
  D.holes.forEach(h=>{d+=' '+path(h.kind==='circle'?circlePoly(h.c,h.r,48):h.pts);});
- const wheels=D.wheels.map(w=>{const c=mx(w);return`<circle cx="${f3(c.x)}" cy="${f3(c.y)}" r="${f3(w.rw)}" fill="none" stroke="#e11d48" stroke-width="0.25" stroke-dasharray="1.5 1"/>`;}).join('');
+ const wheels=D.wheels.map(w=>`<path d="${path(rrPoly(w.x,w.y,w.hx,w.hy,w.rr))}" fill="none" stroke="#e11d48" stroke-width="0.25" stroke-dasharray="1.5 1"/>`).join('');
  const comps=['bat','mcu','drv','reg'].filter(k=>!D.comps[k].ghost).map(k=>{const b=obb(D.comps[k]);
   const c=mx({x:b.x-b.w/2,y:b.y+b.h/2});return`<rect x="${f3(c.x)}" y="${f3(c.y)}" width="${f3(b.w)}" height="${f3(b.h)}" fill="none" stroke="#64748b" stroke-width="0.2"/>`;}).join('');
- const svg=`<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="${W}mm" height="${L}mm" viewBox="0 0 ${W} ${L}">\n<g id="cut"><path d="${d}" fill="none" stroke="#000" stroke-width="0.2" fill-rule="evenodd"/></g>\n<g id="wheels_ref">${wheels}</g>\n<g id="components_ref">${comps}</g>\n<text x="2" y="${L-2}" font-size="2.5" fill="#888" font-family="monospace">RoboCAD ${S.meta.name} · 1:1 mm</text>\n</svg>`;
+ const svg=`<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="${W}mm" height="${L}mm" viewBox="0 0 ${W} ${L}">\n<g id="cut"><path d="${d}" fill="none" stroke="#000" stroke-width="0.2" fill-rule="evenodd"/></g>\n<g id="wheels_ref">${wheels}</g>\n<g id="components_ref">${comps}</g>\n<text x="2" y="${L-2}" font-size="2.5" fill="#888" font-family="monospace">RoboCAD ${S.meta.name} · TOP VIEW · 1:1 mm</text>\n</svg>`;
  dl(S.meta.name.replace(/\s+/g,'_')+'.svg',svg,'image/svg+xml');
- toast('SVG 1:1 (mm) diekspor — siap laser cutting ✓','ok');}
+ SFX.ok();toast('SVG 1:1 (mm) diekspor — siap laser cutting ✓','ok');}
 function exportWiring(){const sv=$('wsVG').querySelector('svg');if(!sv){toast('Buka view Wiring dulu','warn');return;}
  const c=sv.cloneNode(true);c.classList.remove('hovering');c.querySelectorAll('.hl').forEach(x=>x.classList.remove('hl'));
  c.setAttribute('width',wBase.w);c.setAttribute('height',wBase.h);
  dl(S.meta.name.replace(/\s+/g,'_')+'_wiring.svg','<?xml version="1.0" encoding="UTF-8"?>\n'+new XMLSerializer().serializeToString(c),'image/svg+xml');
- toast('Skematik wiring SVG diekspor ✓','ok');}
+ SFX.ok();toast('Skematik wiring SVG diekspor ✓','ok');}
 
-/* ═══════════════ LAYOUT CANVAS ═══════════════ */
+/* ═══════════════ LAYOUT CANVAS (TOP VIEW) ═══════════════ */
 const cv=$('cv'),ctx=cv.getContext('2d');
 let view={x:0,y:0,s:3},layoutDirty=true,dpr=1;
 const COMP_KEYS=['bat','mcu','drv','reg'];let activeComp='bat';
 function sizeCanvas(){const w=$('cvwrap').clientWidth,h=$('cvwrap').clientHeight;if(!w||!h)return;
  dpr=Math.min(window.devicePixelRatio||1,2);cv.width=w*dpr;cv.height=h*dpr;layoutDirty=true;}
 function fitView(){const w=cv.width/dpr,h=cv.height/dpr;if(!w)return;
- const spanW=S.chassis.W+S.wheel.D+90,spanH=S.chassis.L+110;
+ const spanW=S.chassis.W+S.wheel.W+110,spanH=S.chassis.L+130;
  view.s=clamp(Math.min(w/spanW,h/spanH),.4,40);view.x=0;view.y=0;layoutDirty=true;updateZoomLbl();}
 function updateZoomLbl(){$('zoomLbl').textContent=Math.round(view.s/3*100)+'%';}
-const w2s=(p)=>({x:cv.width/dpr/2+(p.x-view.x)*view.s,y:cv.height/dpr/2-(p.y-view.y)*view.s});
+const w2s=p=>({x:cv.width/dpr/2+(p.x-view.x)*view.s,y:cv.height/dpr/2-(p.y-view.y)*view.s});
 const s2w=(x,y)=>({x:(x-cv.width/dpr/2)/view.s+view.x,y:-(y-cv.height/dpr/2)/view.s+view.y});
 function txtC(x,y,str,px,color,align='center'){ctx.save();ctx.translate(x,y);ctx.scale(1/view.s,-1/view.s);
  ctx.font=`${px}px 'IBM Plex Mono',monospace`;ctx.fillStyle=color;ctx.textAlign=align;ctx.textBaseline='middle';ctx.fillText(str,0,0);ctx.restore();}
+function tracePoly(path,p){path.moveTo(p[0].x,p[0].y);for(let i=1;i<p.length;i++)path.lineTo(p[i].x,p[i].y);path.closePath();}
+function strokePoly(p){ctx.beginPath();ctx.moveTo(p[0].x,p[0].y);for(let i=1;i<p.length;i++)ctx.lineTo(p[i].x,p[i].y);ctx.closePath();ctx.stroke();}
 function drawLayout(){
  const w=cv.width/dpr,h=cv.height/dpr;if(!w||!D)return;
  const blue=S.ui.blue;
  const C=blue?{bg:'#0a1a2f',grid:'rgba(96,165,250,.07)',grid2:'rgba(96,165,250,.16)',axis:'rgba(34,211,238,.3)',
-  line:'#67c7f5',fill:'rgba(56,189,248,.06)',hole:'#67c7f5',ink:'#c9e6ff',dim:'#5f87b5',wheel:'#fbbf24',wfill:'rgba(251,191,36,.09)',clear:'rgba(248,113,113,.4)',motor:'#8fa8cc',mfill:'#16263f'}
+  line:'#67c7f5',fill:'rgba(56,189,248,.06)',ink:'#c9e6ff',dim:'#5f87b5',wheel:'#fbbf24',wfill:'rgba(251,191,36,.10)',clear:'rgba(248,113,113,.45)',motor:'#8fa8cc',mfill:'#16263f'}
  :{bg:'#f2f6fb',grid:'rgba(30,64,120,.07)',grid2:'rgba(30,64,120,.16)',axis:'rgba(8,145,178,.4)',
-  line:'#0f3557',fill:'rgba(14,116,180,.07)',hole:'#0f3557',ink:'#123',dim:'#5b7290',wheel:'#b45309',wfill:'rgba(217,119,6,.1)',clear:'rgba(220,38,38,.45)',motor:'#33506e',mfill:'#dde7f2'};
+  line:'#0f3557',fill:'rgba(14,116,180,.07)',ink:'#123',dim:'#5b7290',wheel:'#b45309',wfill:'rgba(217,119,6,.12)',clear:'rgba(220,38,38,.5)',motor:'#33506e',mfill:'#dde7f2'};
  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle=C.bg;ctx.fillRect(0,0,w,h);
  ctx.save();ctx.translate(w/2,h/2);ctx.scale(view.s,-view.s);ctx.translate(-view.x,-view.y);
  const lw=px=>px/view.s;
@@ -1294,31 +1361,44 @@ function drawLayout(){
   ctx.beginPath();ctx.moveTo(x0,0);ctx.lineTo(x1,0);ctx.moveTo(0,y0);ctx.lineTo(0,y1);ctx.stroke();}
  /* chassis with holes (evenodd) */
  const path=new Path2D();
- const trace=p=>{path.moveTo(p[0].x,p[0].y);for(let i=1;i<p.length;i++)path.lineTo(p[i].x,p[i].y);path.closePath();};
- trace(D.poly);
- D.holes.forEach(hl=>trace(hl.kind==='circle'?circlePoly(hl.c,hl.r,40):hl.pts));
+ tracePoly(path,D.poly);
+ D.holes.forEach(hl=>tracePoly(path,hl.kind==='circle'?circlePoly(hl.c,hl.r,40):hl.pts));
  ctx.fillStyle=C.fill;ctx.fill(path,'evenodd');
  ctx.strokeStyle=C.line;ctx.lineWidth=lw(1.6);ctx.stroke(path);
  /* pocket ghost ball */
  if(D.pocket){ctx.setLineDash([lw(4),lw(3)]);ctx.strokeStyle=blue?'rgba(232,121,249,.5)':'rgba(192,38,211,.5)';ctx.lineWidth=lw(1.2);
   ctx.beginPath();ctx.arc(D.pocket.c.x,D.pocket.c.y,S.module.ballD/2,0,TAU);ctx.stroke();ctx.setLineDash([]);}
- /* wheels */
+ /* ── WHEELS: TOP VIEW rectangles (W×D), tread lines, axle ── */
  for(const wh of D.wheels){
+  /* clearance cut boundary (dashed rounded-rect) */
   ctx.setLineDash([lw(3),lw(3)]);ctx.strokeStyle=C.clear;ctx.lineWidth=lw(1);
-  ctx.beginPath();ctx.arc(wh.x,wh.y,wh.r,0,TAU);ctx.stroke();ctx.setLineDash([]);
-  ctx.fillStyle=C.wfill;ctx.strokeStyle=C.wheel;ctx.lineWidth=lw(1.6);
-  ctx.beginPath();ctx.arc(wh.x,wh.y,wh.rw,0,TAU);ctx.fill();ctx.stroke();
-  ctx.lineWidth=lw(1);ctx.beginPath();ctx.arc(wh.x,wh.y,wh.rw-3,0,TAU);ctx.stroke();
-  for(let k=0;k<12;k++){const a=k/12*TAU;ctx.beginPath();
-   ctx.moveTo(wh.x+(wh.rw-3)*Math.cos(a),wh.y+(wh.rw-3)*Math.sin(a));
-   ctx.lineTo(wh.x+wh.rw*Math.cos(a),wh.y+wh.rw*Math.sin(a));ctx.stroke();}
-  ctx.beginPath();ctx.arc(wh.x,wh.y,S.motor.shaft/2,0,TAU);ctx.stroke();}
+  strokePoly(wh.clear);ctx.setLineDash([]);
+  /* tire footprint */
+  ctx.fillStyle=C.wfill;ctx.strokeStyle=C.wheel;ctx.lineWidth=lw(1.7);
+  ctx.beginPath();const fp=wh.foot;ctx.moveTo(fp[0].x,fp[0].y);for(let i=1;i<fp.length;i++)ctx.lineTo(fp[i].x,fp[i].y);ctx.closePath();ctx.fill();ctx.stroke();
+  /* inner sidewall */
+  ctx.lineWidth=lw(.9);strokePoly(rrPoly(wh.x,wh.y,Math.max(1,wh.hx-1.6),Math.max(1,wh.hy-1.6),Math.max(.5,wh.rr-1)));
+  /* tread: transverse grooves across width */
+  ctx.lineWidth=lw(.8);ctx.strokeStyle=blue?'rgba(251,191,36,.55)':'rgba(180,83,9,.5)';
+  const nT=Math.max(3,Math.round(S.wheel.D/7));
+  for(let k=1;k<nT;k++){const yy=wh.y-wh.hy+ (2*wh.hy)*k/nT;
+   ctx.beginPath();ctx.moveTo(wh.x-wh.hx+1.6,yy);ctx.lineTo(wh.x+wh.hx-1.6,yy);ctx.stroke();}
+  /* longitudinal center groove */
+  ctx.beginPath();ctx.moveTo(wh.x,wh.y-wh.hy+1.6);ctx.lineTo(wh.x,wh.y+wh.hy-1.6);ctx.stroke();
+  /* hub / shaft */
+  ctx.strokeStyle=C.wheel;ctx.lineWidth=lw(1.2);
+  ctx.beginPath();ctx.arc(wh.x,wh.y,S.motor.shaft/2,0,TAU);ctx.stroke();
+  /* axle line toward motor */
+  ctx.setLineDash([lw(2),lw(2)]);ctx.lineWidth=lw(1);
+  ctx.beginPath();ctx.moveTo(wh.x-wh.side*wh.hx,wh.y);ctx.lineTo(wh.x-wh.side*(wh.hx+4),wh.y);ctx.stroke();ctx.setLineDash([]);
+  /* size label */
+  txtC(wh.x,wh.y-wh.hy-5,`${S.wheel.D}×${S.wheel.W}`,8,C.dim);}
  /* motors */
  for(const m of D.motors){ctx.fillStyle=C.mfill;ctx.strokeStyle=C.motor;ctx.lineWidth=lw(1.3);
   ctx.beginPath();ctx.rect(m.x-m.w/2,m.y-m.h/2,m.w,m.h);ctx.fill();ctx.stroke();
   ctx.beginPath();ctx.arc(m.x,m.y,Math.min(m.h*.28,8),0,TAU);ctx.stroke();
-  const shaftX=m.side*(Math.abs(m.x)+m.w/2);
-  ctx.beginPath();ctx.moveTo(shaftX,m.y);ctx.lineTo(shaftX+m.side*6,m.y);ctx.stroke();
+  const faceX=m.x+m.side*m.w/2;
+  ctx.beginPath();ctx.moveTo(faceX,m.y);ctx.lineTo(faceX+m.side*5,m.y);ctx.stroke();
   txtC(m.x,m.y,'M',9,C.dim);}
  /* modules */
  const mo=D.modules;
@@ -1337,12 +1417,12 @@ function drawLayout(){
  mo.tof.forEach((t,i)=>{ctx.save();ctx.translate(t.x,t.y);ctx.rotate(t.rot*Math.PI/180);
   ctx.fillStyle=blue?'rgba(167,139,250,.18)':'rgba(124,58,237,.12)';ctx.strokeStyle=blue?'#a78bfa':'#7c3aed';ctx.lineWidth=lw(1.2);
   ctx.beginPath();ctx.rect(-5,-3,10,6);ctx.fill();ctx.stroke();ctx.restore();txtC(t.x,t.y+8,'T'+(i+1),7.5,C.dim);});
- if(mo.caster)mo.caster.forEach(c=>{ctx.strokeStyle=C.motor;ctx.lineWidth=lw(1.2);ctx.setLineDash([lw(2),lw(2)]);
-  ctx.beginPath();ctx.arc(c.x,c.y,c.r,0,TAU);ctx.stroke();ctx.setLineDash([]);});
+ if(mo.caster)mo.caster.forEach(cc=>{ctx.strokeStyle=C.motor;ctx.lineWidth=lw(1.2);ctx.setLineDash([lw(2),lw(2)]);
+  ctx.beginPath();ctx.arc(cc.x,cc.y,cc.r,0,TAU);ctx.stroke();ctx.setLineDash([]);});
  /* components */
  for(const k of COMP_KEYS){const cp=D.comps[k];if(cp.ghost)continue;const b=obb(cp);
-  const err=D.checks.some(c=>c.level==='err'&&c.msg.startsWith(cp.label));
-  const warn=D.checks.some(c=>c.level==='warn'&&c.msg.includes(cp.label));
+  const err=D.checks.some(cc=>cc.level==='err'&&cc.msg.startsWith(cp.label));
+  const warn=D.checks.some(cc=>cc.level==='warn'&&cc.msg.includes(cp.label));
   ctx.save();ctx.globalAlpha=activeComp===k?1:.88;
   ctx.fillStyle=cp.color+(blue?'2b':'22');ctx.strokeStyle=err?'#f87171':warn?'#fbbf24':cp.color;
   ctx.lineWidth=lw(activeComp===k?2.2:1.5);
@@ -1353,28 +1433,37 @@ function drawLayout(){
   txtC(b.x,b.y+2,cp.label,10,blue?'#eaf4ff':'#0c2237');
   txtC(b.x,b.y-7,`${fmtN(b.w,0)}×${fmtN(b.h,0)}`,7,C.dim);
   ctx.restore();}
- /* dimensions */
- ctx.strokeStyle=C.dim;ctx.lineWidth=lw(1);
+ /* dimensions (outside wheel extents) */
  const hl=S.chassis.L/2,hw=S.chassis.W/2;
- ctx.beginPath();ctx.moveTo(-hw,-hl-10);ctx.lineTo(hw,-hl-10);ctx.stroke();
- txtC(0,-hl-15,`${S.chassis.W} mm`,10,C.dim);
- ctx.beginPath();ctx.moveTo(-hw-12,-hl);ctx.lineTo(-hw-12,hl);ctx.stroke();
- txtC(-hw-17,0,`${S.chassis.L} mm`,10,C.dim,'center');
- if(S.drive.config==='4wd'){const wb=S.drive.wheelbase,off=S.drive.axleOffset/100*hl;
-  const dx=Math.abs(D.wheels[0].x)+S.wheel.D/2+10;
-  ctx.beginPath();ctx.moveTo(dx,off-wb/2);ctx.lineTo(dx,off+wb/2);ctx.stroke();
-  txtC(dx+7,off,`WB ${wb}`,9,C.dim);}
- /* CoG */
+ const leftX=Math.min(-hw,...D.wheels.map(wh=>wh.x-wh.hx));
+ const rightX=Math.max(hw,...D.wheels.map(wh=>wh.x+wh.hx));
+ const botY=Math.min(-hl,...D.wheels.map(wh=>wh.y-wh.hy));
+ ctx.strokeStyle=C.dim;ctx.lineWidth=lw(1);
+ ctx.beginPath();ctx.moveTo(-hw,botY-10);ctx.lineTo(hw,botY-10);ctx.stroke();
+ txtC(0,botY-15,`${S.chassis.W} mm`,10,C.dim);
+ ctx.beginPath();ctx.moveTo(leftX-12,-hl);ctx.lineTo(leftX-12,hl);ctx.stroke();
+ txtC(leftX-17,0,`${S.chassis.L} mm`,10,C.dim);
+ if(S.drive.config==='4wd'){const wb=S.drive.wheelbase,off2=S.drive.axleOffset/100*hl;
+  const dx=rightX+10;
+  ctx.beginPath();ctx.moveTo(dx,off2-wb/2);ctx.lineTo(dx,off2+wb/2);ctx.stroke();
+  txtC(dx+8,off2,`WB ${wb}`,9,C.dim);}
+ /* CoG + support hull */
  if(S.ui.cog){const cg=D.cog;
-  const sup=D.wheels.map(wh=>({x:wh.x,y:wh.y}));if(mo.caster)mo.caster.forEach(c=>sup.push(c));
-  if(sup.length>2){ctx.setLineDash([lw(4),lw(4)]);ctx.strokeStyle=D.stable?'rgba(52,211,153,.45)':'rgba(251,191,36,.55)';ctx.lineWidth=lw(1.1);
-   const minX=Math.min(...sup.map(p=>p.x)),maxX=Math.max(...sup.map(p=>p.x)),minY=Math.min(...sup.map(p=>p.y)),maxY=Math.max(...sup.map(p=>p.y));
-   ctx.strokeRect(minX,minY,maxX-minX,maxY-minY);ctx.setLineDash([]);}
+  if(D.hull.length>2){ctx.setLineDash([lw(4),lw(4)]);ctx.strokeStyle=D.stable?'rgba(52,211,153,.45)':'rgba(251,191,36,.55)';ctx.lineWidth=lw(1.1);
+   strokePoly(D.hull);ctx.setLineDash([]);}
   ctx.strokeStyle='#f87171';ctx.lineWidth=lw(1.6);
   ctx.beginPath();ctx.arc(cg.x,cg.y,4,0,TAU);ctx.stroke();
-  ctx.beginPath();ctx.moveTo(cg.x-7,cg.y);ctx.lineTo(cg.x+7,cg.y);ctx.moveTo(cg.x,cg.y-7);ctx.lineTo(cg.x,cg.y+7);ctx.stroke();
-  txtC(cg.x,cg.y+11,`CoG (${fmtN(cg.x)}, ${fmtN(cg.y)})`,9,'#fca5a5');}
- ctx.restore();}
+  ctx.beginPath();ctx.moveTo(cg.x-7,cg.y);ctx.lineTo(cg.x+7,cg.y);ctx.moveTo(cg.x,cg.y-7);ctx.lineTo(cg.x,cg.y+7);ctx.stroke();}
+ ctx.restore();
+ /* screen-space CoG label with backdrop (never overlaps unreadably) */
+ if(S.ui.cog){const sp=w2s(D.cog);const label=`CoG (${fmtN(D.cog.x)}, ${fmtN(D.cog.y)})`;
+  ctx.font="10px 'IBM Plex Mono',monospace";const tw=ctx.measureText(label).width;
+  let lx=sp.x+12,ly=sp.y-14;if(lx+tw+12>w)lx=sp.x-tw-24;if(ly<16)ly=sp.y+22;
+  ctx.fillStyle=blue?'rgba(10,20,36,.88)':'rgba(255,255,255,.9)';
+  ctx.strokeStyle='rgba(248,113,113,.5)';ctx.lineWidth=1;
+  ctx.beginPath();ctx.roundRect(lx-6,ly-9,tw+12,18,5);ctx.fill();ctx.stroke();
+  ctx.fillStyle=blue?'#fca5a5':'#b91c1c';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(label,lx,ly);}
+}
 
 /* canvas interaction */
 let drag=null;const pointers=new Map();let pinch0=0,pinchS=0;
@@ -1385,7 +1474,7 @@ cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);
  const wp=s2w(mx,my);
  for(const k of[...COMP_KEYS].reverse()){const cp=D.comps[k];if(cp.ghost)continue;const b=obb(cp);
   if(Math.abs(wp.x-b.x)<b.w/2&&Math.abs(wp.y-b.y)<b.h/2){
-   pushUndo();drag={mode:'comp',key:k,dx:wp.x-cp.x,dy:wp.y-cp.y};setActiveComp(k);cv.style.cursor='grabbing';return;}}
+   pushUndo();drag={mode:'comp',key:k,dx:wp.x-cp.x,dy:wp.y-cp.y,lx:cp.x,ly:cp.y};setActiveComp(k);cv.style.cursor='grabbing';return;}}
  drag={mode:'pan',sx:mx,sy:my,vx:view.x,vy:view.y};cv.style.cursor='move';});
 cv.addEventListener('pointermove',e=>{
  const r=cv.getBoundingClientRect();const mx=e.clientX-r.left,my=e.clientY-r.top;
@@ -1403,6 +1492,7 @@ cv.addEventListener('pointermove',e=>{
  else{const cp=S.layout[drag.key];let nx=wp.x-drag.dx,ny=wp.y-drag.dy;
   if(S.ui.snap){nx=Math.round(nx);ny=Math.round(ny);}else{nx=Math.round(nx*10)/10;ny=Math.round(ny*10)/10;}
   cp.x=clamp(nx,-200,200);cp.y=clamp(ny,-200,200);
+  if(cp.x!==drag.lx||cp.y!==drag.ly){drag.lx=cp.x;drag.ly=cp.y;SFX.snap();}
   lightRefresh();syncLayoutInputs();}});
 function endPointer(e){pointers.delete(e.pointerId);
  if(drag&&drag.mode==='comp'){schedulePersist();}
@@ -1416,7 +1506,7 @@ cv.addEventListener('wheel',e=>{e.preventDefault();
  layoutDirty=true;updateZoomLbl();},{passive:false});
 cv.addEventListener('dblclick',fitView);
 
-/* ═══════════════ DYNAMICS ═══════════════ */
+/* ═══════════════ DYNAMICS (SIDE VIEW — intentional) ═══════════════ */
 let playing=false,playT=0,simDirty=true,dynDirty=true,particles=[],finishFlash=0;
 const track=$('track'),tctx=track.getContext('2d'),vch=$('vchart'),vctx=vch.getContext('2d');
 function sizeDyn(){[[track,170],[vch,210]].forEach(([c,h])=>{const w=c.parentElement.clientWidth;if(!w)return;
@@ -1449,7 +1539,6 @@ function runSim(){
  $('rT').innerHTML=`${fmtN(tDist,2)}<i> s</i>`;$('rV').innerHTML=`${fmtN(vEnd,2)}<i> m/s</i>`;
  $('rA').innerHTML=`${fmtN(aAvg,2)}<i> m/s²</i>`;$('rBrake').innerHTML=`${fmtN(brake,2)}<i> m</i>`;
  $('rUtil').innerHTML=`${fmtN(Math.min(util,999),0)}<i> %</i>`;$('rPush').innerHTML=`${fmtN(push,2)}<i> kgf</i>`;
- /* mass bars */
  const mm=D.mass;const tot=mm.total;
  $('massTotal').innerHTML=`${fmtN(tot,0)} <i>g total ${S.sim.payload?`(+${S.sim.payload}g payload)`:''}</i>`;
  const bars=[['Sasis',mm.chassis,'#60a5fa'],['Motor',mm.motors,'#fbbf24'],['Ban',mm.wheels,'#a78bfa'],['Baterai',mm.battery,'#34d399'],['Elektronik',mm.elec,'#22d3ee'],['Modul',mm.modules,'#f472b6']];
@@ -1465,18 +1554,22 @@ function buildCurve(){
  s+=`<text x="${x0+cw/2}" y="${H-4}" font-size="8.5" fill="#7f95b8" text-anchor="middle" font-family="IBM Plex Mono">RPM</text>`;
  s+=`<text x="10" y="16" font-size="8.5" fill="#7f95b8" font-family="IBM Plex Mono">kg·cm</text>`;
  s+=`<line x1="${x0}" y1="${y0-chh}" x2="${x0+cw}" y2="${y0}" stroke="#60a5fa" stroke-width="2"/>`;
- s+=`<line x1="${x0}" y1="${y0-chh*clamp(p.crr*p.m*G*p.r/(p.nMot*p.eta*p.Tstall),0,1)}" x2="${x0+cw}" y2="${y0-chh*clamp(p.crr*p.m*G*p.r/(p.nMot*p.eta*p.Tstall),0,1)}" stroke="#f87171" stroke-width="1" stroke-dasharray="4 3"/>`;
- s+=`<text x="${x0+cw-4}" y="${y0-chh*clamp(p.crr*p.m*G*p.r/(p.nMot*p.eta*p.Tstall),0,1)-4}" font-size="7.5" fill="#f87171" text-anchor="end" font-family="IBM Plex Mono">beban rolling</text>`;
+ const loadY=y0-chh*clamp(p.crr*p.m*G*p.r/(p.nMot*p.eta*p.Tstall),0,1);
+ s+=`<line x1="${x0}" y1="${loadY}" x2="${x0+cw}" y2="${loadY}" stroke="#f87171" stroke-width="1" stroke-dasharray="4 3"/>`;
+ s+=`<text x="${x0+cw-4}" y="${loadY-4}" font-size="7.5" fill="#f87171" text-anchor="end" font-family="IBM Plex Mono">beban rolling</text>`;
  s+=`<circle id="curveDot" cx="${x0}" cy="${y0-chh}" r="5" fill="#fbbf24" stroke="#fff" stroke-width="1.5"/>`;
  $('curveSvg').innerHTML=s;}
 function sampleAt(t){if(!DS)return{t:0,v:0,x:0,a:0,slip:false};
  const i=clamp(Math.round(t/DS.sample),0,DS.pts.length-1);return DS.pts[i];}
 function drawTrack(){
  const w=track.width,h=track.height;if(!w||!DS)return;const d=Math.min(window.devicePixelRatio||1,2);
- tctx.setTransform(1,0,0,1,0,0);tctx.clearRect(0,0,w,h);
- const g=tctx;const pad=54*d,ground=h-30*d;
+ const g=tctx;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,h);
+ const pad=54*d,ground=h-30*d;
  const scale=(w-pad-70*d)/DS.dist;
  const sm=sampleAt(playT);
+ /* POV label */
+ g.fillStyle='#3d5578';g.font=`${9*d}px 'IBM Plex Mono'`;g.textAlign='right';
+ g.fillText('SIDE VIEW · XZ',w-12*d,16*d);
  /* ground */
  g.strokeStyle='#22385c';g.lineWidth=2*d;g.beginPath();g.moveTo(14*d,ground);g.lineTo(w-14*d,ground);g.stroke();
  const step=DS.dist<=1?.25:DS.dist<=2.5?.5:1;
@@ -1490,17 +1583,15 @@ function drawTrack(){
  for(let r=0;r<3;r++)for(let c=0;c<4;c++){g.fillStyle=(r+c)%2?'#e9f2ff':'#0e1a2e';
   g.fillRect(fx+c*5*d,ground-46*d+r*5*d,5*d,5*d);}
  if(finishFlash>0){g.fillStyle=`rgba(52,211,153,${finishFlash*.25})`;g.fillRect(0,0,w,h);finishFlash-=.03;}
- /* robot real-scale */
+ /* robot side profile */
  const rwPx=Math.max(6*d,S.wheel.D/2000*scale);
  const lenPx=Math.max(30*d,S.chassis.L/1000*scale);
  const rx=pad+sm.x*scale;
  const bodyH=Math.max(10*d,rwPx*.9);
  const pitch=clamp(-sm.a*.015,-.09,.09);
- /* speed lines */
  if(sm.v>D.ph.v0*.5){g.strokeStyle='rgba(34,211,238,.35)';g.lineWidth=1.4*d;
   for(let i=0;i<3;i++){const yy=ground-rwPx*(0.6+i*.7);g.beginPath();
    g.moveTo(rx-lenPx/2-8*d-i*7*d,yy);g.lineTo(rx-lenPx/2-22*d-i*10*d-sm.v*6*d,yy);g.stroke();}}
- /* slip particles */
  if(playing&&sm.slip&&particles.length<80)for(let i=0;i<2;i++)
   particles.push({x:rx-lenPx*.3,y:ground-2*d,vx:(-40-Math.random()*70)*d,vy:(-20-Math.random()*50)*d,life:1});
  particles=particles.filter(p2=>p2.life>0);
@@ -1511,7 +1602,7 @@ function drawTrack(){
  g.beginPath();g.roundRect(-lenPx/2,-bodyH,lenPx,bodyH,3*d);g.fill();g.stroke();
  g.fillStyle='#e879f9';g.fillRect(-lenPx*.14,-bodyH-4*d,lenPx*.28,4*d);
  g.restore();
- /* wheels spinning */
+ /* side view wheels = circles (correct POV here) */
  const theta=sm.x/(S.wheel.D/2000);
  for(const off of[-lenPx*.3,lenPx*.3]){const wx=rx+off,wy=ground-rwPx;
   g.fillStyle='rgba(251,191,36,.14)';g.strokeStyle='#fbbf24';g.lineWidth=1.8*d;
@@ -1521,7 +1612,6 @@ function drawTrack(){
    g.beginPath();g.moveTo(wx,wy);g.lineTo(wx+rwPx*.8*Math.cos(a),wy+rwPx*.8*Math.sin(a));g.stroke();}}
  if(sm.slip){g.fillStyle='#fbbf24';g.font=`${10*d}px 'IBM Plex Mono'`;g.textAlign='left';
   g.fillText('⚠ SLIP',rx+lenPx/2+8*d,ground-rwPx*2);}
- /* progress label */
  g.fillStyle='#9db4d6';g.font=`${10*d}px 'IBM Plex Mono'`;g.textAlign='left';
  g.fillText(`x = ${fmtN(sm.x,2)} m / ${fmtN(DS.dist,1)} m`,14*d,20*d);}
 function drawVChart(){
@@ -1535,34 +1625,28 @@ function drawVChart(){
   g.fillStyle='#5f7799';g.textAlign='right';g.fillText(fmtN(vMax*i/4,1),x0-6*d,y+3*d);
   const x=x0+cw*i/4;g.textAlign='center';g.fillText(fmtN(tMax*i/4,1)+'s',x,y0+15*d);}
  g.fillStyle='#7f95b8';g.textAlign='left';g.fillText('v (m/s)',x0,16*d);
- g.textAlign='right';g.fillText('— v(t)   ─ ─ batas traksi',x0+cw,16*d);
- /* no-load line */
+ g.textAlign='right';g.fillText('— v(t)   ─ ─ no-load',x0+cw,16*d);
  g.strokeStyle='rgba(96,165,250,.4)';g.setLineDash([4*d,4*d]);g.lineWidth=1*d;
  const yNL=y0-chh*(D.ph.v0/vMax);g.beginPath();g.moveTo(x0,yNL);g.lineTo(x0+cw,yNL);g.stroke();g.setLineDash([]);
  const idx=clamp(Math.round(playT/DS.sample),0,DS.pts.length-1);
- /* area */
  g.beginPath();g.moveTo(x0,y0);
  for(let i=0;i<=idx;i++){const p2=DS.pts[i];g.lineTo(x0+p2.t/tMax*cw,y0-p2.v/vMax*chh);}
  const lastP=DS.pts[idx];g.lineTo(x0+lastP.t/tMax*cw,y0);g.closePath();
  const gr=g.createLinearGradient(0,y0-chh,0,y0);gr.addColorStop(0,'rgba(34,211,238,.3)');gr.addColorStop(1,'rgba(34,211,238,.02)');
  g.fillStyle=gr;g.fill();
- /* line, red where slip */
  g.lineWidth=2*d;let prev=null;
  for(let i=0;i<=idx;i++){const p2=DS.pts[i];const X=x0+p2.t/tMax*cw,Y=y0-p2.v/vMax*chh;
   if(prev){g.strokeStyle=p2.slip?'#f87171':'#22d3ee';g.beginPath();g.moveTo(prev.x,prev.y);g.lineTo(X,Y);g.stroke();}
   prev={x:X,y:Y};}
- /* playhead */
  if(prev){g.fillStyle='#fff';g.strokeStyle='#22d3ee';g.lineWidth=2*d;
   g.beginPath();g.arc(prev.x,prev.y,4*d,0,TAU);g.fill();g.stroke();
   g.setLineDash([3*d,3*d]);g.strokeStyle='rgba(255,255,255,.25)';g.lineWidth=1*d;
   g.beginPath();g.moveTo(prev.x,y0);g.lineTo(prev.x,prev.y);g.stroke();g.setLineDash([]);}
- /* curve dot */
  const cd=$('curveDot');
- if(cd){const om=smV()/D.ph.r;const T=Math.max(0,D.ph.Tstall*(1-om/D.ph.w0));
+ if(cd){const om=sampleAt(playT).v/D.ph.r;const T=Math.max(0,D.ph.Tstall*(1-om/D.ph.w0));
   const Tkg=S.motor.stall*(S.sim.volt/S.motor.volt);
   cd.setAttribute('cx',38+clamp(om/D.ph.w0,0,1)*204);
   cd.setAttribute('cy',118-clamp(Tkg>0?T/(Tkg*.0980665):0,0,1)*96);}}
-function smV(){return sampleAt(playT).v;}
 function updateLive(){const sm=sampleAt(playT);
  $('liveT').textContent=fmtN(sm.t,2)+' s';$('liveV').textContent=fmtN(sm.v,2)+' m/s';
  $('liveA').textContent=fmtN(sm.a,1)+' m/s²';$('liveX').textContent=fmtN(sm.x,2)+' m';}
@@ -1612,14 +1696,14 @@ function setActiveComp(k){activeComp=k;syncLayoutInputs();layoutDirty=true;}
 function updateReadouts(){
  const rd={};
  rd.plate=`Luas bersih ${fmtN(D.area,0)} mm² · plat ${DB.plate[S.chassis.mat].name} ${S.chassis.T}mm ≈ ${fmtN(D.mass.chassis,0)} g`;
- rd.notch=`${D.notchMax>0?`✂ Sasis mengalah ${fmtN(D.notchMax,1)} mm (coakan roda) — boolean cut otomatis`:'✓ Tidak ada tabrakan ban–sasis'}`;
- rd.wgap=`Gap aktual ujung ban → tepi sasis: ${fmtN(D.clearMin,2)} mm (min. semua roda) · target ${S.drive.clearance} mm ${D.clearMin>=S.drive.clearance-.05?'✓':'✕'}`;
+ rd.notch=D.notchMax>0?`✂ Sasis mengalah ${fmtN(D.notchMax,1)} mm — coakan rounded-rect ${S.wheel.W+2*S.drive.clearance}×${S.wheel.D+2*S.drive.clearance} mm (top-view)`:'✓ Tidak ada tabrakan ban–sasis';
+ rd.wgap=`Gap aktual tapak ban → tepi sasis: ${fmtN(D.clearMin,2)} mm (min. semua roda) · target ${S.drive.clearance} mm ${D.clearMin>=S.drive.clearance-.05?'✓':'✕'}`;
  rd.minfo=`Fisik: ${S.motor.L}×${S.motor.W} mm · Shaft Ø${S.motor.shaft} · ${S.motor.weight} g · stall ${S.motor.stall} kg·cm`;
  const wm=Math.PI/4*S.wheel.D*S.wheel.D*S.wheel.W*DB.mats[S.wheel.material].rho*.8;
- rd.winfo=`μ = ${DB.mats[S.wheel.material].mu} · ${fmtN(wm,0)} g/roda · v₀ ${fmtN(D.ph.v0,2)} m/s @ ${fmtN(S.sim.volt,1)}V`;
+ rd.winfo=`μ = ${DB.mats[S.wheel.material].mu} · ${fmtN(wm,0)} g/roda · footprint top-view ${S.wheel.W}×${S.wheel.D} mm · v₀ ${fmtN(D.ph.v0,2)} m/s @ ${fmtN(S.sim.volt,1)}V`;
  const pk=packDims(S.elec.cell,S.elec.count,S.elec.arr);
  rd.pack=`Paket ${fmtN(pk.w,0)}×${fmtN(pk.l,0)} mm · ${fmtN(pk.v,1)} V · ${pk.wt} g`;
- rd.cog=`CoG (${fmtN(D.cog.x,1)}, ${fmtN(D.cog.y,1)}) mm · ${D.stable?'✓ stabil dalam support polygon':'⚠ dekat tepi support'}`;
+ rd.cog=`CoG (${fmtN(D.cog.x,1)}, ${fmtN(D.cog.y,1)}) mm · ${D.stable?'✓ stabil dalam hull tapak ban':'⚠ dekat tepi support'}`;
  rd.speed=`v₀ ${fmtN(D.ph.v0,2)} m/s · v-beban ${fmtN(D.ph.vLoad,2)} m/s · torsi total ${fmtN(S.motor.stall*D.ph.nMot,1)} kg·cm (${D.ph.nMot} motor)`;
  qsa('[data-read]').forEach(el=>{const k=el.dataset.read;if(rd[k]!=null)el.textContent=rd[k];});
  const pn=D.power.notes;const worst=pn.some(n=>n.level==='err')?'err':pn.some(n=>n.level==='warn')?'warn':'ok';
@@ -1669,7 +1753,7 @@ function pushUndo(force){const now=Date.now();
 function updateUndoBtns(){$('btnUndo').disabled=!undoStack.length;$('btnRedo').disabled=!redoStack.length;}
 function doUndo(){if(!undoStack.length)return;redoStack.push(clone(S));S=undoStack.pop();afterRestore();toast('↩ Undo','ok');}
 function doRedo(){if(!redoStack.length)return;undoStack.push(clone(S));S=redoStack.pop();afterRestore();toast('↪ Redo','ok');}
-function afterRestore(){pruneMap();rebind();rebuildPinRows();refreshAll();updateUndoBtns();}
+function afterRestore(){pruneMap();rebind();rebuildPinRows();refreshAll();updateUndoBtns();syncSoundBtn();}
 function schedulePersist(){clearTimeout(persistTimer);persistTimer=setTimeout(()=>store.set('robocad.last',S),500);}
 
 /* toast */
@@ -1720,7 +1804,7 @@ $('btnResetLayout').onclick=()=>{pushUndo(true);
  S.layout={bat:{x:0,y:26,rot:0},mcu:{x:0,y:-38,rot:0},drv:{x:0,y:-8,rot:0},reg:{x:-34,y:2,rot:90}};
  lightRefresh();schedulePersist();syncLayoutInputs();toast('Layout direset','ok');};
 $('btnAuto').onclick=()=>{pushUndo(true);autoArrange();lightRefresh();schedulePersist();syncLayoutInputs();
- toast('⚡ Auto-arrange selesai — komponen diposisikan bebas tabrakan','ok');};
+ SFX.ok();toast('⚡ Auto-arrange selesai — komponen bebas tabrakan','ok');};
 function autoArrange(){
  const anchors={bat:{x:0,y:-S.chassis.L*.22},drv:{x:0,y:0},mcu:{x:0,y:S.chassis.L*.25},reg:{x:-S.chassis.W*.25,y:S.chassis.L*.05}};
  const placed=[];
@@ -1730,7 +1814,7 @@ function autoArrange(){
    const b={x,y,w:b0.w,h:b0.h,corners:[{x:x-b0.w/2,y:y-b0.h/2},{x:x+b0.w/2,y:y-b0.h/2},{x:x+b0.w/2,y:y+b0.h/2},{x:x-b0.w/2,y:y+b0.h/2}]};
    let pen=0;
    if(b.corners.some(c=>!ptInPoly(c,D.poly)))pen+=10000;
-   if(D.wheels.some(w2=>b.corners.some(c=>Math.hypot(c.x-w2.x,c.y-w2.y)<w2.r)))pen+=8000;
+   if(D.wheels.some(w2=>aabbOverlap(b,{x:w2.x,y:w2.y,w:2*(w2.hx+S.drive.clearance),h:2*(w2.hy+S.drive.clearance)})))pen+=8000;
    if(D.motors.some(m=>aabbOverlap(b,{x:m.x,y:m.y,w:m.w,h:m.h})))pen+=5000;
    if(placed.some(p2=>aabbOverlap(b,p2)))pen+=4000;
    const score=pen+Math.hypot(x-anchors[k].x,y-anchors[k].y)+Math.abs(x)*.15;
@@ -1739,7 +1823,9 @@ function autoArrange(){
    placed.push({x:best.x,y:best.y,w:b0.w,h:b0.h});}
   derive();}}
 /* pins */
-$('btnAutoMap').onclick=()=>{pushUndo(true);autoMap();rebuildPinRows();refreshAll();toast('⚡ Auto-map GPIO selesai — lihat validasi','ok');};
+$('btnAutoMap').onclick=()=>{pushUndo(true);autoMap();rebuildPinRows();refreshAll();
+ if(V.err)SFX.err();else SFX.ok();
+ toast('⚡ Auto-map GPIO selesai — lihat validasi',V.err?'warn':'ok');};
 $('btnClearMap').onclick=()=>{pushUndo(true);S.pins.map={};rebuildPinRows();refreshAll();toast('Pin map dikosongkan','warn');};
 /* toolbar */
 const uiToggle=(btn,key)=>{$(btn).onclick=()=>{S.ui[key]=!S.ui[key];$(btn).classList.toggle('on',S.ui[key]);layoutDirty=true;schedulePersist();};};
@@ -1750,8 +1836,12 @@ $('btnFit').onclick=fitView;
 $('btnFocus').onclick=()=>{document.body.classList.add('focus');setTimeout(()=>{sizeCanvas();fitView();},260);};
 $('btnUnfocus').onclick=()=>{document.body.classList.remove('focus');setTimeout(()=>{sizeCanvas();fitView();},260);};
 $('btnWide').onclick=()=>document.body.classList.toggle('wide');
+/* sound toggle */
+function syncSoundBtn(){const b=$('btnSound');b.textContent=S.ui.sound?'🔊':'🔇';b.classList.toggle('off',!S.ui.sound);
+ b.title=S.ui.sound?'Suara UI: ON — klik untuk mute':'Suara UI: MUTED — klik untuk aktifkan';}
+$('btnSound').onclick=()=>{S.ui.sound=!S.ui.sound;syncSoundBtn();schedulePersist();if(S.ui.sound)SFX.ok();};
 /* dyn */
-$('btnPlay').onclick=()=>{if(curView!=='dyn')setView('dyn');setPlaying(!playing);};
+$('btnPlay').onclick=()=>{if(curView!=='dyn')setView('dyn');const willPlay=!playing;setPlaying(willPlay);if(willPlay)SFX.start();};
 $('btnReset').onclick=()=>{playT=0;particles=[];setPlaying(false);dynDirty=true;};
 /* wire */
 qsa('.lchip').forEach(b=>b.onclick=()=>{b.classList.toggle('off');
@@ -1780,26 +1870,27 @@ $('btnSaveBrowser').onclick=()=>{const name=($('saveName').value.trim()||'Desain
  S.meta.name=name;const list=getDesigns().filter(d=>d.name!==name);
  list.unshift({name,ts:Date.now(),state:clone(S)});store.set('robocad.designs',list.slice(0,20));
  store.set('robocad.last',S);updateStatus();$('mSave').classList.remove('open');
- toast(`💾 "${name}" tersimpan di browser`,'ok');};
+ SFX.ok();toast(`💾 "${name}" tersimpan di browser`,'ok');};
 $('btnSaveFile').onclick=()=>{const name=($('saveName').value.trim()||S.meta.name).slice(0,40);S.meta.name=name;updateStatus();
- dl(name.replace(/\s+/g,'_')+'.json',JSON.stringify(S,null,1),'application/json');toast('📥 File proyek .json diunduh','ok');};
+ dl(name.replace(/\s+/g,'_')+'.json',JSON.stringify(S,null,1),'application/json');SFX.ok();toast('📥 File proyek .json diunduh','ok');};
 $('btnPickFile').onclick=()=>$('fileInput').click();
+function mergeState(j){const def=defaultState();
+ return{...def,...j,chassis:{...def.chassis,...j.chassis},drive:{...def.drive,...j.drive},motor:{...def.motor,...j.motor},
+  wheel:{...def.wheel,...j.wheel},module:{...def.module,...j.module},elec:{...def.elec,...j.elec},
+  layout:{...def.layout,...j.layout},pins:{...def.pins,...j.pins},sim:{...def.sim,...j.sim},ui:{...def.ui,...j.ui},meta:{...def.meta,...j.meta}};}
 $('fileInput').onchange=e=>{const f=e.target.files[0];if(!f)return;
  const rd=new FileReader();rd.onload=()=>{try{const j=JSON.parse(rd.result);
   if(!j.chassis||!j.drive)throw new Error('bukan proyek RoboCAD');
-  pushUndo(true);const def=defaultState();
-  S={...def,...j,chassis:{...def.chassis,...j.chassis},drive:{...def.drive,...j.drive},motor:{...def.motor,...j.motor},
-   wheel:{...def.wheel,...j.wheel},module:{...def.module,...j.module},elec:{...def.elec,...j.elec},
-   layout:{...def.layout,...j.layout},pins:{...def.pins,...j.pins},sim:{...def.sim,...j.sim},ui:{...def.ui,...j.ui},meta:{...def.meta,...j.meta}};
-  pruneMap();rebind();rebuildPinRows();refreshAll();fitView();
-  $('mOpen').classList.remove('open');toast(`📂 "${S.meta.name}" dimuat`,'ok');
- }catch(err){toast('File tidak valid: '+err.message,'err');}};
+  pushUndo(true);S=mergeState(j);
+  pruneMap();rebind();rebuildPinRows();refreshAll();fitView();syncSoundBtn();
+  $('mOpen').classList.remove('open');SFX.ok();toast(`📂 "${S.meta.name}" dimuat`,'ok');
+ }catch(err){SFX.err();toast('File tidak valid: '+err.message,'err');}};
  rd.readAsText(f);e.target.value='';};
 function renderSavedList(){const list=getDesigns();
  $('savedList').innerHTML=list.length?list.map((d,i)=>`<div class="sitem"><b>${d.name}</b><small>${new Date(d.ts).toLocaleDateString('id-ID')}</small><button class="btn" data-load="${i}">Buka</button><button class="btn" data-del="${i}" style="color:var(--red)">✕</button></div>`).join('')
  :'<div class="note">Belum ada desain tersimpan di browser.</div>';
  qsa('[data-load]').forEach(b=>b.onclick=()=>{pushUndo(true);S=clone(getDesigns()[+b.dataset.load].state);
-  pruneMap();rebind();rebuildPinRows();refreshAll();fitView();$('mOpen').classList.remove('open');toast(`📂 "${S.meta.name}" dimuat`,'ok');});
+  pruneMap();rebind();rebuildPinRows();refreshAll();fitView();syncSoundBtn();$('mOpen').classList.remove('open');toast(`📂 "${S.meta.name}" dimuat`,'ok');});
  qsa('[data-del]').forEach(b=>b.onclick=()=>{const list2=getDesigns();const removed=list2.splice(+b.dataset.del,1)[0];
   store.set('robocad.designs',list2);renderSavedList();
   toast(`🗑 "${removed.name}" dihapus`,'warn',{label:'Undo',fn:()=>{const l3=getDesigns();l3.push(removed);store.set('robocad.designs',l3);renderSavedList();}});});}
@@ -1818,13 +1909,13 @@ document.addEventListener('keydown',e=>{
    const st=e.shiftKey?5:1;const c=S.layout[activeComp];
    if(e.key==='ArrowLeft')c.x-=st;if(e.key==='ArrowRight')c.x+=st;
    if(e.key==='ArrowUp')c.y+=st;if(e.key==='ArrowDown')c.y-=st;
-   lightRefresh();schedulePersist();syncLayoutInputs();break;}
+   SFX.snap();lightRefresh();schedulePersist();syncLayoutInputs();break;}
   case'r':case'R':pushUndo();S.layout[activeComp].rot=(S.layout[activeComp].rot+90)%360;lightRefresh();schedulePersist();syncLayoutInputs();break;
   case'g':case'G':$('btnGrid').click();break;
   case'b':case'B':$('btnBlue').click();break;
   case'f':case'F':if(curView==='layout')fitView();break;
   case'1':setView('layout');break;case'2':setView('dyn');break;case'3':setView('wire');break;
-  case' ':if(curView==='dyn'){e.preventDefault();setPlaying(!playing);}break;
+  case' ':if(curView==='dyn'){e.preventDefault();$('btnPlay').click();}break;
   case'Escape':qsa('.modal.open').forEach(m=>m.classList.remove('open'));break;}});
 $('btnUndo').onclick=doUndo;$('btnRedo').onclick=doRedo;
 /* PWA install */
@@ -1845,7 +1936,7 @@ function tick(ts){
  if(curView==='dyn'){
   if(simDirty||!DS){simDirty=false;runSim();}
   if(playing){playT+=dt*S.sim.timescale;
-   if(playT>=DS.tEnd){playT=DS.tEnd;setPlaying(false);finishFlash=1;}}
+   if(playT>=DS.tEnd){playT=DS.tEnd;setPlaying(false);finishFlash=1;SFX.finish();}}
   if(playing||dynDirty){dynDirty=false;drawTrack();drawVChart();updateLive();}
   else if(finishFlash>0){drawTrack();}}
  if(curView==='wire'&&wireDirty){wireDirty=false;validatePins();buildSchematic();
@@ -1855,19 +1946,15 @@ function tick(ts){
 /* ═══════════════ INIT ═══════════════ */
 (function init(){
  const saved=store.get('robocad.last');
- if(saved&&saved.chassis){const def=defaultState();
-  S={...def,...saved,chassis:{...def.chassis,...saved.chassis},drive:{...def.drive,...saved.drive},
-   motor:{...def.motor,...saved.motor},wheel:{...def.wheel,...saved.wheel},module:{...def.module,...saved.module},
-   elec:{...def.elec,...saved.elec},layout:{...def.layout,...saved.layout},pins:{...def.pins,...saved.pins},
-   sim:{...def.sim,...saved.sim},ui:{...def.ui,...saved.ui},meta:{...def.meta,...saved.meta}};}
+ if(saved&&saved.chassis)S=mergeState(saved);
  else PRESETS.soccer4(S);
  pruneMap();
  if(!Object.keys(S.pins.map).length)autoMap();
- rebind();rebuildPinRows();derive();updateReadouts();updateStatus();updateUndoBtns();
+ rebind();rebuildPinRows();derive();updateReadouts();updateStatus();updateUndoBtns();syncSoundBtn();
  ['btnGrid','btnCog','btnBlue','btnSnap'].forEach((id,i)=>$(id).classList.toggle('on',S.ui[['grid','cog','blue','snap'][i]]));
  requestAnimationFrame(()=>{sizeCanvas();fitView();});
  requestAnimationFrame(tick);
- setTimeout(()=>toast('👋 RoboCAD siap — preset '+S.meta.name+' dimuat. Coba tab ⚡ Dinamika & 🔌 Wiring!','ok'),600);
+ setTimeout(()=>toast('👁️ POV diperbaiki: TOP VIEW — ban kini persegi panjang (W×D), coakan sasis mengikuti. Side view hanya di tab Dinamika.','ok'),600);
 })();
 </script>
 </body>
