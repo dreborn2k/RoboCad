@@ -48,9 +48,6 @@
     user-select: none;
   }
 
-  /* ==========================================================================
-     HEADER ATAS (48PX)
-     ========================================================================== */
   header {
     height: 48px;
     min-height: 48px;
@@ -179,9 +176,6 @@
     background-color: #047857;
   }
 
-  /* ==========================================================================
-     WORKSPACE LAYOUT (DESKTOP >= 768PX)
-     ========================================================================== */
   .workspace {
     display: flex;
     flex: 1;
@@ -231,9 +225,6 @@
     border-radius: 4px;
   }
 
-  /* ==========================================================================
-     COLLAPSIBLE ACCORDION CARD STYLES
-     ========================================================================== */
   .acc-card {
     background-color: var(--bg-card);
     border: 1px solid var(--border);
@@ -348,7 +339,6 @@
     gap: 9px;
   }
 
-  /* FORM CONTROLS */
   .field {
     display: flex;
     flex-direction: column;
@@ -466,7 +456,6 @@
     color: #fcd34d;
   }
 
-  /* CUSTOM COMPONENT POSITION CONTROLLER BOX */
   .comp-inspector {
     background-color: #0d1422;
     border: 1px solid #2b3c58;
@@ -521,9 +510,6 @@
     background-color: #334155;
   }
 
-  /* ==========================================================================
-     MAIN VIEWPORT AREA (KANAN PADA DESKTOP / ATAS PADA MOBILE)
-     ========================================================================== */
   .viewport-area {
     flex: 1;
     display: flex;
@@ -560,7 +546,6 @@
     cursor: grabbing;
   }
 
-  /* Floating Toolbar */
   .floating-toolbar {
     position: absolute;
     top: 10px;
@@ -657,7 +642,6 @@
     color: var(--accent);
   }
 
-  /* Telemetry Bar Bawah (1 Baris Ringkas) */
   .telemetry-bar {
     height: 36px;
     min-height: 36px;
@@ -722,9 +706,6 @@
     border: 1px solid rgba(239, 68, 68, 0.45);
   }
 
-  /* ==========================================================================
-     MODAL SAVE AS & OPEN DESIGN
-     ========================================================================== */
   .modal-backdrop {
     position: fixed;
     inset: 0;
@@ -804,9 +785,6 @@
     color: var(--text-muted);
   }
 
-  /* ==========================================================================
-     RESPONSIVE MOBILE / HP (< 768PX)
-     ========================================================================== */
   @media (max-width: 767px) {
     .project-tag {
       display: none;
@@ -905,7 +883,6 @@
     }
   }
 
-  /* Toast Notification */
   #toast {
     position: fixed;
     top: 58px;
@@ -932,10 +909,8 @@
 </head>
 <body>
 
-<!-- HIDDEN FILE INPUT UNTUK OPEN FILE .JSON -->
 <input type="file" id="openDesignFileInput" accept=".json,.robocad.json" style="display:none;" onchange="handleFileImport(event)">
 
-<!-- HEADER ATAS (48PX) -->
 <header>
   <div class="header-left">
     <div class="brand">
@@ -974,10 +949,8 @@
   </div>
 </header>
 
-<!-- WORKSPACE UTAMA -->
 <div class="workspace">
 
-  <!-- PANEL PENGATURAN BERBASIS ACCORDION / CARD COLLAPSE -->
   <aside class="panel-settings" id="panelSettings">
     <div class="drawer-handle-bar" onclick="cycleDrawerHeight()">
       <span class="drawer-label">⚙️ Parameter CAD & Komponen</span>
@@ -1210,7 +1183,7 @@
         </div>
       </div>
 
-      <!-- CARD 4: SPESIFIKASI BAN (SKALA FISIK AKURAT) -->
+      <!-- CARD 4: SPESIFIKASI BAN -->
       <div class="acc-card" id="card4">
         <button type="button" class="acc-header" onclick="toggleCard('card4')">
           <div class="acc-title-wrap">
@@ -1282,7 +1255,6 @@
         <div class="acc-body-wrap">
           <div class="acc-body-inner">
             <div class="acc-content">
-              <!-- Soccer Bot Controls -->
               <div id="roleSoccerBox" class="field" style="gap:8px;">
                 <div class="field">
                   <label>Diameter Bola Standar</label>
@@ -1304,7 +1276,6 @@
                 </div>
               </div>
 
-              <!-- Line Follower Controls -->
               <div id="roleLfBox" class="field" style="display:none; gap:8px;">
                 <div class="grid-2">
                   <div class="field">
@@ -1327,7 +1298,6 @@
                 </div>
               </div>
 
-              <!-- Sumo Bot Controls -->
               <div id="roleSumoBox" class="field" style="display:none; gap:8px;">
                 <div class="grid-3">
                   <div class="field">
@@ -1526,7 +1496,6 @@
     </div>
   </aside>
 
-  <!-- AREA UTAMA KANAN (DESKTOP) / ATAS (MOBILE): LIVE PREVIEW CAD 2D -->
   <main class="viewport-area">
     <div class="canvas-container" id="canvasContainer">
       <div class="floating-toolbar">
@@ -1550,7 +1519,6 @@
       <canvas id="cadCanvas"></canvas>
     </div>
 
-    <!-- 1 Baris Telemetry Bar Ringkas -->
     <div class="telemetry-bar">
       <div class="tele-group">
         <span class="tele-item">Speed: <strong id="teleSpeed">2.01 m/s</strong></span>
@@ -1732,7 +1700,7 @@ function setProjectName(name) {
 function serializeDesign(customName) {
   return {
     app: "RoboCAD2D",
-    version: 2,
+    version: 3,
     projectName: customName || currentProjectName,
     savedAt: new Date().toISOString(),
     inputs: {
@@ -2703,7 +2671,7 @@ function computeGeometry() {
 }
 
 // ============================================================================
-// 8. CHASSIS OUTLINE (INTEGRATED WHEEL CUTOUTS), WEIGHT POCKETS & DRILL HOLES
+// 8. CHASSIS OUTLINE (CLEAN CLOSED OUTER LOOP WITH WHEEL CUTOUTS), POCKETS & DRILL
 // ============================================================================
 function getBaseChassisOutline() {
   const { L, W, shape, cornerRadius, frontTaperRatio, role, pocketDepth, pocketWidth } = state;
@@ -2761,7 +2729,6 @@ function getBaseChassisOutline() {
     ];
   }
 
-  // Soccer Bot Front Ball Pocket Cutout (menyatu dengan garis luar)
   if (role === "soccer" && pocketDepth > 2 && shape !== "oval") {
     const pHalfW = Math.min(hw - 6, pocketWidth / 2);
     const out = [];
@@ -2785,80 +2752,103 @@ function getBaseChassisOutline() {
   return pts;
 }
 
-function getEdgeXAtY(poly, side, targetY) {
-  let bestX = side === "R" ? state.W / 2 : -state.W / 2;
-  let found = false;
-  for (let i = 0; i < poly.length; i++) {
-    const p1 = poly[i];
-    const p2 = poly[(i + 1) % poly.length];
-    if ((p1.y <= targetY && p2.y >= targetY) || (p2.y <= targetY && p1.y >= targetY)) {
-      if (Math.abs(p2.y - p1.y) < 1e-6) continue;
-      const t = (targetY - p1.y) / (p2.y - p1.y);
-      const x = p1.x + t * (p2.x - p1.x);
-      if (side === "R" && x >= 0) {
-        if (!found || x > bestX) { bestX = x; found = true; }
-      } else if (side === "L" && x <= 0) {
-        if (!found || x < bestX) { bestX = x; found = true; }
+function getSideXAtY(side, targetY) {
+  const { L, W, shape, cornerRadius, frontTaperRatio } = state;
+  const hw = W / 2;
+  const hl = L / 2;
+  const dir = side === "R" ? 1 : -1;
+
+  if (shape === "oval") {
+    const ratio = Math.min(0.99, Math.abs(targetY) / hl);
+    return dir * hw * Math.sqrt(Math.max(0, 1 - ratio * ratio));
+  }
+
+  if (shape === "tapered") {
+    const fHw = (W * (frontTaperRatio / 100)) / 2;
+    const splitY = -hl * 0.05;
+    if (targetY <= splitY) return dir * hw;
+    const t = (targetY - splitY) / (hl - splitY);
+    return dir * (hw + t * (fHw - hw));
+  }
+
+  if (shape === "rounded") {
+    const r = Math.min(cornerRadius, hw * 0.44, hl * 0.44);
+    if (r <= 0.5) return dir * hw;
+    if (targetY > hl - r) {
+      const dy = targetY - (hl - r);
+      return dir * (hw - r + Math.sqrt(Math.max(0, r * r - dy * dy)));
+    }
+    if (targetY < -hl + r) {
+      const dy = (-hl + r) - targetY;
+      return dir * (hw - r + Math.sqrt(Math.max(0, r * r - dy * dy)));
+    }
+    return dir * hw;
+  }
+
+  const ch = Math.max(Math.min(cornerRadius, hw * 0.44, hl * 0.44), 8);
+  if (targetY > hl - ch) {
+    const t = (targetY - (hl - ch)) / ch;
+    return dir * (hw - t * ch);
+  }
+  if (targetY < -hl + ch * 0.6) {
+    const t = ((-hl + ch * 0.6) - targetY) / (ch * 0.6);
+    return dir * (hw - t * ch * 0.6);
+  }
+  return dir * hw;
+}
+
+function makeDogboneCornerArc(side, cornerType, innerX, cornerY, emDia) {
+  const r = emDia / 2;
+  if (r <= 0.05) return [{ x: innerX, y: cornerY }];
+
+  const d = r * 0.70710678;
+  const inDir = side === "R" ? -1 : 1;
+  const yDir = cornerType === "top" ? 1 : -1;
+
+  const cx = innerX + inDir * d;
+  const cy = cornerY + yDir * d;
+
+  const aVert = Math.atan2(cornerY - cy, innerX - cx);
+  const aHoriz = Math.atan2(cornerY - cy, (cx + inDir * d) - cx);
+
+  let diff = aHoriz - aVert;
+  while (diff > Math.PI) diff -= Math.PI * 2;
+  while (diff < -Math.PI) diff += Math.PI * 2;
+
+  const pts = [];
+  const segs = 8;
+  for (let i = 0; i <= segs; i++) {
+    const a = aVert + diff * (i / segs);
+    pts.push({ x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r });
+  }
+  return pts;
+}
+
+function mergeWheelIntervals(rawWells, safeLimitY) {
+  const sorted = rawWells
+    .map(w => ({
+      yMin: Math.max(-safeLimitY, w.yMin),
+      yMax: Math.min(safeLimitY, w.yMax),
+      innerX: w.side === "R" ? w.xMin : w.xMax
+    }))
+    .filter(w => w.yMax > w.yMin + 2)
+    .sort((a, b) => a.yMin - b.yMin);
+
+  const merged = [];
+  for (const w of sorted) {
+    if (!merged.length) {
+      merged.push({ ...w });
+    } else {
+      const prev = merged[merged.length - 1];
+      if (w.yMin <= prev.yMax + 3.0) {
+        prev.yMax = Math.max(prev.yMax, w.yMax);
+        prev.innerX = w.innerX;
+      } else {
+        merged.push({ ...w });
       }
     }
   }
-  return bestX;
-}
-
-function makeDogboneNotchVertices(side, outerY1, outerY2, innerX, yLow, yHigh, emDia) {
-  const pts = [];
-  const r = emDia / 2;
-  if (r <= 0.05) {
-    pts.push({ x: innerX, y: outerY1 });
-    pts.push({ x: innerX, y: outerY2 });
-    return pts;
-  }
-
-  const d = r * 0.70710678;
-  const dir = side === "R" ? -1 : 1;
-  const segs = 8;
-
-  const isLow1 = Math.abs(outerY1 - yLow) < 0.01;
-  const cx1 = innerX + dir * d;
-  const cy1 = outerY1 + (isLow1 ? -d : d);
-  const startA1 = isLow1 ? Math.atan2(d, -dir * d) : Math.atan2(-d, -dir * d);
-  const endA1 = isLow1 ? Math.atan2(-d, dir * d) : Math.atan2(d, dir * d);
-  let sweep1 = endA1 - startA1;
-  if (side === "R") {
-    if (isLow1 && sweep1 > 0) sweep1 -= Math.PI * 2;
-    if (!isLow1 && sweep1 < 0) sweep1 += Math.PI * 2;
-  } else {
-    if (isLow1 && sweep1 < 0) sweep1 += Math.PI * 2;
-    if (!isLow1 && sweep1 > 0) sweep1 -= Math.PI * 2;
-  }
-
-  pts.push({ x: innerX, y: outerY1 });
-  for (let s = 0; s <= segs; s++) {
-    const a = startA1 + sweep1 * (s / segs);
-    pts.push({ x: cx1 + Math.cos(a) * r, y: cy1 + Math.sin(a) * r });
-  }
-
-  const isLow2 = Math.abs(outerY2 - yLow) < 0.01;
-  const cx2 = innerX + dir * d;
-  const cy2 = outerY2 + (isLow2 ? -d : d);
-  const startA2 = isLow2 ? Math.atan2(-d, dir * d) : Math.atan2(d, dir * d);
-  const endA2 = isLow2 ? Math.atan2(d, -dir * d) : Math.atan2(-d, -dir * d);
-  let sweep2 = endA2 - startA2;
-  if (side === "R") {
-    if (isLow2 && sweep2 > 0) sweep2 -= Math.PI * 2;
-    if (!isLow2 && sweep2 < 0) sweep2 += Math.PI * 2;
-  } else {
-    if (isLow2 && sweep2 < 0) sweep2 += Math.PI * 2;
-    if (!isLow2 && sweep2 > 0) sweep2 -= Math.PI * 2;
-  }
-
-  for (let s = 0; s <= segs; s++) {
-    const a = startA2 + sweep2 * (s / segs);
-    pts.push({ x: cx2 + Math.cos(a) * r, y: cy2 + Math.sin(a) * r });
-  }
-  pts.push({ x: innerX, y: outerY2 });
-
-  return pts;
+  return merged;
 }
 
 function getChassisPolygon() {
@@ -2867,86 +2857,83 @@ function getChassisPolygon() {
     return basePts;
   }
 
-  const { L, endmillDia } = state;
+  const { L, W, shape, cornerRadius, endmillDia } = state;
   const hl = L / 2;
+  const hw = W / 2;
 
-  const rWells = geom.wheelWells
-    .filter(w => w.side === "R")
-    .map(w => ({
-      yMin: Math.max(-hl + 2, w.yMin),
-      yMax: Math.min(hl - 2, w.yMax),
-      innerX: w.xMin
-    }))
-    .filter(w => w.yMax > w.yMin + 2)
-    .sort((a, b) => a.yMin - b.yMin);
+  const cornerMargin = (shape === "rounded" || shape === "chamfer")
+    ? Math.min(Math.max(cornerRadius, 6) + 2, hl * 0.25)
+    : 4.0;
+  const safeLimitY = hl - cornerMargin;
 
-  const lWells = geom.wheelWells
-    .filter(w => w.side === "L")
-    .map(w => ({
-      yMin: Math.max(-hl + 2, w.yMin),
-      yMax: Math.min(hl - 2, w.yMax),
-      innerX: w.xMax
-    }))
-    .filter(w => w.yMax > w.yMin + 2)
-    .sort((a, b) => b.yMax - a.yMax);
-
-  const rightIntervals = rWells.map(w => [w.yMin, w.yMax]);
-  const leftIntervals = lWells.map(w => [w.yMin, w.yMax]);
-
-  const inAnyInterval = (y, side) => {
-    const list = side === "R" ? rightIntervals : leftIntervals;
-    for (const [a, b] of list) {
-      if (y > a + 0.05 && y < b - 0.05) return true;
-    }
-    return false;
-  };
+  const rWells = mergeWheelIntervals(geom.wheelWells.filter(w => w.side === "R"), safeLimitY);
+  const lWells = mergeWheelIntervals(geom.wheelWells.filter(w => w.side === "L"), safeLimitY);
 
   const poly = [];
-  const n = basePts.length;
 
-  for (let i = 0; i < n; i++) {
-    const p1 = basePts[i];
-    const p2 = basePts[(i + 1) % n];
-    const side1 = p1.x >= 0 ? "R" : "L";
-    const side2 = p2.x >= 0 ? "R" : "L";
+  const bottomPts = basePts.filter(p => Math.abs(p.y + hl) < 0.05).sort((a, b) => a.x - b.x);
+  const topPts = basePts.filter(p => p.y > safeLimitY && Math.abs(p.x) < hw - 0.5).sort((a, b) => b.x - a.x);
 
-    if (!inAnyInterval(p1.y, side1)) {
-      poly.push({ x: p1.x, y: p1.y });
-    }
-
-    if (side1 === side2 && Math.abs(p2.y - p1.y) > 0.01) {
-      const wells = side1 === "R" ? rWells : lWells;
-      const events = [];
-
-      wells.forEach(w => {
-        const xEntry = getEdgeXAtY(basePts, side1, w.yMin);
-        const xExit = getEdgeXAtY(basePts, side1, w.yMax);
-
-        if (side1 === "R" && p2.y > p1.y) {
-          if (p1.y <= w.yMin && p2.y >= w.yMin) events.push({ t: (w.yMin - p1.y) / (p2.y - p1.y), type: "enter", y: w.yMin, xEdge: xEntry, well: w });
-          if (p1.y <= w.yMax && p2.y >= w.yMax) events.push({ t: (w.yMax - p1.y) / (p2.y - p1.y), type: "exit", y: w.yMax, xEdge: xExit, well: w });
-        } else if (side1 === "L" && p2.y < p1.y) {
-          if (p1.y >= w.yMax && p2.y <= w.yMax) events.push({ t: (w.yMax - p1.y) / (p2.y - p1.y), type: "enter", y: w.yMax, xEdge: xExit, well: w });
-          if (p1.y >= w.yMin && p2.y <= w.yMin) events.push({ t: (w.yMin - p1.y) / (p2.y - p1.y), type: "exit", y: w.yMin, xEdge: xEntry, well: w });
-        }
-      });
-
-      events.sort((a, b) => a.t - b.t);
-      events.forEach(ev => {
-        if (ev.type === "enter") {
-          poly.push({ x: ev.xEdge, y: ev.y });
-          const oy1 = side1 === "R" ? ev.well.yMin : ev.well.yMax;
-          const oy2 = side1 === "R" ? ev.well.yMax : ev.well.yMin;
-          const notchPts = makeDogboneNotchVertices(side1, oy1, oy2, ev.well.innerX, ev.well.yMin, ev.well.yMax, endmillDia);
-          notchPts.forEach(np => poly.push(np));
-        } else if (ev.type === "exit") {
-          poly.push({ x: ev.xEdge, y: ev.y });
-        }
-      });
-    }
+  if (bottomPts.length === 0) {
+    const xBot = getSideXAtY("R", -safeLimitY);
+    bottomPts.push({ x: -xBot, y: -hl }, { x: xBot, y: -hl });
+  }
+  if (topPts.length === 0) {
+    const xTop = getSideXAtY("R", safeLimitY);
+    topPts.push({ x: xTop, y: hl }, { x: -xTop, y: hl });
   }
 
-  return poly.length >= 4 ? poly : basePts;
+  bottomPts.forEach(p => poly.push(p));
+
+  poly.push({ x: getSideXAtY("R", -safeLimitY), y: -safeLimitY });
+
+  rWells.forEach(w => {
+    const outerBottomX = getSideXAtY("R", w.yMin);
+    const outerTopX = getSideXAtY("R", w.yMax);
+
+    poly.push({ x: outerBottomX, y: w.yMin });
+    const arcBot = makeDogboneCornerArc("R", "bottom", w.innerX, w.yMin, endmillDia).reverse();
+    arcBot.forEach(pt => poly.push(pt));
+
+    const arcTop = makeDogboneCornerArc("R", "top", w.innerX, w.yMax, endmillDia);
+    arcTop.forEach(pt => poly.push(pt));
+    poly.push({ x: outerTopX, y: w.yMax });
+  });
+
+  poly.push({ x: getSideXAtY("R", safeLimitY), y: safeLimitY });
+
+  topPts.forEach(p => poly.push(p));
+
+  poly.push({ x: getSideXAtY("L", safeLimitY), y: safeLimitY });
+
+  [...lWells].reverse().forEach(w => {
+    const outerTopX = getSideXAtY("L", w.yMax);
+    const outerBottomX = getSideXAtY("L", w.yMin);
+
+    poly.push({ x: outerTopX, y: w.yMax });
+    const arcTop = makeDogboneCornerArc("L", "top", w.innerX, w.yMax, endmillDia).reverse();
+    arcTop.forEach(pt => poly.push(pt));
+
+    const arcBot = makeDogboneCornerArc("L", "bottom", w.innerX, w.yMin, endmillDia);
+    arcBot.forEach(pt => poly.push(pt));
+    poly.push({ x: outerBottomX, y: w.yMin });
+  });
+
+  poly.push({ x: getSideXAtY("L", -safeLimitY), y: -safeLimitY });
+
+  const cleaned = [];
+  for (let i = 0; i < poly.length; i++) {
+    const cur = poly[i];
+    const prev = cleaned[cleaned.length - 1];
+    if (!prev || Math.hypot(cur.x - prev.x, cur.y - prev.y) > 0.01) {
+      cleaned.push(cur);
+    }
+  }
+  if (cleaned.length > 2 && Math.hypot(cleaned[0].x - cleaned[cleaned.length - 1].x, cleaned[0].y - cleaned[cleaned.length - 1].y) <= 0.01) {
+    cleaned.pop();
+  }
+
+  return cleaned.length >= 4 ? cleaned : basePts;
 }
 
 function makeRegularPolygon(cx, cy, radius, sides, rotationRad = 0) {
@@ -2986,32 +2973,33 @@ function getWeightReductionPolygons() {
   const { weightPattern, weightRows, weightCols, L, W, role, pocketDepth, wheelMountPos } = state;
   if (weightPattern === "none") return [];
 
-  const wellW = wheelMountPos === "inboard" ? (geom.wellWidth || 24) : 4;
-  const innerHalfW = (W / 2) - wellW - 6;
-  const topY = (L / 2) - (role === "soccer" ? pocketDepth + 10 : 12);
-  const botY = -(L / 2) + 12;
+  const wellW = wheelMountPos === "inboard" ? (geom.wellWidth || 25) : 4;
+  const motorMountInset = state.genMotorMounts ? Math.min(14, state.motor.gbLen * 0.65) : 0;
+  const innerHalfW = (W / 2) - wellW - motorMountInset - 5;
+  const topY = (L / 2) - (role === "soccer" ? pocketDepth + 12 : 14);
+  const botY = -(L / 2) + 14;
 
   const usableW = innerHalfW * 2;
   const usableH = topY - botY;
-  if (usableW < 18 || usableH < 18) return [];
+  if (usableW < 14 || usableH < 16) return [];
 
   const cellW = usableW / weightCols;
   const cellH = usableH / weightRows;
-  const gap = 3.2;
-  const maxR = Math.min((cellW - gap) / 2, (cellH - gap) / 2, 16);
-  if (maxR < 3.2) return [];
+  const gap = 3.5;
+  const maxR = Math.min((cellW - gap) / 2, (cellH - gap) / 2, 15);
+  if (maxR < 2.8) return [];
 
   const polys = [];
   for (let r = 0; r < weightRows; r++) {
     for (let c = 0; c < weightCols; c++) {
       const staggerX = (weightPattern === "hexagon" && weightCols > 1 && r % 2 === 1)
-        ? Math.min(cellW * 0.14, 2.5)
-        : ((weightPattern === "hexagon" && weightCols > 1) ? -Math.min(cellW * 0.14, 2.5) : 0);
+        ? Math.min(cellW * 0.12, 2.0)
+        : ((weightPattern === "hexagon" && weightCols > 1) ? -Math.min(cellW * 0.12, 2.0) : 0);
 
       const cx = -innerHalfW + cellW * (c + 0.5) + staggerX;
       const cy = botY + cellH * (r + 0.5);
 
-      if (Math.abs(cx) + maxR > innerHalfW + 1) continue;
+      if (Math.abs(cx) + maxR > innerHalfW + 0.5) continue;
 
       if (weightPattern === "hexagon") {
         polys.push(makeRegularPolygon(cx, cy, maxR, 6, Math.PI / 6));
@@ -3368,7 +3356,6 @@ function drawMotors() {
       ctx.stroke();
     }
 
-    // Poros Roda (Shaft)
     const shaftStart = mountEdge;
     const shaftEnd = dir * (wheelCenterX + wheelWidth * 0.25);
     const sx1 = w2sX(Math.min(shaftStart, shaftEnd));
@@ -4011,7 +3998,7 @@ function setupPWA() {
 
   if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
     const swCode = `
-      const CACHE_NAME = 'robocad-dmarchx-v2';
+      const CACHE_NAME = 'robocad-dmarchx-v3';
       self.addEventListener('install', event => {
         self.skipWaiting();
         event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(['./']).catch(() => {})));
