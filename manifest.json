@@ -1,0 +1,27 @@
+{
+"name": "RoboCAD Design — By DmarchX Robotic",
+"short_name": "RoboCAD",
+"description": "Aplikasi 2D Parametric CAD Presisi 1:1 (mm) untuk Desain Sasis, Layout Komponen & Ekspor DXF/SVG Robotika.",
+"id": "./",
+"start_url": "./",
+"scope": "./",
+"display": "standalone",
+"orientation": "any",
+"background_color": "#0B0F19",
+"theme_color": "#0B0F19",
+"categories": ["utilities", "productivity", "education"],
+"icons": [
+{
+"src": "data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='108' fill='%230B0F19'/%3E%3Crect x='40' y='40' width='432' height='432' rx='84' fill='%23111827' stroke='%2338bdf8' stroke-width='18'/%3E%3Cpath d='M150 130 H362 L392 160 V362 L362 392 H150 L120 362 V160 Z' fill='rgba(56,189,248,0.16)' stroke='%2338bdf8' stroke-width='14'/%3E%3Crect x='92' y='185' width='38' height='142' rx='10' fill='%2310b981'/%3E%3Crect x='382' y='185' width='38' height='142' rx='10' fill='%2310b981'/%3E%3Ccircle cx='256' cy='260' r='34' fill='none' stroke='%23facc15' stroke-width='12'/%3E%3Ctext x='256' y='446' fill='%2338bdf8' font-family='sans-serif' font-weight='900' font-size='42' text-anchor='middle'%3EROBOCAD%3C/text%3E%3C/svg%3E",
+"sizes": "192x192",
+"type": "image/svg+xml",
+"purpose": "any maskable"
+},
+{
+"src": "data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='108' fill='%230B0F19'/%3E%3Crect x='40' y='40' width='432' height='432' rx='84' fill='%23111827' stroke='%2338bdf8' stroke-width='18'/%3E%3Cpath d='M150 130 H362 L392 160 V362 L362 392 H150 L120 362 V160 Z' fill='rgba(56,189,248,0.16)' stroke='%2338bdf8' stroke-width='14'/%3E%3Crect x='92' y='185' width='38' height='142' rx='10' fill='%2310b981'/%3E%3Crect x='382' y='185' width='38' height='142' rx='10' fill='%2310b981'/%3E%3Ccircle cx='256' cy='260' r='34' fill='none' stroke='%23facc15' stroke-width='12'/%3E%3Ctext x='256' y='446' fill='%2338bdf8' font-family='sans-serif' font-weight='900' font-size='42' text-anchor='middle'%3EROBOCAD%3C/text%3E%3C/svg%3E",
+"sizes": "512x512",
+"type": "image/svg+xml",
+"purpose": "any maskable"
+}
+]
+}
