@@ -1120,11 +1120,11 @@
 
           <div class="grid-2">
             <div class="field">
-              <label>Panjang (mm)</label>
+              <label id="lblChassisLength">Panjang Sasis (mm)</label>
               <input type="number" id="chassisLength" value="175" min="60" max="400" step="1" oninput="onParamChange()">
             </div>
             <div class="field">
-              <label>Lebar (mm)</label>
+              <label id="lblChassisWidth">Lebar Sasis (mm)</label>
               <input type="number" id="chassisWidth" value="165" min="60" max="400" step="1" oninput="onParamChange()">
             </div>
           </div>
@@ -1266,12 +1266,34 @@
 
             <div class="grid-2">
               <div class="field">
-                <label>Lebar Sensor (mm)</label>
+                <label>Lebar Kepala Sensor (mm)</label>
                 <input type="number" id="sensorBarWidth" value="96" min="50" max="170" oninput="onParamChange()">
               </div>
               <div class="field">
+                <label>Panjang Kepala Sensor (mm)</label>
+                <input type="number" id="lfHeadDepth" value="18" min="12" max="36" oninput="onParamChange()">
+              </div>
+            </div>
+
+            <div class="grid-2" id="lfTboneSpecRow">
+              <div class="field">
+                <label>Panjang Body Blkg (mm)</label>
+                <input type="number" id="lfDeckLength" value="68" min="40" max="140" oninput="onParamChange()">
+              </div>
+              <div class="field">
                 <label>Panjang Leher (mm)</label>
-                <input type="number" id="sensorOverhang" value="58" min="25" max="120" oninput="onParamChange()">
+                <input type="number" id="sensorOverhang" value="62" min="25" max="140" oninput="onParamChange()">
+              </div>
+            </div>
+
+            <div class="grid-2" id="lfNeckDimRow">
+              <div class="field">
+                <label>Lebar Leher Truss (mm)</label>
+                <input type="number" id="lfNeckWidth" value="30" min="18" max="60" oninput="onParamChange()">
+              </div>
+              <div class="field">
+                <label>Total Panjang LF (Otomatis)</label>
+                <input type="text" id="lfTotalLengthReadout" value="148 mm" readonly style="color:#38bdf8; font-weight:700; font-family:var(--font-mono);">
               </div>
             </div>
 
@@ -1286,17 +1308,6 @@
                   <option value="forward" selected>Cembung Depan (∩)</option>
                   <option value="backward">Cekung Belakang (∪)</option>
                 </select>
-              </div>
-            </div>
-
-            <div class="grid-2" id="lfTboneSpecRow">
-              <div class="field">
-                <label>Panjang Dek Blkg (mm)</label>
-                <input type="number" id="lfDeckLength" value="68" min="40" max="140" oninput="onParamChange()">
-              </div>
-              <div class="field">
-                <label>Lebar Leher Truss (mm)</label>
-                <input type="number" id="lfNeckWidth" value="30" min="18" max="60" oninput="onParamChange()">
               </div>
             </div>
 
@@ -1464,7 +1475,7 @@
             <select id="tirePreset" onchange="onTirePresetSelect()">
               <option value="custom_tire">✏️ Custom Diameter & Lebar</option>
               <option value="mini_silicone">Ban Silikon Mini Sumo (Ø32×15 mm)</option>
-              <option value="lf_foam">Ban Busa Line Follower (Ø34×14 mm)</option>
+              <option value="lf_foam">Ban Busa Line Follower (Ø34×22 mm)</option>
               <option value="omni_48" selected>Omni Wheel 48mm (Ø48×19 mm)</option>
               <option value="omni_58">Omni Wheel 58mm (Ø58×26 mm)</option>
               <option value="yellow_tt">Ban Karet TT Kuning (Ø65×26 mm)</option>
@@ -1983,7 +1994,54 @@ function showCtxBar(key) {
 }
 
 // ============================================================================
-// 4. SAVE AS, OPEN DESIGN & AUTO-LOAD ENGINE
+// 4. LINE FOLLOWER UNIFIED METRICS (100% SYNCHRONIZED WITH GEOMETRY & DIMENSIONS)
+// ============================================================================
+function getLfMetrics() {
+  const L = state.L || 148;
+  const W = state.W || 108;
+  const hl = L / 2;
+  const hw = W / 2;
+
+  const headDepth = Math.max(12, Math.min(36, state.lfHeadDepth || 18));
+  const neckLength = Math.max(20, Math.min(140, state.sensorOverhang || 62));
+  // Pastikan deckLength proporsional terhadap L agar neckLength dan headDepth tetap tepat
+  const maxDeckAllowed = Math.max(36, L - headDepth - 12);
+  const deckLength = Math.max(36, Math.min(maxDeckAllowed, state.lfDeckLength || 68));
+
+  const deckBottomY = -hl;
+  const deckTopY = deckBottomY + deckLength;
+  const headBackY = deckTopY + neckLength;
+  const headFrontY = headBackY + headDepth;
+
+  const totalLength = +(deckLength + neckLength + headDepth).toFixed(1);
+  const neckHalfW = Math.max(9, Math.min(hw - 8, (state.lfNeckWidth || 30) / 2));
+  const sensorBarW = Math.max((neckHalfW + 10) * 2, state.sensorBarWidth || 96);
+  const barHalfW = sensorBarW / 2;
+
+  const isCurved = state.sensorShape === "curved";
+  const cDir = state.sensorCurveDir === "backward" ? -1 : 1;
+  const curveSag = isCurved ? (state.sensorCurveDepth || 14) * cDir : 0;
+
+  return {
+    deckBottomY,
+    deckTopY,
+    headBackY,
+    headFrontY,
+    deckLength,
+    neckLength,
+    headDepth,
+    totalLength,
+    neckHalfW,
+    sensorBarW,
+    barHalfW,
+    isCurved,
+    curveSag,
+    tipFrontY: headFrontY + Math.max(0, curveSag)
+  };
+}
+
+// ============================================================================
+// 5. SAVE AS, OPEN DESIGN & AUTO-LOAD ENGINE
 // ============================================================================
 function setProjectName(name) {
   currentProjectName = (name || "Untitled_Robot").trim();
@@ -1994,7 +2052,7 @@ function setProjectName(name) {
 function serializeDesign(customName) {
   return {
     app: "RoboCAD2D",
-    version: 8,
+    version: 9,
     projectName: customName || currentProjectName,
     savedAt: new Date().toISOString(),
     inputs: {
@@ -2041,6 +2099,7 @@ function serializeDesign(customName) {
       sensorChannels: document.getElementById("sensorChannels").value,
       sensorOverhang: document.getElementById("sensorOverhang").value,
       sensorBarWidth: document.getElementById("sensorBarWidth").value,
+      lfHeadDepth: document.getElementById("lfHeadDepth").value,
       sensorCurveDepth: document.getElementById("sensorCurveDepth").value,
       sensorCurveDir: document.getElementById("sensorCurveDir").value,
       lfDeckLength: document.getElementById("lfDeckLength").value,
@@ -2146,6 +2205,7 @@ function generateBomText() {
   const reg = REG_DB[state.regKey];
   const holesCount = getAllDrillHoles().length + (geom.stackedDeck ? geom.stackedDeck.holes.length : 0);
   const cutLenText = document.getElementById("teleCutLen") ? document.getElementById("teleCutLen").textContent : "-";
+  const lfM = state.shape === "lf_tbone" ? getLfMetrics() : null;
 
   const lines = [
     `=== BOM & SPESIFIKASI MANUFAKTUR ROBOCAD ===`,
@@ -2153,7 +2213,9 @@ function generateBomText() {
     `Desainer: DmarchX Robotic`,
     ``,
     `[1] PLAT & STRUKTUR MEKANIK`,
-    `• 1× Plat Sasis Utama: ${state.L} × ${state.W} × ${state.thickness} mm (${state.shape.toUpperCase()})`,
+    lfM
+      ? `• 1× Plat Sasis LF T-Bone: Total ${lfM.totalLength} × ${state.W} × ${state.thickness} mm (Dek ${lfM.deckLength}mm + Leher ${lfM.neckLength}mm + Kepala ${lfM.headDepth}mm)`
+      : `• 1× Plat Sasis Utama: ${state.L} × ${state.W} × ${state.thickness} mm (${state.shape.toUpperCase()})`,
     state.stackedChassis
       ? `• 1× Plat Deck Atas (${geom.stackedDeck && geom.stackedDeck.isRearOnly ? "Body Blkg LF" : "Full Area"}): Tebal ${state.thickness} mm + 4× Spacer H=${state.spacerHeight}mm`
       : null,
@@ -2309,7 +2371,7 @@ function handleFileImport(event) {
 }
 
 // ============================================================================
-// 5. MOBILE DRAWER & VIEWPORT LAYER CONTROLS
+// 6. MOBILE DRAWER & VIEWPORT LAYER CONTROLS
 // ============================================================================
 function cycleDrawerHeight() {
   drawerState = (drawerState + 1) % 3;
@@ -2351,7 +2413,7 @@ function toggleCleanBlueprint() {
 }
 
 // ============================================================================
-// 6. COMPONENT INSPECTOR & AUTO-ARRANGE
+// 7. COMPONENT INSPECTOR & AUTO-ARRANGE
 // ============================================================================
 function selectComp(key, showFloatingBar = false) {
   if (key === "reg" && state.regKey === "none") return;
@@ -2476,21 +2538,21 @@ function autoArrangeElectronics(doRender = true) {
   const maxAllowedW = Math.max(25, usableHalfW * 2);
 
   if (state.shape === "lf_tbone") {
-    const batM = getBatteryPackMetrics();
-    const minRequiredDeck = Math.min(L - 20, Math.max(40, Math.min(batM.w, batM.l) + 10));
+    const lfM = getLfMetrics();
+    const minRequiredDeck = Math.min(L - lfM.headDepth - 12, Math.max(40, Math.min(batM.w, batM.l) + 10));
     if ((state.lfDeckLength || 68) < minRequiredDeck) {
       document.getElementById("lfDeckLength").value = Math.ceil(minRequiredDeck);
-      state.lfDeckLength = Math.ceil(minRequiredDeck);
+      readInputs();
     }
-    const deckL = Math.max(40, Math.min(L - 20, state.lfDeckLength || 68));
-    const deckCenterY = -(L / 2) + deckL / 2;
+    const updLf = getLfMetrics();
+    const deckCenterY = updLf.deckBottomY + updLf.deckLength / 2;
     const batRot = (batM.w > batM.l && batM.w <= W - 12) ? 0 : (batM.l <= W - 12 ? 90 : 0);
     const effBatH = batRot === 90 ? batM.w : batM.l;
-    const batY = Math.round(Math.min(-(L / 2) + deckL - effBatH / 2 - 4, deckCenterY + 6));
+    const batY = Math.round(Math.min(updLf.deckTopY - effBatH / 2 - 4, deckCenterY + 6));
     compTransform.battery = { x: 0, y: batY, rot: batRot };
-    compTransform.mcu = { x: -16, y: Math.round(-(L / 2) + 16), rot: 0 };
-    compTransform.driver = { x: 16, y: Math.round(-(L / 2) + 16), rot: 0 };
-    compTransform.reg = { x: 0, y: Math.round(-(L / 2) + 16), rot: 90 };
+    compTransform.mcu = { x: -16, y: Math.round(updLf.deckBottomY + 16), rot: 0 };
+    compTransform.driver = { x: 16, y: Math.round(updLf.deckBottomY + 16), rot: 0 };
+    compTransform.reg = { x: 0, y: Math.round(updLf.deckBottomY + 16), rot: 90 };
 
     syncCompInspectorUI();
     if (doRender) {
@@ -2534,7 +2596,7 @@ function autoArrangeElectronics(doRender = true) {
 }
 
 // ============================================================================
-// 7. PRESETS & PARAMETER SYNCHRONIZATION
+// 8. PRESETS & PARAMETER SYNCHRONIZATION
 // ============================================================================
 function applyPreset(key, persist = true) {
   if (key === "custom") return;
@@ -2650,7 +2712,7 @@ function applyPreset(key, persist = true) {
     setProjectName("LineFollower_TBone_PID");
     setV("robotRole", "line_follower");
     setV("chassisShape", "lf_tbone");
-    setV("chassisLength", 118);
+    setV("chassisLength", 148);
     setV("chassisWidth", 108);
     setV("chassisThickness", "2.0");
     setV("cornerRadius", 6);
@@ -2674,11 +2736,12 @@ function applyPreset(key, persist = true) {
     setV("tireType", "foam");
     setV("sensorShape", "curved");
     setV("sensorChannels", "12");
+    setV("lfDeckLength", 68);
     setV("sensorOverhang", 62);
+    setV("lfHeadDepth", 18);
     setV("sensorBarWidth", 104);
     setV("sensorCurveDepth", 15);
     setV("sensorCurveDir", "forward");
-    setV("lfDeckLength", 66);
     setV("lfNeckWidth", 30);
     setC("lfBallCaster", true);
     setV("batteryType", "lipo_2s_500");
@@ -2773,7 +2836,7 @@ function onParamChange() {
 }
 
 // ============================================================================
-// 8. READ INPUTS, FORMULA RECOMMENDATIONS & REAL COG / COLLISION ENGINE
+// 9. READ INPUTS, FORMULA RECOMMENDATIONS & REAL COG / COLLISION ENGINE
 // ============================================================================
 function readInputs() {
   const shape = document.getElementById("chassisShape").value;
@@ -2789,22 +2852,28 @@ function readInputs() {
   document.getElementById("clearanceRow").style.display = wheelMountPos === "inboard" ? "flex" : "none";
 
   const role = document.getElementById("robotRole").value;
-  document.getElementById("roleSoccerBox").style.display = (role === "soccer" && shape !== "lf_tbone") ? "flex" : "none";
-  document.getElementById("roleLfBox").style.display = (role === "line_follower" || shape === "lf_tbone") ? "flex" : "none";
+  const isLfTBone = shape === "lf_tbone";
+
+  document.getElementById("lblChassisLength").textContent = isLfTBone ? "Panjang Total LF (mm)" : "Panjang Sasis (mm)";
+  document.getElementById("lblChassisWidth").textContent = isLfTBone ? "Lebar Body Blkg (mm)" : "Lebar Sasis (mm)";
+
+  document.getElementById("roleSoccerBox").style.display = (role === "soccer" && !isLfTBone) ? "flex" : "none";
+  document.getElementById("roleLfBox").style.display = (role === "line_follower" || isLfTBone) ? "flex" : "none";
   document.getElementById("roleSumoBox").style.display = role === "sumo" ? "flex" : "none";
 
   const sensorShape = document.getElementById("sensorShape").value;
   document.getElementById("lfCurveRow").style.display = sensorShape === "curved" ? "grid" : "none";
-  document.getElementById("lfTboneSpecRow").style.display = shape === "lf_tbone" ? "grid" : "none";
-  document.getElementById("lfNeckHolesRow1").style.display = shape === "lf_tbone" ? "grid" : "none";
-  document.getElementById("lfNeckHolesRow2").style.display = shape === "lf_tbone" ? "grid" : "none";
+  document.getElementById("lfTboneSpecRow").style.display = isLfTBone ? "grid" : "none";
+  document.getElementById("lfNeckDimRow").style.display = isLfTBone ? "grid" : "none";
+  document.getElementById("lfNeckHolesRow1").style.display = isLfTBone ? "grid" : "none";
+  document.getElementById("lfNeckHolesRow2").style.display = isLfTBone ? "grid" : "none";
   document.getElementById("sensorCurveVal").textContent = (document.getElementById("sensorCurveDepth").value || 14) + " mm";
 
   const stackedChassis = document.getElementById("stackedChassis").checked;
   document.getElementById("stackedOptsBox").style.display = stackedChassis ? "flex" : "none";
   const stackedScopeNote = document.getElementById("stackedScopeNote");
   if (stackedScopeNote) {
-    if (shape === "lf_tbone" || role === "line_follower") {
+    if (isLfTBone || role === "line_follower") {
       stackedScopeNote.textContent = "Mode Deck Atas: Hanya Body Belakang LF (Leher depan tetap rendah)";
     } else {
       stackedScopeNote.textContent = "Mode Deck Atas: Full Area Sasis (Soccer / Sumo)";
@@ -2835,11 +2904,28 @@ function readInputs() {
   const tabReg = document.getElementById("tabComp_reg");
   if (tabReg) tabReg.style.opacity = regKey === "none" ? "0.4" : "1";
 
+  let rawL = parseFloat(document.getElementById("chassisLength").value) || 148;
+  const rawW = parseFloat(document.getElementById("chassisWidth").value) || 108;
+  const rawDeckL = parseFloat(document.getElementById("lfDeckLength").value) || 68;
+  const rawNeckL = parseFloat(document.getElementById("sensorOverhang").value) || 62;
+  const rawHeadD = parseFloat(document.getElementById("lfHeadDepth").value) || 18;
+
+  // Pada mode LF T-Bone, sinkronkan Total Panjang LF = Dek Belakang + Leher + Kepala Sensor
+  if (isLfTBone) {
+    const syncedTotalL = Math.round(rawDeckL + rawNeckL + rawHeadD);
+    if (Math.abs(rawL - syncedTotalL) > 0.5) {
+      rawL = syncedTotalL;
+      document.getElementById("chassisLength").value = syncedTotalL;
+    }
+    const readoutEl = document.getElementById("lfTotalLengthReadout");
+    if (readoutEl) readoutEl.value = `${syncedTotalL} mm (${rawDeckL}+${rawNeckL}+${rawHeadD})`;
+  }
+
   state = {
     role,
     shape,
-    L: parseFloat(document.getElementById("chassisLength").value) || 175,
-    W: parseFloat(document.getElementById("chassisWidth").value) || 165,
+    L: rawL,
+    W: rawW,
     thickness: parseFloat(document.getElementById("chassisThickness").value) || 3.0,
     cornerRadius: parseFloat(document.getElementById("cornerRadius").value) || 10,
     frontTaperRatio: parseFloat(document.getElementById("frontTaperRatio").value) || 50,
@@ -2878,11 +2964,12 @@ function readInputs() {
     pocketWidth: parseFloat(document.getElementById("pocketWidth").value) || 50,
     sensorShape,
     sensorChannels: parseInt(document.getElementById("sensorChannels").value) || 8,
-    sensorOverhang: parseFloat(document.getElementById("sensorOverhang").value) || 58,
+    sensorOverhang: rawNeckL,
+    lfHeadDepth: rawHeadD,
     sensorBarWidth: parseFloat(document.getElementById("sensorBarWidth").value) || 96,
     sensorCurveDepth: parseFloat(document.getElementById("sensorCurveDepth").value) || 14,
     sensorCurveDir: document.getElementById("sensorCurveDir").value || "forward",
-    lfDeckLength: parseFloat(document.getElementById("lfDeckLength").value) || 68,
+    lfDeckLength: rawDeckL,
     lfNeckWidth: parseFloat(document.getElementById("lfNeckWidth").value) || 30,
     lfNeckHoleOffsetY: Math.max(0, parseFloat(document.getElementById("lfNeckHoleOffsetY").value) || 0),
     lfNeckHoleCount: Math.max(0, parseInt(document.getElementById("lfNeckHoleCount").value) || 0),
@@ -3019,7 +3106,15 @@ function computeRecommendedCoG(axlesY) {
   const { L, role, shape } = state;
   const meanAxleY = axlesY.length ? (axlesY.reduce((a, b) => a + b, 0) / axlesY.length) : 0;
 
-  if (shape === "lf_tbone" || role === "line_follower") {
+  if (shape === "lf_tbone") {
+    const lfM = getLfMetrics();
+    const frontCasterY = lfM.headBackY - 9;
+    const span = Math.max(20, frontCasterY - meanAxleY);
+    const recY = meanAxleY + span * 0.22;
+    return { x: 0, y: recY, label: "22% di depan poros roda (78% traksi ban)" };
+  }
+
+  if (role === "line_follower") {
     const frontCasterY = (L / 2) + (state.sensorOverhang || 58) - 26;
     const span = Math.max(20, frontCasterY - meanAxleY);
     const recY = meanAxleY + span * 0.22;
@@ -3174,7 +3269,6 @@ function computeGeometry() {
     motorBoxes.push(leftBox, rightBox);
   });
 
-  // Hitung data Deck Atas terlebih dahulu agar komponen yang ditaruh di atasnya terdeteksi koordinat lokal robot
   geom = {
     wheelCenterX,
     trackWidth,
@@ -3190,6 +3284,7 @@ function computeGeometry() {
   };
 
   const stackedDeck = getStackedUpperDeckData();
+  const lfMetrics = state.shape === "lf_tbone" ? getLfMetrics() : null;
 
   const batM = getBatteryPackMetrics();
   const mcuSpec = MCU_DB[state.mcuKey];
@@ -3200,8 +3295,6 @@ function computeGeometry() {
     const tr = compTransform[key];
     const w = tr.rot === 90 ? rawL : rawW;
     const l = tr.rot === 90 ? rawW : rawL;
-    // Jika komponen diletakkan di area Deck Atas (sebelah kanan di tampilan 2D),
-    // koordinat X fisik pada robot adalah (tr.x - stackedDeck.shiftX)
     const onUpperDeck = Boolean(stackedDeck && tr.x > (W / 2 + 10));
     const robotX = onUpperDeck ? (tr.x - stackedDeck.shiftX) : tr.x;
     const robotY = tr.y;
@@ -3235,23 +3328,22 @@ function computeGeometry() {
   for (let i = 0; i < elecBoxes.length; i++) {
     const eb = elecBoxes[i];
     if (eb.onUpperDeck && stackedDeck) {
-      const uMaxY = stackedDeck.isRearOnly
-        ? -(L / 2) + Math.min(L - 25, state.lfDeckLength || 68) - 1
+      const uMaxY = stackedDeck.isRearOnly && lfMetrics
+        ? lfMetrics.deckTopY - 1
         : (L / 2) - 1;
       if (eb.rXMin < -W / 2 + 1 || eb.rXMax > W / 2 - 1 || eb.rYMin < -L / 2 + 1 || eb.rYMax > uMaxY) {
         eb.outOfBounds = true;
         elecOutOfBounds = true;
       }
     } else {
-      const validMaxY = state.shape === "lf_tbone"
-        ? -(L / 2) + Math.min(L - 20, state.lfDeckLength) - 1
+      const validMaxY = lfMetrics
+        ? lfMetrics.deckTopY - 1
         : (L / 2) - 1;
-      // Izinkan baterai memanjang melewati dek belakang jika masuk ke dalam lebar leher LF
-      const fitsInNeck = state.shape === "lf_tbone" &&
+      const fitsInNeck = lfMetrics &&
         eb.key === "battery" &&
-        eb.xMin >= -(state.lfNeckWidth / 2 - 2) &&
-        eb.xMax <= (state.lfNeckWidth / 2 - 2) &&
-        eb.yMax <= (L / 2) + (state.sensorOverhang || 58) - 22;
+        eb.xMin >= -(lfMetrics.neckHalfW - 2) &&
+        eb.xMax <= (lfMetrics.neckHalfW - 2) &&
+        eb.yMax <= lfMetrics.headBackY - 16;
 
       if (eb.xMin < -W / 2 + 1 || eb.xMax > W / 2 - 1 || eb.yMin < -L / 2 + 1 || (!fitsInNeck && eb.yMax > validMaxY)) {
         eb.outOfBounds = true;
@@ -3260,7 +3352,6 @@ function computeGeometry() {
     }
 
     for (let j = i + 1; j < elecBoxes.length; j++) {
-      // Tabrakan antar komponen hanya dicek jika berada pada deck yang sama (sama-sama bawah atau sama-sama atas)
       if (eb.onUpperDeck === elecBoxes[j].onUpperDeck && boxesOverlap(eb, elecBoxes[j], 1.5)) {
         eb.colliding = true;
         elecBoxes[j].colliding = true;
@@ -3305,6 +3396,7 @@ function computeGeometry() {
   geom.minMotorGap = minMotorGap;
   geom.speedMs = speedMs;
   geom.relTorque = relTorque;
+  geom.lfMetrics = lfMetrics;
 
   const outerPts = getChassisPolygon();
   const innerPolys = getWeightReductionPolygons();
@@ -3341,8 +3433,8 @@ function computeGeometry() {
 
   const motorsWeight = motor.weight * numMotors;
   const wheelsWeight = Math.round((Math.PI * Math.pow(wheelDia / 20, 2) * (wheelWidth / 10) * TIRE_DB[tireType].density * 1000 + 8) * numMotors);
-  const sensorFrontWeight = (state.shape === "lf_tbone" || state.role === "line_follower") ? (8 + state.sensorChannels * 0.6) : 0;
-  const sensorFrontY = (L / 2) + (state.sensorOverhang || 58) - 8;
+  const sensorFrontWeight = (lfMetrics || state.role === "line_follower") ? (8 + state.sensorChannels * 0.6) : 0;
+  const sensorFrontY = lfMetrics ? (lfMetrics.headBackY + lfMetrics.headDepth / 2) : ((L / 2) + (state.sensorOverhang || 58) - 8);
   const elecWeightSum = elecBoxes.reduce((acc, b) => acc + b.weight, 0);
 
   const totalWeight = Math.round(plateWeight + upperDeckWeight + motorsWeight + wheelsWeight + elecWeightSum + sensorFrontWeight + 15);
@@ -3354,7 +3446,6 @@ function computeGeometry() {
     sumWX += plateCentroidX * plateWeight;
     sumWY += plateCentroidY * plateWeight;
     if (stackedDeck && upperDeckWeight > 0) {
-      // Deck atas secara fisik bertumpuk tepat di atas deck bawah (robotX = 0)
       sumWY += upperDeckCentroidY * upperDeckWeight;
     }
   }
@@ -3370,8 +3461,6 @@ function computeGeometry() {
     sumWY += ay * (wheelsWeight / axlesY.length);
   });
 
-  // Gunakan koordinat robot fisik (robotX, robotY) sehingga komponen di Deck Atas
-  // dihitung seolah berada tepat di atas deck bawah tanpa offset tampilan 2D sebelah kanan
   elecBoxes.forEach(eb => {
     sumWX += eb.robotX * eb.weight;
     sumWY += eb.robotY * eb.weight;
@@ -3388,7 +3477,7 @@ function computeGeometry() {
   const cogDeltaY = cogY - recCoG.y;
   const cogErrorDist = Math.hypot(cogDeltaX, cogDeltaY);
 
-  const refSupportFrontY = state.shape === "lf_tbone" ? ((L / 2) + (state.sensorOverhang || 58) - 25) : (L / 2) * 0.7;
+  const refSupportFrontY = lfMetrics ? (lfMetrics.headBackY - 9) : (L / 2) * 0.7;
   const refSupportRearY = axlesY.length ? Math.min(...axlesY) : -(L / 2) * 0.7;
   const spanSupport = Math.max(20, refSupportFrontY - refSupportRearY);
   const frontLoadPct = Math.round(Math.max(5, Math.min(95, ((cogY - refSupportRearY) / spanSupport) * 100)));
@@ -3486,7 +3575,7 @@ function computeGeometry() {
 }
 
 // ============================================================================
-// 9. CHASSIS OUTLINE, WEIGHT REDUCTION, ZIP-TIE SLOTS & 3-SIDED TT BRACKETS
+// 10. CHASSIS OUTLINE, WEIGHT REDUCTION, ZIP-TIE SLOTS & 3-SIDED TT BRACKETS
 // ============================================================================
 function getBaseChassisOutline() {
   const { L, W, shape, frontTaperRatio, role, pocketShape, pocketDepth, pocketWidth } = state;
@@ -3498,27 +3587,20 @@ function getBaseChassisOutline() {
   let pts = [];
 
   if (shape === "lf_tbone") {
-    const deckL = Math.max(40, Math.min(L - 25, state.lfDeckLength || 68));
-    const neckHalfW = Math.max(9, Math.min(hw - 8, (state.lfNeckWidth || 30) / 2));
-    const deckTopY = -hl + deckL;
-    const headBaseY = hl + (state.sensorOverhang || 58);
-    const barHalfW = Math.max(neckHalfW + 10, (state.sensorBarWidth || 96) / 2 + 7);
-    const headDepth = 18;
-    const isCurved = state.sensorShape === "curved";
-    const cDir = state.sensorCurveDir === "backward" ? -1 : 1;
-    const curveSag = isCurved ? (state.sensorCurveDepth || 14) * cDir : 0;
+    const lfM = getLfMetrics();
+    const { deckBottomY, deckTopY, headBackY, headFrontY, neckHalfW, barHalfW, isCurved, curveSag } = lfM;
     const ch = Math.min(r, 8);
 
-    pts.push({ x: -hw + ch, y: -hl });
-    pts.push({ x: hw - ch, y: -hl });
-    pts.push({ x: hw, y: -hl + ch });
+    pts.push({ x: -hw + ch, y: deckBottomY });
+    pts.push({ x: hw - ch, y: deckBottomY });
+    pts.push({ x: hw, y: deckBottomY + ch });
     pts.push({ x: hw, y: deckTopY - ch });
     pts.push({ x: hw - ch, y: deckTopY });
     pts.push({ x: neckHalfW + 4, y: deckTopY });
     pts.push({ x: neckHalfW, y: deckTopY + 4 });
 
-    const uNeck = Math.min(0.95, neckHalfW / (barHalfW - 3));
-    const backNeckY = (headBaseY - headDepth) + (isCurved ? curveSag * (1 - uNeck * uNeck) : 0);
+    const uNeck = Math.min(0.95, neckHalfW / Math.max(10, barHalfW - 3));
+    const backNeckY = headBackY + (isCurved ? curveSag * (1 - uNeck * uNeck) : 0);
     pts.push({ x: neckHalfW, y: backNeckY });
 
     if (isCurved) {
@@ -3526,16 +3608,16 @@ function getBaseChassisOutline() {
       for (let s = 1; s <= backSegs; s++) {
         const u = uNeck + (1 - uNeck) * (s / backSegs);
         const px = u * (barHalfW - 3);
-        const py = (headBaseY - headDepth) + curveSag * (1 - u * u);
+        const py = headBackY + curveSag * (1 - u * u);
         pts.push({ x: px, y: py });
       }
     } else {
-      pts.push({ x: barHalfW - 4, y: headBaseY - headDepth });
+      pts.push({ x: barHalfW - 4, y: headBackY });
     }
 
-    pts.push({ x: barHalfW, y: headBaseY - headDepth + 3 });
-    pts.push({ x: barHalfW, y: headBaseY - 3 });
-    pts.push({ x: barHalfW - 3, y: headBaseY });
+    pts.push({ x: barHalfW, y: headBackY + 3 });
+    pts.push({ x: barHalfW, y: headFrontY - 3 });
+    pts.push({ x: barHalfW - 3, y: headFrontY });
 
     if (isCurved) {
       const segs = 18;
@@ -3543,25 +3625,25 @@ function getBaseChassisOutline() {
         const t = s / segs;
         const u = 1 - 2 * t;
         const px = u * (barHalfW - 3);
-        const py = headBaseY + curveSag * (1 - u * u);
+        const py = headFrontY + curveSag * (1 - u * u);
         pts.push({ x: px, y: py });
       }
     }
 
-    pts.push({ x: -barHalfW + 3, y: headBaseY });
-    pts.push({ x: -barHalfW, y: headBaseY - 3 });
-    pts.push({ x: -barHalfW, y: headBaseY - headDepth + 3 });
+    pts.push({ x: -barHalfW + 3, y: headFrontY });
+    pts.push({ x: -barHalfW, y: headFrontY - 3 });
+    pts.push({ x: -barHalfW, y: headBackY + 3 });
 
     if (isCurved) {
       const backSegs = 8;
       for (let s = 0; s < backSegs; s++) {
         const u = -1 + (1 - uNeck) * (s / backSegs);
         const px = u * (barHalfW - 3);
-        const py = (headBaseY - headDepth) + curveSag * (1 - u * u);
+        const py = headBackY + curveSag * (1 - u * u);
         pts.push({ x: px, y: py });
       }
     } else {
-      pts.push({ x: -barHalfW + 4, y: headBaseY - headDepth });
+      pts.push({ x: -barHalfW + 4, y: headBackY });
     }
 
     pts.push({ x: -neckHalfW, y: backNeckY });
@@ -3569,7 +3651,7 @@ function getBaseChassisOutline() {
     pts.push({ x: -neckHalfW - 4, y: deckTopY });
     pts.push({ x: -hw + ch, y: deckTopY });
     pts.push({ x: -hw, y: deckTopY - ch });
-    pts.push({ x: -hw, y: -hl + ch });
+    pts.push({ x: -hw, y: deckBottomY + ch });
 
     return pts;
   }
@@ -3798,20 +3880,17 @@ function getChassisPolygon() {
 
   const poly = [];
 
-  // Ambil kontur sisi bawah (y <= -safeLimitY) secara berurutan dari kiri ke kanan
   const bottomPts = basePts.filter(p => p.y <= -safeLimitY + 0.05).sort((a, b) => a.x - b.x);
   if (bottomPts.length === 0) {
     const xBot = getSideXAtY("R", -safeLimitY);
     bottomPts.push({ x: -xBot, y: -hl }, { x: xBot, y: -hl });
   }
 
-  // Ambil kontur sisi atas beserta seluruh titik cekungan bola (pocketDepth bisa 5..45mm)
   const hasSoccerPocket = role === "soccer" && pocketDepth > 2 && shape !== "oval";
   const topCornerThreshold = hasSoccerPocket ? Math.min(safeLimitY, hl - pocketDepth - 2) : safeLimitY;
 
   let topPts = [];
   if (hasSoccerPocket) {
-    // Telusuri urutan titik asli pada basePts dari sudut kanan atas ke sudut kiri atas
     let startIdx = -1;
     let endIdx = -1;
     for (let i = 0; i < basePts.length; i++) {
@@ -3928,39 +4007,33 @@ function getWeightReductionPolygons() {
   const polys = [];
 
   if (state.shape === "lf_tbone") {
-    const hl = L / 2;
-    const deckL = Math.max(40, Math.min(L - 25, state.lfDeckLength || 68));
-    const neckHalfW = Math.max(9, Math.min(W / 2 - 8, (state.lfNeckWidth || 30) / 2));
-    const deckTopY = -hl + deckL;
-    const headBaseY = hl + (state.sensorOverhang || 58);
-    const slotHalfW = Math.max(16, (state.sensorBarWidth || 96) / 2);
-    const headMidY = headBaseY - 9.0;
-    const isCurved = state.sensorShape === "curved";
-    const cDir = state.sensorCurveDir === "backward" ? -1 : 1;
-    const curveSag = isCurved ? (state.sensorCurveDepth || 14) * cDir : 0;
+    const lfM = getLfMetrics();
+    const { deckTopY, headBackY, headFrontY, headDepth, neckHalfW, barHalfW, isCurved, curveSag } = lfM;
+    const slotHalfW = Math.max(16, barHalfW - 6);
+    const headMidY = headBackY + headDepth / 2;
+    const slotHalfH = Math.max(2.5, Math.min(4.2, headDepth * 0.22));
 
     if (!isCurved) {
-      polys.push(makeRoundedRectPoly(0, headMidY, slotHalfW * 2, 7.5, 2.0));
+      polys.push(makeRoundedRectPoly(0, headMidY, slotHalfW * 2, slotHalfH * 2, 2.0));
     } else {
       const arcSlot = [];
       const segs = 16;
-      const halfH = 3.6;
       for (let s = 0; s <= segs; s++) {
         const u = -1 + (2 * s) / segs;
         const px = u * slotHalfW;
-        const py = headMidY + halfH + curveSag * (1 - u * u);
+        const py = headMidY + slotHalfH + curveSag * (1 - u * u);
         arcSlot.push({ x: px, y: py });
       }
       for (let s = segs; s >= 0; s--) {
         const u = -1 + (2 * s) / segs;
         const px = u * slotHalfW;
-        const py = headMidY - halfH + curveSag * (1 - u * u);
+        const py = headMidY - slotHalfH + curveSag * (1 - u * u);
         arcSlot.push({ x: px, y: py });
       }
       polys.push(arcSlot);
     }
 
-    const casterZoneBot = state.lfBallCaster ? (headBaseY - 36) : (headBaseY - 22);
+    const casterZoneBot = state.lfBallCaster ? (headBackY - 19) : (headBackY - 4);
     const holeCount = state.lfNeckHoleCount !== undefined ? state.lfNeckHoleCount : 2;
     const startOffsetY = state.lfNeckHoleOffsetY !== undefined ? state.lfNeckHoleOffsetY : 5;
     const holeLen = state.lfNeckHoleLen || 14;
@@ -4058,9 +4131,9 @@ function getStackedSpacerHoles() {
   const wellW = (wheelMountPos === "inboard" && shape !== "lf_tbone") ? (geom.wellWidth || 22) : 0;
 
   if (shape === "lf_tbone" || role === "line_follower") {
-    const deckL = Math.max(40, Math.min(L - 25, state.lfDeckLength || 68));
-    const yBot = -hl + 5.5;
-    const yTop = -hl + deckL - 5.5;
+    const lfM = shape === "lf_tbone" ? getLfMetrics() : null;
+    const yBot = lfM ? lfM.deckBottomY + 5.5 : -hl + 5.5;
+    const yTop = lfM ? lfM.deckTopY - 5.5 : (-hl + Math.max(40, Math.min(L - 25, state.lfDeckLength || 68)) - 5.5);
     const xPos = Math.max(12, hw - 6.0);
     return [
       { x: -xPos, y: yBot, d },
@@ -4095,9 +4168,9 @@ function getStackedUpperDeckData() {
   let localInnerPolys = [];
 
   if (shape === "lf_tbone" || role === "line_follower") {
-    const deckL = Math.max(40, Math.min(L - 25, state.lfDeckLength || 68));
-    const yBot = -hl;
-    const yTop = -hl + deckL;
+    const lfM = shape === "lf_tbone" ? getLfMetrics() : null;
+    const yBot = lfM ? lfM.deckBottomY : -hl;
+    const yTop = lfM ? lfM.deckTopY : (-hl + Math.max(40, Math.min(L - 25, state.lfDeckLength || 68)));
     const ch = Math.min(cornerRadius || 6, 8);
     localPoly = [
       { x: -hw + ch, y: yBot },
@@ -4161,18 +4234,18 @@ function getStackedUpperDeckData() {
 
 function getAllDrillHoles() {
   const holes = [];
-  const { motor, genMotorMounts, W, L, wheelMountPos, driveType, motorFlipY } = state;
+  const { motor, genMotorMounts, W, wheelMountPos, driveType, motorFlipY } = state;
   const { axlesY, wellWidth } = geom;
 
   if (state.shape === "lf_tbone") {
-    const headBaseY = (L / 2) + (state.sensorOverhang || 58);
-    const barHalfW = Math.max(16, (state.sensorBarWidth || 96) / 2 + 4);
-    const headMidY = headBaseY - 9.0;
-    holes.push({ x: -barHalfW, y: headMidY, d: 2.5 });
-    holes.push({ x: barHalfW, y: headMidY, d: 2.5 });
+    const lfM = getLfMetrics();
+    const mountHalfW = Math.max(16, lfM.barHalfW - 3);
+    const headMidY = lfM.headBackY + lfM.headDepth / 2;
+    holes.push({ x: -mountHalfW, y: headMidY, d: 2.5 });
+    holes.push({ x: mountHalfW, y: headMidY, d: 2.5 });
 
     if (state.lfBallCaster) {
-      const casterY = headBaseY - 26;
+      const casterY = lfM.headBackY - 9;
       const cOff = 7.5;
       holes.push({ x: -cOff, y: casterY + cOff, d: 3.0 });
       holes.push({ x: cOff, y: casterY + cOff, d: 3.0 });
@@ -4291,7 +4364,7 @@ function getTTVerticalUBrackets() {
 }
 
 // ============================================================================
-// 10. SCALABLE AUTO-FIT & COORDINATE TRANSFORMS
+// 11. SCALABLE AUTO-FIT & COORDINATE TRANSFORMS
 // ============================================================================
 function getViewportSize() {
   const container = document.getElementById("canvasContainer");
@@ -4328,24 +4401,25 @@ function resizeCanvas() {
 
 function fitView() {
   const { w: cW, h: cH } = getViewportSize();
+  const lfM = state.shape === "lf_tbone" ? getLfMetrics() : null;
 
-  const extraFront = (state.role === "line_follower" || state.shape === "lf_tbone")
-    ? state.sensorOverhang + 22
-    : (state.role === "sumo" ? state.scoopLength + 6 : 16);
+  const extraFront = lfM
+    ? Math.max(0, lfM.curveSag) + 12
+    : (state.role === "line_follower" ? state.sensorOverhang + 22 : (state.role === "sumo" ? state.scoopLength + 6 : 16));
 
   const uBracketExtraW = state.motor && state.motor.form === "tt_vertikal" ? 105 : 0;
   const stackedExtraW = state.stackedChassis ? (state.W + 28) : 0;
-  const rightSideExtras = uBracketExtraW + stackedExtraW;
-  const totalWorldW = Math.max(geom.totalOuterWidth || 165, state.sensorBarWidth || 100, 100) + 92 + rightSideExtras;
+  const rightSideExtras = uBracketExtraW + stackedExtraW + (lfM ? 48 : 0);
+  const totalWorldW = Math.max(geom.totalOuterWidth || 165, state.sensorBarWidth || 100, 100) + 104 + rightSideExtras;
   const totalWorldH = (state.L || 175) + extraFront + 95;
 
-  const scaleX = (cW * 0.82) / totalWorldW;
+  const scaleX = (cW * 0.80) / totalWorldW;
   const scaleY = (cH * 0.80) / totalWorldH;
 
   view.zoom = Math.max(0.65, Math.min(scaleX, scaleY, 7.0));
   view.baseFitZoom = view.zoom;
-  view.panX = cW / 2 - (rightSideExtras * 0.46 * view.zoom);
-  view.panY = cH / 2 + (extraFront * 0.36 * view.zoom) + 10;
+  view.panX = cW / 2 - (rightSideExtras * 0.38 * view.zoom);
+  view.panY = cH / 2 + (extraFront * 0.36 * view.zoom) + 8;
 
   renderCAD();
   return true;
@@ -4369,7 +4443,7 @@ function s2wX(sx) { return (sx - view.panX) / view.zoom; }
 function s2wY(sy) { return (view.panY - sy) / view.zoom; }
 
 // ============================================================================
-// 11. 2D CAD CANVAS RENDERER (1:1 PROPORTIONAL SCALE)
+// 12. 2D CAD CANVAS RENDERER (1:1 PROPORTIONAL SCALE)
 // ============================================================================
 function renderCAD() {
   const { w: Wpx, h: Hpx } = getViewportSize();
@@ -4417,8 +4491,9 @@ function renderCAD() {
 function drawFrontBowMarker(bp) {
   if (!state.engraveFrontMark) return;
   const { L, role, pocketDepth, shape } = state;
-  const markerY = shape === "lf_tbone"
-    ? -(L / 2) + Math.min(L - 25, state.lfDeckLength || 68) - 7
+  const lfM = shape === "lf_tbone" ? getLfMetrics() : null;
+  const markerY = lfM
+    ? lfM.deckTopY - 7
     : (L / 2) - (role === "soccer" ? pocketDepth + 6 : 8);
   const sx = w2sX(0);
   const sy = w2sY(markerY);
@@ -4875,20 +4950,21 @@ function drawRoleOverlays() {
     ctx.setLineDash([]);
     ctx.restore();
   } else if (role === "line_follower" || state.shape === "lf_tbone") {
-    const barY = (L / 2) + sensorOverhang;
+    const lfM = state.shape === "lf_tbone" ? getLfMetrics() : null;
     const isCurved = state.sensorShape === "curved";
     const cDir = state.sensorCurveDir === "backward" ? -1 : 1;
     const curveSag = isCurved ? (state.sensorCurveDepth || 14) * cDir : 0;
 
-    if (state.shape !== "lf_tbone") {
+    if (!lfM) {
+      const barY = (L / 2) + sensorOverhang;
       ctx.fillStyle = "rgba(56, 189, 248, 0.15)";
       ctx.strokeStyle = "#38bdf8";
       ctx.fillRect(w2sX(-10), w2sY(barY), 20 * view.zoom, sensorOverhang * view.zoom);
       ctx.strokeRect(w2sX(-10), w2sY(barY), 20 * view.zoom, sensorOverhang * view.zoom);
     }
 
-    const headMidY = state.shape === "lf_tbone" ? barY - 9.0 : barY;
-    const halfSpan = sensorBarWidth * 0.44;
+    const headMidY = lfM ? (lfM.headBackY + lfM.headDepth / 2) : ((L / 2) + sensorOverhang);
+    const halfSpan = (lfM ? lfM.sensorBarW : sensorBarWidth) * 0.44;
     for (let i = 0; i < sensorChannels; i++) {
       const u = sensorChannels === 1 ? 0 : (-1 + (2 * i) / (sensorChannels - 1));
       const lx = u * halfSpan;
@@ -5051,11 +5127,40 @@ function drawTieredDimensions() {
   ctx.font = "10px monospace";
   ctx.lineWidth = 1;
 
+  if (state.shape === "lf_tbone") {
+    const lfM = getLfMetrics();
+    const outerHeadW = lfM.barHalfW * 2;
+    const maxRightX = Math.max(totalOuterWidth / 2, lfM.barHalfW);
+    const maxLeftX = Math.max(totalOuterWidth / 2, lfM.barHalfW);
+
+    // Dimensi Lebar Bawah (Dek Belakang & Total Luar Ban)
+    drawDimH(w2sX(-W / 2), w2sX(W / 2), w2sY(lfM.deckBottomY) + 16, `Dek W: ${W}mm`);
+    drawDimH(w2sX(-totalOuterWidth / 2), w2sX(totalOuterWidth / 2), w2sY(lfM.deckBottomY) + 34, `Ban Luar: ${totalOuterWidth.toFixed(0)}mm`);
+
+    // Dimensi Lebar Atas (Kepala Sensor & Track Roda)
+    const topDimBaseY = w2sY(lfM.tipFrontY);
+    drawDimH(w2sX(-lfM.barHalfW), w2sX(lfM.barHalfW), topDimBaseY - 14, `Kepala: ${outerHeadW.toFixed(0)}mm`);
+    drawDimH(w2sX(-trackWidth / 2), w2sX(trackWidth / 2), topDimBaseY - 32, `Track: ${trackWidth.toFixed(0)}mm`);
+
+    // Dimensi Vertikal Kiri: Panjang Total Sasis LF dari ujung belakang dek hingga ujung depan kepala
+    const leftDimX = w2sX(-maxLeftX) - 18;
+    drawDimV(leftDimX, w2sY(lfM.headFrontY), w2sY(lfM.deckBottomY), `Total P: ${lfM.totalLength}mm`);
+
+    // Dimensi Vertikal Kanan (Bertingkat): Dek Belakang + Leher + Kepala Sensor
+    const rightDimX = w2sX(maxRightX) + 18;
+    drawDimV(rightDimX, w2sY(lfM.deckTopY), w2sY(lfM.deckBottomY), `Dek: ${lfM.deckLength}mm`);
+    drawDimV(rightDimX, w2sY(lfM.headBackY), w2sY(lfM.deckTopY), `Leher: ${lfM.neckLength}mm`);
+    drawDimV(rightDimX, w2sY(lfM.headFrontY), w2sY(lfM.headBackY), `Kpl: ${lfM.headDepth}mm`);
+
+    ctx.restore();
+    return;
+  }
+
   drawDimH(w2sX(-W / 2), w2sX(W / 2), w2sY(-L / 2) + 16, `Sasis W: ${W}mm`);
   drawDimH(w2sX(-totalOuterWidth / 2), w2sX(totalOuterWidth / 2), w2sY(-L / 2) + 34, `Total: ${totalOuterWidth.toFixed(0)}mm`);
   drawDimV(w2sX(-totalOuterWidth / 2) - 20, w2sY(L / 2), w2sY(-L / 2), `P: ${L}mm`);
 
-  const frontExt = (state.role === "line_follower" || state.shape === "lf_tbone")
+  const frontExt = state.role === "line_follower"
     ? state.sensorOverhang + 12
     : (state.role === "sumo" ? state.scoopLength + 6 : 6);
   drawDimH(w2sX(-trackWidth / 2), w2sX(trackWidth / 2), w2sY(L / 2 + frontExt) - 16, `Track: ${trackWidth.toFixed(0)}mm`);
@@ -5097,7 +5202,7 @@ function drawDimV(x, yTop, yBot, label) {
 }
 
 // ============================================================================
-// 12. DESKTOP MOUSE & MOBILE MULTI-TOUCH GESTURES (1MM GRID SNAP)
+// 13. DESKTOP MOUSE & MOBILE MULTI-TOUCH GESTURES (1MM GRID SNAP)
 // ============================================================================
 function hitTestElec(wx, wy) {
   if (!layers.elec || layers.cleanBlueprint || !geom.elecBoxes) return null;
@@ -5276,7 +5381,7 @@ canvas.addEventListener("touchend", () => {
 });
 
 // ============================================================================
-// 13. EXPORTS: DXF R12 (MM) & SVG 1:1 (MM) WITH ENGRAVE LAYER
+// 14. EXPORTS: DXF R12 (MM) & SVG 1:1 (MM) WITH ENGRAVE LAYER
 // ============================================================================
 function exportDXF() {
   const lines = [];
@@ -5290,7 +5395,6 @@ function exportDXF() {
   add(70, 4);
   add(0, "ENDSEC");
 
-  // Tabel Layer & Kode Warna Standar AutoCAD/LightBurn/RDWorks
   add(0, "SECTION");
   add(2, "TABLES");
   add(0, "TABLE");
@@ -5304,10 +5408,10 @@ function exportDXF() {
     add(62, aciColor);
     add(6, "CONTINUOUS");
   };
-  writeLayerDef("CUT_OUTER", 1); // Merah
-  writeLayerDef("CUT_INNER", 4); // Cyan
-  writeLayerDef("DRILL", 2);     // Kuning
-  writeLayerDef("ENGRAVE", 6);   // Magenta
+  writeLayerDef("CUT_OUTER", 1);
+  writeLayerDef("CUT_INNER", 4);
+  writeLayerDef("DRILL", 2);
+  writeLayerDef("ENGRAVE", 6);
 
   add(0, "ENDTAB");
   add(0, "ENDSEC");
@@ -5346,8 +5450,9 @@ function exportDXF() {
   });
 
   if (state.engraveFrontMark) {
-    const markerY = state.shape === "lf_tbone"
-      ? -(state.L / 2) + Math.min(state.L - 25, state.lfDeckLength || 68) - 7
+    const lfM = state.shape === "lf_tbone" ? getLfMetrics() : null;
+    const markerY = lfM
+      ? lfM.deckTopY - 7
       : (state.L / 2) - (state.role === "soccer" ? state.pocketDepth + 6 : 8);
     writePoly([
       { x: 0, y: markerY + 4 },
@@ -5383,9 +5488,10 @@ function exportDXF() {
 function exportSVG1to1() {
   const uBrackets = getTTVerticalUBrackets();
   const deck = getStackedUpperDeckData();
+  const lfM = state.shape === "lf_tbone" ? getLfMetrics() : null;
   const extraRightW = (uBrackets.length ? 105 : 0) + (deck ? state.W + 28 : 0);
-  const extraFrontH = state.shape === "lf_tbone" ? (state.sensorOverhang || 58) + 25 : 0;
-  const maxW = Math.max(state.W, state.shape === "lf_tbone" ? (state.sensorBarWidth || 96) + 20 : 0);
+  const extraFrontH = lfM ? Math.max(0, lfM.curveSag) + 8 : 0;
+  const maxW = Math.max(state.W, lfM ? lfM.sensorBarW + 16 : 0);
   const pad = 20;
   const wMm = maxW + pad * 2 + extraRightW;
   const hMm = Math.max(state.L + extraFrontH, uBrackets.length ? uBrackets.length * 52 : 0) + pad * 2 + 20;
@@ -5407,8 +5513,8 @@ function exportSVG1to1() {
 
   let engraveXml = "";
   if (state.engraveFrontMark) {
-    const markerY = state.shape === "lf_tbone"
-      ? -(state.L / 2) + Math.min(state.L - 25, state.lfDeckLength || 68) - 7
+    const markerY = lfM
+      ? lfM.deckTopY - 7
       : (state.L / 2) - (state.role === "soccer" ? state.pocketDepth + 6 : 8);
     engraveXml += `<polygon points="0,${(-(markerY + 4)).toFixed(3)} -3.5,${(-(markerY - 2)).toFixed(3)} 3.5,${(-(markerY - 2)).toFixed(3)}" fill="none" stroke="#9333ea" stroke-width="0.25"/>\n`;
   }
@@ -5479,7 +5585,7 @@ function showToast(msg) {
 }
 
 // ============================================================================
-// 14. INITIALIZATION WITH AUTO-LOAD & RELIABLE INITIAL VIEWPORT SCALING
+// 15. INITIALIZATION WITH AUTO-LOAD & RELIABLE INITIAL VIEWPORT SCALING
 // ============================================================================
 let lastObservedW = 0;
 let lastObservedH = 0;
@@ -5547,7 +5653,7 @@ if (document.readyState === "loading") {
 }
 
 // ============================================================================
-// 15. KEYBOARD SHORTCUTS (DESKTOP CAD PRODUCTIVITY)
+// 16. KEYBOARD SHORTCUTS (DESKTOP CAD PRODUCTIVITY)
 // ============================================================================
 window.addEventListener("keydown", e => {
   const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : "";
@@ -5580,7 +5686,7 @@ window.addEventListener("keydown", e => {
 });
 
 // ============================================================================
-// 16. PROGRESSIVE WEB APP (PWA) REGISTRATION & UPDATE LIFECYCLE
+// 17. PROGRESSIVE WEB APP (PWA) REGISTRATION & UPDATE LIFECYCLE
 // ============================================================================
 let deferredPWAPrompt = null;
 
