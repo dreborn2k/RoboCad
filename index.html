@@ -2457,13 +2457,18 @@ function computeGeometry() {
   const { L, W, wheelDia, wheelWidth, wheelClearance, wheelMountPos, driveType, axleOffsetPct, wheelbase4wd, motor, motorRpm, motorRatedV, extGearRatio, tireType, thickness } = state;
 
   const inboard = wheelMountPos === "inboard";
-  // Posisi X roda inboard sejajar tepi luar sasis agar ban tidak overlap dengan sasis maupun coakan
+  const wellWidth = wheelWidth + wheelClearance * 2;
+  const wellLength = wheelDia + wheelClearance * 2;
+
+  // Pada posisi inboard, pusat ban berada di dalam coakan roda dengan jarak aman dari dinding sasis & coakan
   const wheelCenterX = inboard
-    ? (W / 2) - (wheelWidth / 2)
+    ? (W / 2) - wellWidth + wheelClearance + (wheelWidth / 2)
     : (W / 2) + (wheelWidth / 2) + 2.5;
 
   const trackWidth = wheelCenterX * 2;
-  const totalOuterWidth = (wheelCenterX + wheelWidth / 2) * 2;
+  const totalOuterWidth = inboard
+    ? Math.max(W, (wheelCenterX + wheelWidth / 2) * 2)
+    : (wheelCenterX + wheelWidth / 2) * 2;
 
   const baseAy = (axleOffsetPct / 100) * L;
   let axlesY = [];
@@ -2475,14 +2480,18 @@ function computeGeometry() {
     axlesY = [baseAy];
   }
 
-  const wellWidth = wheelWidth + wheelClearance * 2;
-  const wellLength = wheelDia + wheelClearance * 2;
+  // Batasi rentang Y coakan roda agar tetap berada di dalam panjang sasis (tidak menembus ujung depan/belakang)
+  const maxHalfWellSpan = Math.max(6, (L / 2) - 4);
   const wheelWells = [];
 
   if (inboard) {
     axlesY.forEach(ay => {
-      wheelWells.push({ side: "L", xMin: -W / 2, xMax: -W / 2 + wellWidth, yMin: ay - wellLength / 2, yMax: ay + wellLength / 2, w: wellWidth, l: wellLength, ay });
-      wheelWells.push({ side: "R", xMin: W / 2 - wellWidth, xMax: W / 2, yMin: ay - wellLength / 2, yMax: ay + wellLength / 2, w: wellWidth, l: wellLength, ay });
+      const yMin = Math.max(-maxHalfWellSpan, ay - wellLength / 2);
+      const yMax = Math.min(maxHalfWellSpan, ay + wellLength / 2);
+      if (yMax > yMin + 2) {
+        wheelWells.push({ side: "L", xMin: -W / 2, xMax: -W / 2 + wellWidth, yMin, yMax, w: wellWidth, l: yMax - yMin, ay });
+        wheelWells.push({ side: "R", xMin: W / 2 - wellWidth, xMax: W / 2, yMin, yMax, w: wellWidth, l: yMax - yMin, ay });
+      }
     });
   }
 
