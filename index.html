@@ -1157,21 +1157,30 @@
         <div class="section-box">
           <div class="section-title"><span>Modul Lomba</span></div>
           <div id="roleSoccerBox" class="field" style="gap:8px;">
-            <div class="field">
-              <label>Diameter Bola Standar</label>
-              <select id="ballDia" onchange="onParamChange()">
-                <option value="42.7" selected>42.7 mm (Bola Golf)</option>
-                <option value="40.0">40.0 mm (Bola Pingpong)</option>
-                <option value="65.0">65.0 mm (RoboCup Junior)</option>
-              </select>
+            <div class="grid-2">
+              <div class="field">
+                <label>Bentuk Cekungan Bola</label>
+                <select id="pocketShape" onchange="onParamChange()">
+                  <option value="semicircle" selected>🌗 Setengah Lingkaran</option>
+                  <option value="rectangle">⬜ Kotak (Persegi)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Diameter Bola</label>
+                <select id="ballDia" onchange="onParamChange()">
+                  <option value="42.7" selected>42.7 mm (Golf)</option>
+                  <option value="40.0">40.0 mm (Pingpong)</option>
+                  <option value="65.0">65.0 mm (RoboCup)</option>
+                </select>
+              </div>
             </div>
             <div class="grid-2">
               <div class="field">
-                <label>Dalam Coakan (mm)</label>
+                <label>Kedalaman Cekungan (mm)</label>
                 <input type="number" id="pocketDepth" value="18" min="5" max="45" oninput="onParamChange()">
               </div>
               <div class="field">
-                <label>Lebar Mulut (mm)</label>
+                <label>Lebar Cekungan (mm)</label>
                 <input type="number" id="pocketWidth" value="50" min="35" max="90" oninput="onParamChange()">
               </div>
             </div>
@@ -1853,7 +1862,7 @@ function setProjectName(name) {
 function serializeDesign(customName) {
   return {
     app: "RoboCAD2D",
-    version: 7,
+    version: 8,
     projectName: customName || currentProjectName,
     savedAt: new Date().toISOString(),
     inputs: {
@@ -1892,18 +1901,19 @@ function serializeDesign(customName) {
       wheelWidth: document.getElementById("wheelWidth").value,
       tireType: document.getElementById("tireType").value,
       genMotorMounts: document.getElementById("genMotorMounts").checked,
+      pocketShape: document.getElementById("pocketShape").value,
       ballDia: document.getElementById("ballDia").value,
       pocketDepth: document.getElementById("pocketDepth").value,
       pocketWidth: document.getElementById("pocketWidth").value,
-      sensorChannels: document.getElementById("sensorChannels").value,
       sensorShape: document.getElementById("sensorShape").value,
+      sensorChannels: document.getElementById("sensorChannels").value,
+      sensorOverhang: document.getElementById("sensorOverhang").value,
+      sensorBarWidth: document.getElementById("sensorBarWidth").value,
       sensorCurveDepth: document.getElementById("sensorCurveDepth").value,
       sensorCurveDir: document.getElementById("sensorCurveDir").value,
       lfDeckLength: document.getElementById("lfDeckLength").value,
       lfNeckWidth: document.getElementById("lfNeckWidth").value,
       lfBallCaster: document.getElementById("lfBallCaster").checked,
-      sensorOverhang: document.getElementById("sensorOverhang").value,
-      sensorBarWidth: document.getElementById("sensorBarWidth").value,
       scoopLength: document.getElementById("scoopLength").value,
       sumoSensors: document.getElementById("sumoSensors").value,
       sumoSideAngle: document.getElementById("sumoSideAngle").value,
@@ -1921,12 +1931,12 @@ function serializeDesign(customName) {
 
 function persistLastActiveDesign() {
   try {
-    const payload = serializeDesign(currentProjectName);
-    localStorage.setItem(STORAGE_LAST_KEY, JSON.stringify(payload));
+    const data = serializeDesign(currentProjectName);
+    localStorage.setItem(STORAGE_LAST_KEY, JSON.stringify(data));
   } catch (e) {}
 }
 
-function loadDesignPayload(data, notifyMsg = null, recordUndo = true) {
+function loadDesignPayload(data, notifyMsg, recordUndo = true) {
   if (!data || !data.inputs) return false;
   if (recordUndo) pushUndoSnapshot();
   const inp = data.inputs;
@@ -1941,17 +1951,13 @@ function loadDesignPayload(data, notifyMsg = null, recordUndo = true) {
     }
   });
 
-  if (inp.weightPattern === undefined && inp.weightSlots !== undefined) {
-    document.getElementById("weightPattern").value = inp.weightSlots ? "hexagon" : "none";
-  }
-
   if (data.compTransform) {
     ["battery", "mcu", "driver", "reg"].forEach(k => {
       if (data.compTransform[k]) {
         compTransform[k] = {
           x: Number(data.compTransform[k].x) || 0,
           y: Number(data.compTransform[k].y) || 0,
-          rot: Number(data.compTransform[k].rot) === 90 ? 90 : 0
+          rot: Number(data.compTransform[k].rot) || 0
         };
       }
     });
@@ -1959,26 +1965,21 @@ function loadDesignPayload(data, notifyMsg = null, recordUndo = true) {
 
   if (data.layers) {
     Object.assign(layers, data.layers);
-    const pillMap = { dim: "pillDim", elec: "pillElec", cog: "pillCog", grid: "pillGrid" };
-    Object.keys(pillMap).forEach(k => {
-      const pEl = document.getElementById(pillMap[k]);
-      if (pEl) pEl.classList.toggle("active", Boolean(layers[k]));
-    });
-    const bpEl = document.getElementById("pillBlueprint");
-    if (bpEl) bpEl.classList.toggle("blueprint-on", Boolean(layers.cleanBlueprint));
+    document.getElementById("pillDim").classList.toggle("active", layers.dim);
+    document.getElementById("pillElec").classList.toggle("active", layers.elec);
+    document.getElementById("pillCog").classList.toggle("active", layers.cog);
+    document.getElementById("pillGrid").classList.toggle("active", layers.grid);
+    document.getElementById("pillBlueprint").classList.toggle("blueprint-on", layers.cleanBlueprint);
   }
 
-  setProjectName(data.projectName || "Loaded_Design");
   document.getElementById("presetSelect").value = "custom";
-
+  setProjectName(data.projectName || "Loaded_Design");
   onMotorSelect(false);
   readInputs();
   syncCompInspectorUI();
   computeGeometry();
-  resizeCanvas();
   fitView();
   persistLastActiveDesign();
-
   if (notifyMsg) showToast(notifyMsg);
   return true;
 }
@@ -1986,6 +1987,11 @@ function loadDesignPayload(data, notifyMsg = null, recordUndo = true) {
 function openSaveAsModal() {
   document.getElementById("saveProjectNameInput").value = currentProjectName;
   document.getElementById("saveAsModal").classList.add("show");
+}
+
+function openProjectModal() {
+  renderSavedDesignsList();
+  document.getElementById("openDesignModal").classList.add("show");
 }
 
 function closeModals() {
@@ -2002,98 +2008,95 @@ function getSavedLibrary() {
   }
 }
 
+function saveToLibrary(designObj) {
+  try {
+    const lib = getSavedLibrary().filter(item => item.projectName !== designObj.projectName);
+    lib.unshift(designObj);
+    if (lib.length > 25) lib.length = 25;
+    localStorage.setItem(STORAGE_LIBRARY_KEY, JSON.stringify(lib));
+  } catch (e) {}
+}
+
 function executeSaveLocal() {
   const nameInput = document.getElementById("saveProjectNameInput").value.trim();
-  const finalName = nameInput || `Robot_${state.L}x${state.W}mm`;
+  const finalName = nameInput || currentProjectName || "RoboCAD_Design";
   setProjectName(finalName);
-
   const payload = serializeDesign(finalName);
-  const lib = getSavedLibrary().filter(item => item.projectName !== finalName);
-  lib.unshift(payload);
-
-  try {
-    localStorage.setItem(STORAGE_LIBRARY_KEY, JSON.stringify(lib.slice(0, 25)));
-    localStorage.setItem(STORAGE_LAST_KEY, JSON.stringify(payload));
-  } catch (e) {}
-
+  saveToLibrary(payload);
+  persistLastActiveDesign();
   closeModals();
-  showToast(`Tersimpan: "${finalName}"`);
+  showToast(`Desain "${finalName}" tersimpan!`);
 }
 
 function executeSaveDownloadJSON() {
   const nameInput = document.getElementById("saveProjectNameInput").value.trim();
-  const finalName = nameInput || `Robot_${state.L}x${state.W}mm`;
+  const finalName = nameInput || currentProjectName || "RoboCAD_Design";
   setProjectName(finalName);
-
   const payload = serializeDesign(finalName);
+  saveToLibrary(payload);
   persistLastActiveDesign();
 
-  const safeFile = finalName.replace(/[^a-zA-Z0-9_-]/g, "_");
+  const safeFilename = finalName.replace(/[^a-zA-Z0-9_-]/g, "_");
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
-  triggerDownload(blob, `${safeFile}.robocad.json`);
+  triggerDownload(blob, `${safeFilename}.robocad.json`);
   closeModals();
-  showToast(`File "${safeFile}.robocad.json" diunduh!`);
+  showToast(`File "${safeFilename}.robocad.json" diunduh!`);
 }
 
-function openProjectModal() {
+function renderSavedDesignsList() {
   const listEl = document.getElementById("savedDesignsList");
   const lib = getSavedLibrary();
-
   if (!lib.length) {
-    listEl.innerHTML = `<div class="spec-box">Belum ada desain tersimpan di browser. Gunakan <b>File → Save As</b> untuk menyimpan.</div>`;
-  } else {
-    listEl.innerHTML = lib.map((item, idx) => {
-      const dt = new Date(item.savedAt).toLocaleString("id-ID", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
-      const dim = item.inputs ? `${item.inputs.chassisLength}×${item.inputs.chassisWidth}mm` : "";
-      return `
-        <div class="saved-item">
-          <div class="saved-item-info" onclick="loadFromLibraryIndex(${idx})">
-            <span class="saved-item-title">${item.projectName}</span>
-            <span class="saved-item-meta">${dim} • ${dt}</span>
-          </div>
-          <button type="button" class="btn btn-primary" onclick="loadFromLibraryIndex(${idx})">Buka</button>
-          <button type="button" class="btn" onclick="deleteFromLibraryIndex(${idx})" title="Hapus">🗑️</button>
-        </div>
-      `;
-    }).join("");
+    listEl.innerHTML = `<div class="spec-box" style="text-align:center;">Belum ada desain tersimpan di browser. Gunakan <b>Save As</b>.</div>`;
+    return;
   }
 
-  document.getElementById("openDesignModal").classList.add("show");
+  listEl.innerHTML = lib.map((item, idx) => {
+    const dt = item.savedAt ? new Date(item.savedAt).toLocaleString("id-ID", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
+    const dim = item.inputs ? `${item.inputs.chassisLength}×${item.inputs.chassisWidth}mm` : "";
+    return `
+      <div class="saved-item">
+        <div class="saved-item-info" onclick="loadSavedFromIndex(${idx})">
+          <span class="saved-item-title">📐 ${item.projectName}</span>
+          <span class="saved-item-meta">${dim} • ${dt}</span>
+        </div>
+        <button type="button" class="btn btn-primary" style="height:28px; padding:0 8px;" onclick="loadSavedFromIndex(${idx})">Buka</button>
+        <button type="button" class="btn" style="height:28px; padding:0 7px; color:#f87171;" onclick="deleteSavedFromIndex(${idx})" title="Hapus">🗑</button>
+      </div>
+    `;
+  }).join("");
 }
 
-function loadFromLibraryIndex(idx) {
+function loadSavedFromIndex(idx) {
   const lib = getSavedLibrary();
   if (lib[idx]) {
+    loadDesignPayload(lib[idx], `Membuka "${lib[idx].projectName}"`, true);
     closeModals();
-    loadDesignPayload(lib[idx], `Dimuat: "${lib[idx].projectName}"`);
   }
 }
 
-function deleteFromLibraryIndex(idx) {
+function deleteSavedFromIndex(idx) {
   const lib = getSavedLibrary();
   lib.splice(idx, 1);
-  try {
-    localStorage.setItem(STORAGE_LIBRARY_KEY, JSON.stringify(lib));
-  } catch (e) {}
-  openProjectModal();
+  localStorage.setItem(STORAGE_LIBRARY_KEY, JSON.stringify(lib));
+  renderSavedDesignsList();
 }
 
 function handleFileImport(event) {
-  const file = event.target.files && event.target.files[0];
+  const file = event.target.files[0];
   if (!file) return;
-
   const reader = new FileReader();
   reader.onload = e => {
     try {
       const parsed = JSON.parse(e.target.result);
-      closeModals();
-      if (!parsed.projectName) {
-        parsed.projectName = file.name.replace(/\.robocad\.json$|\.json$/i, "");
+      if (loadDesignPayload(parsed, `File "${file.name}" dimuat!`, true)) {
+        saveToLibrary(parsed);
+        closeModals();
+      } else {
+        showToast("Format file JSON tidak valid.");
       }
-      const ok = loadDesignPayload(parsed, `File "${parsed.projectName}" berhasil dibuka!`);
-      if (!ok) showToast("Format file desain tidak valid.");
     } catch (err) {
-      showToast("Gagal membaca file JSON.");
+      showToast("Gagal membaca file proyek.");
     }
     event.target.value = "";
   };
@@ -2101,7 +2104,7 @@ function handleFileImport(event) {
 }
 
 // ============================================================================
-// 5. MOBILE DRAWER & LAYER TOGGLES
+// 5. MOBILE DRAWER & VIEWPORT LAYER CONTROLS
 // ============================================================================
 function cycleDrawerHeight() {
   drawerState = (drawerState + 1) % 3;
@@ -2114,7 +2117,7 @@ function cycleDrawerHeight() {
     root.style.setProperty("--drawer-height", "74vh");
     label.textContent = "Perkecil ▼";
   } else {
-    root.style.setProperty("--drawer-height", "15vh");
+    root.style.setProperty("--drawer-height", "16vh");
     label.textContent = "Normal ▲";
   }
   setTimeout(() => {
@@ -2131,67 +2134,58 @@ function toggleLayer(key) {
   layers[key] = !layers[key];
   const pillMap = { dim: "pillDim", elec: "pillElec", cog: "pillCog", grid: "pillGrid" };
   document.getElementById(pillMap[key]).classList.toggle("active", layers[key]);
-  persistLastActiveDesign();
   renderCAD();
+  persistLastActiveDesign();
 }
 
 function toggleCleanBlueprint() {
   layers.cleanBlueprint = !layers.cleanBlueprint;
   document.getElementById("pillBlueprint").classList.toggle("blueprint-on", layers.cleanBlueprint);
-  persistLastActiveDesign();
   renderCAD();
+  persistLastActiveDesign();
 }
 
 // ============================================================================
-// 6. COMPONENT INSPECTOR & AUTO-ARRANGE ENGINE
+// 6. COMPONENT INSPECTOR & AUTO-ARRANGE
 // ============================================================================
-function selectComp(key, showBar = false) {
+function selectComp(key, showFloatingBar = false) {
+  if (key === "reg" && state.regKey === "none") return;
   selectedCompKey = key;
   ["battery", "mcu", "driver", "reg"].forEach(k => {
     const btn = document.getElementById("tabComp_" + k);
     if (btn) btn.classList.toggle("active", k === key);
   });
   syncCompInspectorUI();
-  if (showBar) showCtxBar(key);
+  if (showFloatingBar) showCtxBar(key);
   renderCAD();
 }
 
 function syncCompInspectorUI() {
-  const t = compTransform[selectedCompKey] || { x: 0, y: 0, rot: 0 };
-  document.getElementById("compPosX").value = Math.round(t.x);
-  document.getElementById("compPosY").value = Math.round(t.y);
-  document.getElementById("compRotLabel").textContent = t.rot + "°";
+  const tr = compTransform[selectedCompKey] || { x: 0, y: 0, rot: 0 };
+  document.getElementById("compPosX").value = Math.round(tr.x);
+  document.getElementById("compPosY").value = Math.round(tr.y);
+  document.getElementById("compRotLabel").textContent = tr.rot + "°";
 }
 
 function onManualPosInput() {
   pushUndoSnapshot();
-  const x = parseFloat(document.getElementById("compPosX").value);
-  const y = parseFloat(document.getElementById("compPosY").value);
-  if (!isNaN(x)) compTransform[selectedCompKey].x = x;
-  if (!isNaN(y)) compTransform[selectedCompKey].y = y;
-  syncCompInspectorUI();
+  const x = parseFloat(document.getElementById("compPosX").value) || 0;
+  const y = parseFloat(document.getElementById("compPosY").value) || 0;
+  compTransform[selectedCompKey].x = x;
+  compTransform[selectedCompKey].y = y;
   computeGeometry();
-  persistLastActiveDesign();
   renderCAD();
-}
-
-function rotateSelectedComp() {
-  pushUndoSnapshot();
-  compTransform[selectedCompKey].rot = compTransform[selectedCompKey].rot === 0 ? 90 : 0;
-  syncCompInspectorUI();
-  computeGeometry();
   persistLastActiveDesign();
-  renderCAD();
 }
 
 function nudgeComp(dx, dy) {
   pushUndoSnapshot();
-  compTransform[selectedCompKey].x = Math.round(compTransform[selectedCompKey].x + dx);
-  compTransform[selectedCompKey].y = Math.round(compTransform[selectedCompKey].y + dy);
+  compTransform[selectedCompKey].x = Math.round((compTransform[selectedCompKey].x || 0) + dx);
+  compTransform[selectedCompKey].y = Math.round((compTransform[selectedCompKey].y || 0) + dy);
   syncCompInspectorUI();
   computeGeometry();
-  persistLastActiveDesign();
   renderCAD();
+  persistLastActiveDesign();
 }
 
 function centerSelectedCompX() {
@@ -2199,161 +2193,143 @@ function centerSelectedCompX() {
   compTransform[selectedCompKey].x = 0;
   syncCompInspectorUI();
   computeGeometry();
-  persistLastActiveDesign();
   renderCAD();
+  persistLastActiveDesign();
+}
+
+function rotateSelectedComp() {
+  pushUndoSnapshot();
+  const cur = compTransform[selectedCompKey].rot || 0;
+  compTransform[selectedCompKey].rot = cur === 0 ? 90 : 0;
+  syncCompInspectorUI();
+  computeGeometry();
+  renderCAD();
+  persistLastActiveDesign();
 }
 
 function getBatteryPackMetrics() {
-  const cell = BATTERY_CELL_DB[state.batteryType];
-  const count = state.batteryCount;
-  const layout = state.batteryLayout;
-  const holderPad = cell.isPack ? 0 : 2.5;
+  const cell = BATTERY_CELL_DB[state.batteryKey || "liion_18650"];
+  const count = cell.isPack ? 1 : (state.batteryCount || 2);
+  const layout = state.batteryLayout || "side_by_side";
 
+  let packW = cell.cellW;
+  let packL = cell.cellL;
   let cols = 1;
   let rows = 1;
-  if (layout === "side_by_side") {
-    cols = count;
-    rows = 1;
-  } else if (layout === "end_to_end") {
-    cols = 1;
-    rows = count;
-  } else {
-    cols = Math.min(2, count);
-    rows = Math.ceil(count / 2);
+
+  if (!cell.isPack && count > 1) {
+    if (layout === "side_by_side") {
+      cols = count;
+      rows = 1;
+      packW = count * cell.cellW + 5.0;
+      packL = cell.cellL + 5.0;
+    } else if (layout === "end_to_end") {
+      cols = 1;
+      rows = count;
+      packW = cell.cellW + 4.0;
+      packL = count * cell.cellL + 6.0;
+    } else {
+      cols = Math.ceil(count / 2);
+      rows = 2;
+      packW = cols * cell.cellW + 5.0;
+      packL = 2 * cell.cellL + 6.0;
+    }
+  } else if (!cell.isPack && count === 1) {
+    packW = cell.cellW + 3.0;
+    packL = cell.cellL + 4.0;
   }
 
-  const w = cols * cell.cellW + holderPad * 2;
-  const l = rows * cell.cellL + holderPad * 2;
-  const totalVolt = +(cell.volt * (cell.isPack ? 1 : count)).toFixed(1);
-  const totalWeight = Math.round(cell.weight * count + (cell.isPack ? 0 : 8));
-  const label = count > 1 ? `${count}× ${cell.name}` : cell.name;
+  const totalVolt = +(cell.volt * count).toFixed(1);
+  const totalWeight = cell.weight * count + (cell.isPack ? 0 : 12);
+  const label = cell.isPack ? cell.name : `${count}× ${cell.name}`;
 
-  return { w, l, totalVolt, totalWeight, label, cols, rows, count };
+  return {
+    w: +packW.toFixed(1),
+    l: +packL.toFixed(1),
+    cols,
+    rows,
+    count,
+    totalVolt,
+    totalWeight,
+    label
+  };
 }
 
 function autoArrangeElectronics(doRender = true) {
   if (doRender) pushUndoSnapshot();
   readInputs();
-  const { L, W, role, pocketDepth } = state;
-  const bat = getBatteryPackMetrics();
+  const { L, W, role, pocketDepth, wheelMountPos, wellWidth } = {
+    ...state,
+    wellWidth: state.wheelWidth + state.wheelClearance * 2
+  };
+  const batM = getBatteryPackMetrics();
   const mcu = MCU_DB[state.mcuKey];
   const drv = DRIVER_DB[state.driverKey];
   const reg = REG_DB[state.regKey];
 
-  const frontMargin = role === "soccer" ? pocketDepth + 6 : 8;
-  const topEdge = (L / 2) - frontMargin;
-  const botEdge = -(L / 2) + 8;
+  const usableHalfW = (W / 2) - (wheelMountPos === "inboard" ? wellWidth : 4) - 4;
+  const maxAllowedW = Math.max(25, usableHalfW * 2);
 
-  if (state.shape === "lf_tbone" || role === "line_follower") {
-    const deckL = state.lfDeckLength || 68;
-    const deckTop = -(L / 2) + deckL - 6;
-    const deckBot = -(L / 2) + 6;
-    compTransform.battery = {
-      x: 0,
-      y: Math.round(deckBot + Math.min(bat.l, bat.w) / 2 + 2),
-      rot: bat.w > bat.l ? 0 : 90
-    };
-    compTransform.mcu = {
-      x: -Math.round(Math.min(W * 0.2, 22)),
-      y: Math.round(deckTop - mcu.l / 2),
-      rot: 0
-    };
-    compTransform.driver = {
-      x: Math.round(Math.min(W * 0.2, 22)),
-      y: Math.round(deckTop - drv.l / 2),
-      rot: 0
-    };
-    if (state.regKey !== "none") {
-      compTransform.reg = { x: 0, y: Math.round((deckTop + deckBot) / 2), rot: 0 };
-    }
+  if (state.shape === "lf_tbone") {
+    const deckL = Math.max(40, Math.min(L - 25, state.lfDeckLength || 68));
+    const deckCenterY = -(L / 2) + deckL / 2;
+    compTransform.battery = { x: 0, y: Math.round(deckCenterY + 8), rot: 90 };
+    compTransform.mcu = { x: -16, y: Math.round(deckCenterY - 12), rot: 0 };
+    compTransform.driver = { x: 16, y: Math.round(deckCenterY - 12), rot: 0 };
+    compTransform.reg = { x: 0, y: Math.round(deckCenterY - 12), rot: 90 };
+
     syncCompInspectorUI();
     if (doRender) {
       computeGeometry();
-      persistLastActiveDesign();
       renderCAD();
-      showToast("Tata letak komponen Line Follower T-Bone disusun.");
+      persistLastActiveDesign();
+      showToast("Komponen Line Follower ditata pada dek belakang!");
     }
     return;
   }
 
-  const batRot = (bat.w > W * 0.65 && bat.l < bat.w) ? 90 : 0;
-  const effBatL = batRot === 90 ? bat.w : bat.l;
-  compTransform.battery = {
-    x: 0,
-    y: Math.round(Math.max(0, topEdge - effBatL / 2)),
-    rot: batRot
-  };
+  const batRot = (batM.w > maxAllowedW && batM.l <= maxAllowedW) ? 90 : 0;
+  const effBatL = batRot === 90 ? batM.w : batM.l;
 
-  const rearY = Math.round(Math.min(-10, botEdge + Math.max(mcu.l, drv.l) / 2 + (state.regKey !== "none" ? 16 : 2)));
-  const pairSpan = (mcu.w + drv.w) / 2 + 4;
-  const spreadX = Math.round(Math.min(W * 0.22, pairSpan));
+  const frontSafeY = (L / 2) - (role === "soccer" ? pocketDepth + 6 : 8);
+  const batY = Math.round(Math.max(-L * 0.1, frontSafeY - effBatL / 2));
+  compTransform.battery = { x: 0, y: batY, rot: batRot };
 
-  compTransform.mcu = { x: -spreadX, y: rearY, rot: 0 };
-  compTransform.driver = { x: spreadX, y: rearY, rot: 0 };
+  const belowBatY = batY - effBatL / 2 - 5;
+  const rearSafeY = -(L / 2) + 8;
+
+  const row1H = Math.max(mcu.l, drv.l);
+  const row1Y = Math.round(Math.max(rearSafeY + row1H / 2, belowBatY - row1H / 2));
+  const spreadX = Math.round(Math.min(usableHalfW - Math.max(mcu.w, drv.w) / 2, (mcu.w + drv.w) / 2 + 3));
+
+  compTransform.mcu = { x: -Math.max(0, spreadX), y: row1Y, rot: 0 };
+  compTransform.driver = { x: Math.max(0, spreadX), y: row1Y, rot: 0 };
 
   if (state.regKey !== "none") {
-    compTransform.reg = {
-      x: 0,
-      y: Math.round(botEdge + reg.w / 2),
-      rot: 90
-    };
+    const row2Y = Math.round(Math.max(rearSafeY + reg.w / 2, row1Y - row1H / 2 - reg.w / 2 - 4));
+    compTransform.reg = { x: 0, y: row2Y, rot: 90 };
   }
 
   syncCompInspectorUI();
   if (doRender) {
     computeGeometry();
-    persistLastActiveDesign();
     renderCAD();
-    showToast("Tata letak komponen otomatis disusun.");
+    persistLastActiveDesign();
+    showToast("Komponen ditata otomatis sesuai dimensi fisik!");
   }
 }
 
 // ============================================================================
-// 7. TIRE FORMULA RECOMMENDER, PRESETS & INPUT SYNCHRONIZATION
+// 7. PRESETS & PARAMETER SYNCHRONIZATION
 // ============================================================================
-function calculateTireRecommendation() {
-  const { role, motorRpm, extGearRatio, driveType } = state;
-  const batM = getBatteryPackMetrics();
-  const regSpec = REG_DB[state.regKey];
-  const effectiveV = (regSpec.mode === "up" || regSpec.mode === "both")
-    ? Math.max(batM.totalVolt, state.motorRatedV)
-    : (regSpec.mode === "down" ? Math.min(batM.totalVolt, state.motorRatedV) : batM.totalVolt);
-  const voltRatio = Math.min(1.25, Math.max(0.4, effectiveV / state.motorRatedV));
-  const effectiveRpm = Math.max(80, (motorRpm * voltRatio) / Math.max(0.1, extGearRatio));
-
-  const targetSpeed = role === "line_follower" ? 2.4 : (role === "sumo" ? 1.1 : 1.9);
-  const rawDia = (60000 * targetSpeed) / (Math.PI * effectiveRpm);
-  const recDia = Math.round(Math.max(24, Math.min(72, rawDia)));
-
-  const widthFactor = role === "line_follower" ? 0.62 : (role === "sumo" ? 0.48 : 0.40);
-  const rawWidth = recDia * widthFactor * (driveType === "2wd_rear" && role !== "soccer" ? 1.1 : 1.0);
-  const recWidth = Math.round(Math.max(12, Math.min(32, rawWidth)));
-
-  return { recDia, recWidth, targetSpeed, effectiveRpm };
-}
-
-function applyRecommendedTire() {
-  if (!geom.tireRec) return;
-  pushUndoSnapshot();
-  document.getElementById("tirePreset").value = "custom_tire";
-  document.getElementById("wheelDia").value = geom.tireRec.recDia;
-  document.getElementById("wheelWidth").value = geom.tireRec.recWidth;
-  readInputs();
-  computeGeometry();
-  persistLastActiveDesign();
-  renderCAD();
-  showToast(`Rekomendasi ban Ø${geom.tireRec.recDia}×${geom.tireRec.recWidth} mm diterapkan!`);
-}
-
-function applyPreset(key, saveState = true) {
+function applyPreset(key, persist = true) {
   if (key === "custom") return;
-  if (saveState) pushUndoSnapshot();
 
   const setV = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
   const setC = (id, v) => { const el = document.getElementById(id); if (el) el.checked = v; };
 
   if (key === "sumo_10x10") {
-    setProjectName("Sumo_10x10cm");
+    setProjectName("Sumo_10x10_Pro");
     setV("robotRole", "sumo");
     setV("chassisShape", "chamfer");
     setV("chassisLength", 100);
@@ -2361,14 +2337,7 @@ function applyPreset(key, saveState = true) {
     setV("chassisThickness", "3.0");
     setV("cornerRadius", 5);
     setC("stackedChassis", false);
-    setV("spacerHeight", 25);
-    setV("spacerHoleDia", "3.2");
-    setC("engraveFrontMark", true);
     setV("weightPattern", "none");
-    setV("weightRows", 2);
-    setV("weightCols", 2);
-    setC("zipTieSlots", true);
-    setC("realCogMode", true);
     setV("driveType", "2wd_rear");
     setV("axleOffsetPct", -16);
     setV("wheelMountPos", "inboard");
@@ -2377,7 +2346,7 @@ function applyPreset(key, saveState = true) {
     setV("motorPreset", "n20");
     setV("motorFlipY", "normal");
     setV("motorRpm", 1000);
-    setV("motorRatedV", "12");
+    setV("motorRatedV", "6");
     setV("extGearRatio", 1.0);
     setV("tirePreset", "mini_silicone");
     setV("wheelDia", 32);
@@ -2388,10 +2357,9 @@ function applyPreset(key, saveState = true) {
     setV("sumoSideAngle", 35);
     setV("batteryType", "lipo_2s_500");
     setV("batteryCount", "1");
-    setV("batteryLayout", "side_by_side");
-    setV("mcuPreset", "esp32_c3");
+    setV("mcuPreset", "arduino_nano");
     setV("driverPreset", "drv8833");
-    setV("regPreset", "mt3608");
+    setV("regPreset", "mini360");
   } else if (key === "soccer_4wd") {
     setProjectName("Soccer_4WD_Default");
     setV("robotRole", "soccer");
@@ -2401,14 +2369,9 @@ function applyPreset(key, saveState = true) {
     setV("chassisThickness", "3.0");
     setV("cornerRadius", 12);
     setC("stackedChassis", false);
-    setV("spacerHeight", 25);
-    setV("spacerHoleDia", "3.2");
-    setC("engraveFrontMark", true);
     setV("weightPattern", "hexagon");
     setV("weightRows", 3);
     setV("weightCols", 2);
-    setC("zipTieSlots", true);
-    setC("realCogMode", true);
     setV("driveType", "4wd");
     setV("axleOffsetPct", 0);
     setV("wheelbase4wd", 90);
@@ -2424,6 +2387,7 @@ function applyPreset(key, saveState = true) {
     setV("wheelDia", 48);
     setV("wheelWidth", 19);
     setV("tireType", "omni");
+    setV("pocketShape", "semicircle");
     setV("ballDia", "42.7");
     setV("pocketDepth", 18);
     setV("pocketWidth", 50);
@@ -2434,7 +2398,7 @@ function applyPreset(key, saveState = true) {
     setV("driverPreset", "tb6612");
     setV("regPreset", "mt3608");
   } else if (key === "soccer_2wd") {
-    setProjectName("Soccer_2WD_Default");
+    setProjectName("Soccer_2WD_Agile");
     setV("robotRole", "soccer");
     setV("chassisShape", "rounded");
     setV("chassisLength", 150);
@@ -2442,14 +2406,9 @@ function applyPreset(key, saveState = true) {
     setV("chassisThickness", "3.0");
     setV("cornerRadius", 14);
     setC("stackedChassis", false);
-    setV("spacerHeight", 25);
-    setV("spacerHoleDia", "3.2");
-    setC("engraveFrontMark", true);
     setV("weightPattern", "octagon");
     setV("weightRows", 2);
     setV("weightCols", 2);
-    setC("zipTieSlots", true);
-    setC("realCogMode", true);
     setV("driveType", "2wd_rear");
     setV("axleOffsetPct", -20);
     setV("wheelMountPos", "inboard");
@@ -2464,88 +2423,115 @@ function applyPreset(key, saveState = true) {
     setV("wheelDia", 48);
     setV("wheelWidth", 19);
     setV("tireType", "silicone");
+    setV("pocketShape", "semicircle");
     setV("ballDia", "42.7");
     setV("pocketDepth", 16);
     setV("pocketWidth", 48);
     setV("batteryType", "lipo_3s_850");
     setV("batteryCount", "1");
-    setV("batteryLayout", "side_by_side");
-    setV("mcuPreset", "wemos_d1_mini");
+    setV("mcuPreset", "esp32_c3");
     setV("driverPreset", "tb6612");
-    setV("regPreset", "none");
+    setV("regPreset", "mini360");
   } else if (key === "lf_pid") {
-    setProjectName("LineFollower_PID_TBone");
+    setProjectName("LineFollower_TBone_PID");
     setV("robotRole", "line_follower");
     setV("chassisShape", "lf_tbone");
-    setV("chassisLength", 145);
-    setV("chassisWidth", 104);
-    setV("lfDeckLength", 68);
-    setV("lfNeckWidth", 30);
+    setV("chassisLength", 118);
+    setV("chassisWidth", 108);
     setV("chassisThickness", "2.0");
     setV("cornerRadius", 6);
     setC("stackedChassis", false);
-    setV("spacerHeight", 20);
-    setV("spacerHoleDia", "3.2");
-    setC("engraveFrontMark", true);
     setV("weightPattern", "hexagon");
     setV("weightRows", 2);
     setV("weightCols", 2);
-    setC("zipTieSlots", true);
-    setC("realCogMode", true);
     setV("driveType", "2wd_rear");
     setV("axleOffsetPct", -34);
     setV("wheelMountPos", "outboard");
-    setV("wheelClearance", 2.5);
+    setV("wheelClearance", 2.0);
     setV("endmillDia", "1.5");
     setV("motorPreset", "n20");
     setV("motorFlipY", "normal");
     setV("motorRpm", 1500);
-    setV("motorRatedV", "12");
+    setV("motorRatedV", "6");
     setV("extGearRatio", 1.0);
     setV("tirePreset", "lf_foam");
     setV("wheelDia", 34);
     setV("wheelWidth", 22);
     setV("tireType", "foam");
     setV("sensorShape", "curved");
-    setV("sensorCurveDepth", 14);
-    setV("sensorCurveDir", "forward");
     setV("sensorChannels", "12");
     setV("sensorOverhang", 62);
-    setV("sensorBarWidth", 98);
+    setV("sensorBarWidth", 104);
+    setV("sensorCurveDepth", 15);
+    setV("sensorCurveDir", "forward");
+    setV("lfDeckLength", 66);
+    setV("lfNeckWidth", 30);
     setC("lfBallCaster", true);
     setV("batteryType", "lipo_2s_500");
     setV("batteryCount", "1");
-    setV("batteryLayout", "side_by_side");
     setV("mcuPreset", "esp32_c3");
     setV("driverPreset", "tb6612");
-    setV("regPreset", "mt3608");
+    setV("regPreset", "pololu_5v");
   }
 
   onMotorSelect(false);
   readInputs();
   autoArrangeElectronics(false);
   computeGeometry();
-  if (saveState) persistLastActiveDesign();
+  fitView();
+  if (persist) persistLastActiveDesign();
+}
+
+function onRoleSelect() {
+  const role = document.getElementById("robotRole").value;
+  if (role === "line_follower") {
+    document.getElementById("chassisShape").value = "lf_tbone";
+    document.getElementById("wheelMountPos").value = "outboard";
+  } else if (document.getElementById("chassisShape").value === "lf_tbone") {
+    document.getElementById("chassisShape").value = "chamfer";
+    document.getElementById("wheelMountPos").value = "inboard";
+  }
+  onParamChange();
+  fitView();
+}
+
+function onShapeSelect() {
+  const shape = document.getElementById("chassisShape").value;
+  if (shape === "lf_tbone") {
+    document.getElementById("robotRole").value = "line_follower";
+    document.getElementById("wheelMountPos").value = "outboard";
+  }
+  onParamChange();
   fitView();
 }
 
 function onMotorSelect(trigger = true) {
   const mKey = document.getElementById("motorPreset").value;
   document.getElementById("customMotorBox").style.display = mKey === "custom_motor" ? "grid" : "none";
-  document.getElementById("motorFlipRow").style.display = mKey === "tt_motor_vertikal" ? "none" : "flex";
-  if (mKey === "tt_motor_siku" || mKey === "tt_motor_lurus" || mKey === "tt_motor_vertikal") {
-    document.getElementById("motorRatedV").value = "6";
+  const flipRow = document.getElementById("motorFlipRow");
+  if (flipRow) {
+    flipRow.style.display = (mKey === "tt_motor_lurus" || mKey === "tt_motor_siku" || mKey === "tt_motor_vertikal") ? "flex" : "none";
   }
-  if (trigger) onParamChange();
+  if (mKey === "tt_motor_vertikal") {
+    document.getElementById("motorRatedV").value = "6";
+    document.getElementById("tirePreset").value = "yellow_tt";
+    document.getElementById("wheelDia").value = 65;
+    document.getElementById("wheelWidth").value = 26;
+    document.getElementById("tireType").value = "rubber";
+  }
+  if (trigger) {
+    onParamChange();
+    if (mKey === "tt_motor_vertikal") fitView();
+  }
 }
 
 function onTirePresetSelect() {
   const pKey = document.getElementById("tirePreset").value;
   if (pKey !== "custom_tire" && TIRE_PRESET_DB[pKey]) {
-    const p = TIRE_PRESET_DB[pKey];
-    document.getElementById("wheelDia").value = p.dia;
-    document.getElementById("wheelWidth").value = p.width;
-    document.getElementById("tireType").value = p.type;
+    const t = TIRE_PRESET_DB[pKey];
+    document.getElementById("wheelDia").value = t.dia;
+    document.getElementById("wheelWidth").value = t.width;
+    document.getElementById("tireType").value = t.type;
   }
   onParamChange();
 }
@@ -2559,28 +2545,8 @@ function onElecSpecChange() {
   pushUndoSnapshot();
   readInputs();
   computeGeometry();
-  persistLastActiveDesign();
   renderCAD();
-}
-
-function onRoleSelect() {
-  const roleVal = document.getElementById("robotRole").value;
-  if (roleVal === "line_follower") {
-    document.getElementById("chassisShape").value = "lf_tbone";
-    document.getElementById("wheelMountPos").value = "outboard";
-    document.getElementById("axleOffsetPct").value = "-34";
-  } else if (document.getElementById("chassisShape").value === "lf_tbone") {
-    document.getElementById("chassisShape").value = "chamfer";
-  }
-  onParamChange();
-}
-
-function onShapeSelect() {
-  const shapeVal = document.getElementById("chassisShape").value;
-  if (shapeVal === "lf_tbone") {
-    document.getElementById("robotRole").value = "line_follower";
-  }
-  onParamChange();
+  persistLastActiveDesign();
 }
 
 function onParamChange() {
@@ -2588,43 +2554,46 @@ function onParamChange() {
   document.getElementById("presetSelect").value = "custom";
   readInputs();
   computeGeometry();
-  persistLastActiveDesign();
   renderCAD();
+  persistLastActiveDesign();
 }
 
+// ============================================================================
+// 8. READ INPUTS, FORMULA RECOMMENDATIONS & REAL COG / COLLISION ENGINE
+// ============================================================================
 function readInputs() {
   const shape = document.getElementById("chassisShape").value;
   document.getElementById("taperRow").style.display = shape === "tapered" ? "flex" : "none";
-
-  const stackedChassis = document.getElementById("stackedChassis").checked;
-  document.getElementById("stackedOptsBox").style.display = stackedChassis ? "flex" : "none";
 
   const weightPattern = document.getElementById("weightPattern").value;
   document.getElementById("weightGridRow").style.display = weightPattern === "none" ? "none" : "grid";
 
   const driveType = document.getElementById("driveType").value;
-  const wbRow = document.getElementById("wheelbaseRow");
-  if (wbRow) wbRow.style.display = driveType === "4wd" ? "flex" : "none";
+  document.getElementById("wheelbaseRow").style.display = driveType === "4wd" ? "flex" : "none";
 
   const wheelMountPos = document.getElementById("wheelMountPos").value;
   document.getElementById("clearanceRow").style.display = wheelMountPos === "inboard" ? "flex" : "none";
 
   const role = document.getElementById("robotRole").value;
-  const showLfModule = role === "line_follower" || shape === "lf_tbone";
-  document.getElementById("roleSoccerBox").style.display = (role === "soccer" && !showLfModule) ? "flex" : "none";
-  document.getElementById("roleLfBox").style.display = showLfModule ? "flex" : "none";
-  document.getElementById("roleSumoBox").style.display = (role === "sumo" && !showLfModule) ? "flex" : "none";
-
-  const scopeEl = document.getElementById("stackedScopeNote");
-  if (scopeEl) {
-    scopeEl.textContent = showLfModule
-      ? "Mode Deck Atas LF: Hanya Body Belakang (Rear Deck) + 4× Spacer"
-      : "Mode Deck Atas: Full Area Sasis (Soccer / Sumo) + 4× Spacer";
-  }
+  document.getElementById("roleSoccerBox").style.display = (role === "soccer" && shape !== "lf_tbone") ? "flex" : "none";
+  document.getElementById("roleLfBox").style.display = (role === "line_follower" || shape === "lf_tbone") ? "flex" : "none";
+  document.getElementById("roleSumoBox").style.display = role === "sumo" ? "flex" : "none";
 
   const sensorShape = document.getElementById("sensorShape").value;
   document.getElementById("lfCurveRow").style.display = sensorShape === "curved" ? "grid" : "none";
   document.getElementById("lfTboneSpecRow").style.display = shape === "lf_tbone" ? "grid" : "none";
+  document.getElementById("sensorCurveVal").textContent = (document.getElementById("sensorCurveDepth").value || 14) + " mm";
+
+  const stackedChassis = document.getElementById("stackedChassis").checked;
+  document.getElementById("stackedOptsBox").style.display = stackedChassis ? "flex" : "none";
+  const stackedScopeNote = document.getElementById("stackedScopeNote");
+  if (stackedScopeNote) {
+    if (shape === "lf_tbone" || role === "line_follower") {
+      stackedScopeNote.textContent = "Mode Deck Atas: Hanya Body Belakang LF (Leher depan tetap rendah)";
+    } else {
+      stackedScopeNote.textContent = "Mode Deck Atas: Full Area Sasis (Soccer / Sumo)";
+    }
+  }
 
   const mKey = document.getElementById("motorPreset").value;
   const baseMotor = { ...MOTOR_DB[mKey] };
@@ -2636,10 +2605,19 @@ function readInputs() {
     baseMotor.shaftD = parseFloat(document.getElementById("custMotorShaft").value) || 4;
   }
 
-  document.getElementById("motorSpecBox").textContent =
-    baseMotor.form === "tt_vertikal"
-      ? `Vertikal: Coakan 18.7×22.3mm + 3-Sisi Bracket (Luar + 2 Samping, Belakang Terbuka)`
-      : `Fisik: ${baseMotor.l}×${baseMotor.w}×${baseMotor.h} mm (GB ${baseMotor.gbLen.toFixed(0)}mm) | Shaft: Ø${baseMotor.shaftD}mm`;
+  if (baseMotor.form === "tt_vertikal") {
+    const tPlat = parseFloat(document.getElementById("chassisThickness").value) || 3.0;
+    const outerBracketW = (22.3 + tPlat * 2).toFixed(1);
+    document.getElementById("motorSpecBox").textContent =
+      `TT Vertikal: Lubang 22.8×19.2mm + 3 Bracket (1× Luar ${outerBracketW}×41mm + 2× Samping 18.7×41mm, Belakang Terbuka)`;
+  } else {
+    document.getElementById("motorSpecBox").textContent =
+      `Fisik 1:1: ${baseMotor.l}×${baseMotor.w}×${baseMotor.h} mm | Shaft: Ø${baseMotor.shaftD} mm`;
+  }
+
+  const regKey = document.getElementById("regPreset").value;
+  const tabReg = document.getElementById("tabComp_reg");
+  if (tabReg) tabReg.style.opacity = regKey === "none" ? "0.4" : "1";
 
   state = {
     role,
@@ -2647,15 +2625,15 @@ function readInputs() {
     L: parseFloat(document.getElementById("chassisLength").value) || 175,
     W: parseFloat(document.getElementById("chassisWidth").value) || 165,
     thickness: parseFloat(document.getElementById("chassisThickness").value) || 3.0,
-    cornerRadius: parseFloat(document.getElementById("cornerRadius").value) || 12,
+    cornerRadius: parseFloat(document.getElementById("cornerRadius").value) || 10,
     frontTaperRatio: parseFloat(document.getElementById("frontTaperRatio").value) || 50,
     stackedChassis,
     spacerHeight: parseFloat(document.getElementById("spacerHeight").value) || 25,
     spacerHoleDia: parseFloat(document.getElementById("spacerHoleDia").value) || 3.2,
     engraveFrontMark: document.getElementById("engraveFrontMark").checked,
     weightPattern,
-    weightRows: Math.max(1, Math.min(8, parseInt(document.getElementById("weightRows").value) || 3)),
-    weightCols: Math.max(1, Math.min(6, parseInt(document.getElementById("weightCols").value) || 2)),
+    weightRows: Math.max(1, parseInt(document.getElementById("weightRows").value) || 3),
+    weightCols: Math.max(1, parseInt(document.getElementById("weightCols").value) || 2),
     zipTieSlots: document.getElementById("zipTieSlots").checked,
     realCogMode: document.getElementById("realCogMode").checked,
 
@@ -2667,8 +2645,8 @@ function readInputs() {
     endmillDia: parseFloat(document.getElementById("endmillDia").value) || 2.0,
 
     motorKey: mKey,
-    motorFlipY: document.getElementById("motorFlipY").value,
     motor: baseMotor,
+    motorFlipY: document.getElementById("motorFlipY").value || "normal",
     motorRpm: parseFloat(document.getElementById("motorRpm").value) || 800,
     motorRatedV: parseFloat(document.getElementById("motorRatedV").value) || 12,
     extGearRatio: parseFloat(document.getElementById("extGearRatio").value) || 1.0,
@@ -2678,59 +2656,135 @@ function readInputs() {
     wheelWidth: parseFloat(document.getElementById("wheelWidth").value) || 19,
     genMotorMounts: document.getElementById("genMotorMounts").checked,
 
+    pocketShape: document.getElementById("pocketShape").value || "semicircle",
     ballDia: parseFloat(document.getElementById("ballDia").value) || 42.7,
     pocketDepth: parseFloat(document.getElementById("pocketDepth").value) || 18,
     pocketWidth: parseFloat(document.getElementById("pocketWidth").value) || 50,
-    sensorChannels: parseInt(document.getElementById("sensorChannels").value) || 8,
     sensorShape,
+    sensorChannels: parseInt(document.getElementById("sensorChannels").value) || 8,
+    sensorOverhang: parseFloat(document.getElementById("sensorOverhang").value) || 58,
+    sensorBarWidth: parseFloat(document.getElementById("sensorBarWidth").value) || 96,
     sensorCurveDepth: parseFloat(document.getElementById("sensorCurveDepth").value) || 14,
     sensorCurveDir: document.getElementById("sensorCurveDir").value || "forward",
     lfDeckLength: parseFloat(document.getElementById("lfDeckLength").value) || 68,
     lfNeckWidth: parseFloat(document.getElementById("lfNeckWidth").value) || 30,
     lfBallCaster: document.getElementById("lfBallCaster").checked,
-    sensorOverhang: parseFloat(document.getElementById("sensorOverhang").value) || 58,
-    sensorBarWidth: parseFloat(document.getElementById("sensorBarWidth").value) || 96,
     scoopLength: parseFloat(document.getElementById("scoopLength").value) || 16,
     sumoSensors: parseInt(document.getElementById("sumoSensors").value) || 5,
     sumoSideAngle: parseFloat(document.getElementById("sumoSideAngle").value) || 35,
 
-    batteryType: document.getElementById("batteryType").value,
+    batteryKey: document.getElementById("batteryType").value,
     batteryCount: parseInt(document.getElementById("batteryCount").value) || 2,
     batteryLayout: document.getElementById("batteryLayout").value,
     mcuKey: document.getElementById("mcuPreset").value,
     driverKey: document.getElementById("driverPreset").value,
-    regKey: document.getElementById("regPreset").value
+    regKey
   };
 
   document.getElementById("taperVal").textContent = state.frontTaperRatio + "%";
-  document.getElementById("sensorCurveVal").textContent = state.sensorCurveDepth + " mm";
   document.getElementById("axlePctVal").textContent = (state.axleOffsetPct > 0 ? "+" : "") + state.axleOffsetPct + "%";
   document.getElementById("wheelbaseVal").textContent = state.wheelbase4wd + " mm";
   document.getElementById("clearanceVal").textContent = state.wheelClearance.toFixed(1) + " mm";
 
   const batM = getBatteryPackMetrics();
   document.getElementById("batteryDimBox").textContent =
-    `Paket Baterai: ${batM.w.toFixed(1)}×${batM.l.toFixed(1)} mm | Total: ${batM.totalVolt}V | Berat: ~${batM.totalWeight}g`;
+    `Paket Baterai: ${batM.w}×${batM.l} mm | Total: ${batM.totalVolt}V | Berat: ~${batM.totalWeight}g`;
 
+  const regSpec = REG_DB[regKey];
   const advEl = document.getElementById("voltageAdvisor");
-  const regObj = REG_DB[state.regKey];
-  if (batM.totalVolt < state.motorRatedV - 1.5 && regObj.mode !== "up" && regObj.mode !== "both") {
-    advEl.className = "volt-alert volt-warn";
-    advEl.textContent = `⚠️ Baterai ${batM.totalVolt}V < Dinamo ${state.motorRatedV}V. Disarankan pakai modul Step-Up (MT3608/XL6009).`;
-  } else if (batM.totalVolt > state.motorRatedV + 2.5 && regObj.mode !== "down" && regObj.mode !== "both") {
-    advEl.className = "volt-alert volt-warn";
-    advEl.textContent = `⚠️ Baterai ${batM.totalVolt}V > Dinamo ${state.motorRatedV}V. Disarankan pakai modul Step-Down (LM2596/Mini-360).`;
+  if (batM.totalVolt < state.motorRatedV - 0.5) {
+    if (regSpec.mode === "up" || regSpec.mode === "both") {
+      advEl.className = "volt-alert volt-ok";
+      advEl.textContent = `✓ Baterai ${batM.totalVolt}V dinaikkan oleh ${regSpec.name} ke ${state.motorRatedV}V.`;
+    } else {
+      advEl.className = "volt-alert volt-warn";
+      advEl.textContent = `⚠️ Baterai ${batM.totalVolt}V < Motor ${state.motorRatedV}V. Disarankan MT3608 / XL6009.`;
+    }
+  } else if (batM.totalVolt > state.motorRatedV + 1.5) {
+    if (regSpec.mode === "down" || regSpec.mode === "both") {
+      advEl.className = "volt-alert volt-ok";
+      advEl.textContent = `✓ Baterai ${batM.totalVolt}V diturunkan aman oleh ${regSpec.name} ke ${state.motorRatedV}V.`;
+    } else {
+      advEl.className = "volt-alert volt-warn";
+      advEl.textContent = `⚠️ Baterai ${batM.totalVolt}V > Motor ${state.motorRatedV}V. Gunakan LM2596 / Mini-360.`;
+    }
   } else {
     advEl.className = "volt-alert volt-ok";
-    advEl.textContent = regObj.mode === "none"
-      ? `✓ Tegangan baterai ${batM.totalVolt}V sesuai dengan rating dinamo ${state.motorRatedV}V.`
-      : `✓ Baterai ${batM.totalVolt}V + ${regObj.name} siap menyuplai dinamo ${state.motorRatedV}V & MCU.`;
+    advEl.textContent = `✓ Tegangan baterai (${batM.totalVolt}V) cocok dengan motor ${state.motorRatedV}V.`;
   }
 }
 
-// ============================================================================
-// 8. GEOMETRY, KINEMATICS, TIRE FORMULA & REAL vs RECOMMENDED COG ENGINE
-// ============================================================================
+function calculateTireRecommendation() {
+  const batM = getBatteryPackMetrics();
+  const regSpec = REG_DB[state.regKey];
+  const effectiveV = (regSpec.mode === "up" || regSpec.mode === "both")
+    ? Math.max(batM.totalVolt, state.motorRatedV)
+    : (regSpec.mode === "down" ? Math.min(batM.totalVolt, state.motorRatedV) : batM.totalVolt);
+  const voltRatio = Math.min(1.25, Math.max(0.4, effectiveV / state.motorRatedV));
+  const effectiveRpm = (state.motorRpm * voltRatio) / Math.max(0.1, state.extGearRatio);
+
+  let targetSpeed = 2.0;
+  let widthRatio = 0.40;
+  let minDia = 28;
+  let maxDia = 72;
+
+  if (state.role === "line_follower" || state.shape === "lf_tbone") {
+    targetSpeed = 2.6;
+    widthRatio = 0.56;
+    minDia = 26;
+    maxDia = 42;
+  } else if (state.role === "sumo") {
+    targetSpeed = 1.25;
+    widthRatio = 0.50;
+    minDia = 28;
+    maxDia = 46;
+  } else {
+    targetSpeed = 2.1;
+    widthRatio = 0.40;
+    minDia = 42;
+    maxDia = 65;
+  }
+
+  const rawDia = (60000 * targetSpeed) / (Math.PI * Math.max(120, effectiveRpm));
+  const recDia = Math.round(Math.max(minDia, Math.min(maxDia, rawDia)));
+  const massFactor = Math.min(1.2, Math.max(0.9, (geom.totalWeight || 450) / 450));
+  const recWidth = Math.round(Math.max(12, Math.min(34, recDia * widthRatio * massFactor)));
+
+  return { recDia, recWidth, targetSpeed, effectiveRpm };
+}
+
+function applyRecommendedTire() {
+  const rec = calculateTireRecommendation();
+  pushUndoSnapshot();
+  document.getElementById("tirePreset").value = "custom_tire";
+  document.getElementById("wheelDia").value = rec.recDia;
+  document.getElementById("wheelWidth").value = rec.recWidth;
+  onParamChange();
+  showToast(`Ban diatur ke Ø${rec.recDia} × ${rec.recWidth} mm sesuai formula!`);
+}
+
+function computePolygonAreaAndCentroid(pts) {
+  if (!pts || pts.length < 3) return { area: 0, cx: 0, cy: 0 };
+  let area2 = 0;
+  let cxSum = 0;
+  let cySum = 0;
+  for (let i = 0; i < pts.length; i++) {
+    const p1 = pts[i];
+    const p2 = pts[(i + 1) % pts.length];
+    const cross = p1.x * p2.y - p2.x * p1.y;
+    area2 += cross;
+    cxSum += (p1.x + p2.x) * cross;
+    cySum += (p1.y + p2.y) * cross;
+  }
+  const area = Math.abs(area2) / 2;
+  if (area < 1e-4) return { area: 0, cx: 0, cy: 0 };
+  return {
+    area,
+    cx: cxSum / (3 * area2),
+    cy: cySum / (3 * area2)
+  };
+}
+
 function boxesOverlap(a, b, margin = 1.0) {
   return !(
     a.xMax + margin <= b.xMin ||
@@ -2740,55 +2794,23 @@ function boxesOverlap(a, b, margin = 1.0) {
   );
 }
 
-function computePolygonAreaAndCentroid(pts) {
-  let area2 = 0;
-  let cx = 0;
-  let cy = 0;
-  for (let i = 0; i < pts.length; i++) {
-    const p1 = pts[i];
-    const p2 = pts[(i + 1) % pts.length];
-    const cross = p1.x * p2.y - p2.x * p1.y;
-    area2 += cross;
-    cx += (p1.x + p2.x) * cross;
-    cy += (p1.y + p2.y) * cross;
-  }
-  const area = Math.abs(area2) / 2;
-  if (area < 1e-4) return { area: 0, cx: 0, cy: 0 };
-  return { area, cx: cx / (3 * area2), cy: cy / (3 * area2) };
-}
-
 function computeRecommendedCoG(axlesY) {
-  const { role, shape, L, sensorOverhang } = state;
-  const targetX = 0;
+  const { L, role, shape } = state;
+  const meanAxleY = axlesY.length ? (axlesY.reduce((a, b) => a + b, 0) / axlesY.length) : 0;
 
   if (shape === "lf_tbone" || role === "line_follower") {
-    const rearAxleY = axlesY.length ? Math.min(...axlesY) : -(L / 2) * 0.68;
-    const frontCasterY = (L / 2) + (sensorOverhang || 58) - 26;
-    const span = Math.max(20, frontCasterY - rearAxleY);
-    const targetY = rearAxleY + span * 0.22;
-    return {
-      x: targetX,
-      y: targetY,
-      hint: "22% depan sumbu roda (78% traksi ban / 22% caster)"
-    };
+    const frontCasterY = (L / 2) + (state.sensorOverhang || 58) - 26;
+    const span = Math.max(20, frontCasterY - meanAxleY);
+    const recY = meanAxleY + span * 0.22;
+    return { x: 0, y: recY, label: "22% di depan poros roda (78% traksi ban)" };
   }
 
   if (role === "sumo") {
-    const axleMidY = axlesY.length ? axlesY.reduce((a, b) => a + b, 0) / axlesY.length : 0;
-    const targetY = Math.min((L / 2) - 14, axleMidY + 6.0);
-    return {
-      x: targetX,
-      y: targetY,
-      hint: "+6 mm depan sumbu roda (tekan scoop depan)"
-    };
+    const recY = Math.min((L / 2) * 0.35, meanAxleY + 6.0);
+    return { x: 0, y: recY, label: "+6mm ke depan poros (tekanan scoop optimal)" };
   }
 
-  const axleMidY = axlesY.length ? axlesY.reduce((a, b) => a + b, 0) / axlesY.length : 0;
-  return {
-    x: targetX,
-    y: axleMidY,
-    hint: "Tepat pada pusat sumbu roda (manuver 360° netral)"
-  };
+  return { x: 0, y: meanAxleY, label: "Pusat poros roda (manuver 360° seimbang)" };
 }
 
 function computeCornerAndWellBounds(L, W, shape, cornerRadius, axlesY, wellLength, inboard) {
@@ -2931,6 +2953,23 @@ function computeGeometry() {
     motorBoxes.push(leftBox, rightBox);
   });
 
+  // Hitung data Deck Atas terlebih dahulu agar komponen yang ditaruh di atasnya terdeteksi koordinat lokal robot
+  geom = {
+    wheelCenterX,
+    trackWidth,
+    totalOuterWidth,
+    axlesY,
+    wheelWells,
+    wellWidth,
+    wellLength,
+    effectiveCornerRadius: bounds.effectiveCornerRadius,
+    safeLimitY: bounds.safeLimitY,
+    maxHalfWellSpan: bounds.maxHalfWellSpan,
+    motorBoxes
+  };
+
+  const stackedDeck = getStackedUpperDeckData();
+
   const batM = getBatteryPackMetrics();
   const mcuSpec = MCU_DB[state.mcuKey];
   const drvSpec = DRIVER_DB[state.driverKey];
@@ -2940,10 +2979,21 @@ function computeGeometry() {
     const tr = compTransform[key];
     const w = tr.rot === 90 ? rawL : rawW;
     const l = tr.rot === 90 ? rawW : rawL;
+    // Jika komponen diletakkan di area Deck Atas (sebelah kanan di tampilan 2D),
+    // koordinat X fisik pada robot adalah (tr.x - stackedDeck.shiftX)
+    const onUpperDeck = Boolean(stackedDeck && tr.x > (W / 2 + 10));
+    const robotX = onUpperDeck ? (tr.x - stackedDeck.shiftX) : tr.x;
+    const robotY = tr.y;
+
     return {
-      key, label, color, weight, cx: tr.x, cy: tr.y, w, l, rot: tr.rot,
+      key, label, color, weight,
+      cx: tr.x, cy: tr.y,
+      robotX, robotY, onUpperDeck,
+      w, l, rot: tr.rot,
       xMin: tr.x - w / 2, xMax: tr.x + w / 2,
       yMin: tr.y - l / 2, yMax: tr.y + l / 2,
+      rXMin: robotX - w / 2, rXMax: robotX + w / 2,
+      rYMin: robotY - l / 2, rYMax: robotY + l / 2,
       colliding: false, outOfBounds: false, extra
     };
   };
@@ -2963,36 +3013,49 @@ function computeGeometry() {
 
   for (let i = 0; i < elecBoxes.length; i++) {
     const eb = elecBoxes[i];
-    const validMaxY = state.shape === "lf_tbone"
-      ? -(L / 2) + Math.min(L - 24, state.lfDeckLength) - 1
-      : (L / 2) - 1;
-    if (eb.xMin < -W / 2 + 1 || eb.xMax > W / 2 - 1 || eb.yMin < -L / 2 + 1 || eb.yMax > validMaxY) {
-      eb.outOfBounds = true;
-      elecOutOfBounds = true;
+    if (eb.onUpperDeck && stackedDeck) {
+      const uMaxY = stackedDeck.isRearOnly
+        ? -(L / 2) + Math.min(L - 25, state.lfDeckLength || 68) - 1
+        : (L / 2) - 1;
+      if (eb.rXMin < -W / 2 + 1 || eb.rXMax > W / 2 - 1 || eb.rYMin < -L / 2 + 1 || eb.rYMax > uMaxY) {
+        eb.outOfBounds = true;
+        elecOutOfBounds = true;
+      }
+    } else {
+      const validMaxY = state.shape === "lf_tbone"
+        ? -(L / 2) + Math.min(L - 24, state.lfDeckLength) - 1
+        : (L / 2) - 1;
+      if (eb.xMin < -W / 2 + 1 || eb.xMax > W / 2 - 1 || eb.yMin < -L / 2 + 1 || eb.yMax > validMaxY) {
+        eb.outOfBounds = true;
+        elecOutOfBounds = true;
+      }
     }
 
     for (let j = i + 1; j < elecBoxes.length; j++) {
-      if (boxesOverlap(eb, elecBoxes[j], 1.5)) {
+      // Tabrakan antar komponen hanya dicek jika berada pada deck yang sama (sama-sama bawah atau sama-sama atas)
+      if (eb.onUpperDeck === elecBoxes[j].onUpperDeck && boxesOverlap(eb, elecBoxes[j], 1.5)) {
         eb.colliding = true;
         elecBoxes[j].colliding = true;
         elecCollision = true;
       }
     }
 
-    motorBoxes.forEach(mb => {
-      if (boxesOverlap(eb, mb, 1.5)) {
-        eb.colliding = true;
-        mb.colliding = true;
-        elecCollision = true;
-      }
-    });
+    if (!eb.onUpperDeck) {
+      motorBoxes.forEach(mb => {
+        if (boxesOverlap(eb, mb, 1.5)) {
+          eb.colliding = true;
+          mb.colliding = true;
+          elecCollision = true;
+        }
+      });
 
-    wheelWells.forEach(ww => {
-      if (boxesOverlap(eb, ww, 1.0)) {
-        eb.colliding = true;
-        elecCollision = true;
-      }
-    });
+      wheelWells.forEach(ww => {
+        if (boxesOverlap(eb, ww, 1.0)) {
+          eb.colliding = true;
+          elecCollision = true;
+        }
+      });
+    }
   }
 
   const effectiveV = (regSpec.mode === "up" || regSpec.mode === "both")
@@ -3007,26 +3070,13 @@ function computeGeometry() {
   const numMotors = driveType === "4wd" ? 4 : 2;
   const relTorque = (motor.torqueBase * extGearRatio * voltRatio * (numMotors / 2));
 
-  geom = {
-    wheelCenterX,
-    trackWidth,
-    totalOuterWidth,
-    axlesY,
-    wheelWells,
-    wellWidth,
-    wellLength,
-    effectiveCornerRadius: bounds.effectiveCornerRadius,
-    safeLimitY: bounds.safeLimitY,
-    maxHalfWellSpan: bounds.maxHalfWellSpan,
-    motorBoxes,
-    elecBoxes,
-    motorCollision,
-    elecCollision,
-    elecOutOfBounds,
-    minMotorGap,
-    speedMs,
-    relTorque
-  };
+  geom.elecBoxes = elecBoxes;
+  geom.motorCollision = motorCollision;
+  geom.elecCollision = elecCollision;
+  geom.elecOutOfBounds = elecOutOfBounds;
+  geom.minMotorGap = minMotorGap;
+  geom.speedMs = speedMs;
+  geom.relTorque = relTorque;
 
   const outerPts = getChassisPolygon();
   const innerPolys = getWeightReductionPolygons();
@@ -3047,8 +3097,6 @@ function computeGeometry() {
   const plateCentroidY = areaMomentY / netAreaMm2;
   const plateWeight = (netAreaMm2 / 100) * (thickness / 10) * 1.25;
 
-  // Hitung massa tambahan Deck Atas & 4x Spacer jika opsi Sasis Tumpuk aktif
-  const stackedDeck = getStackedUpperDeckData();
   let upperDeckWeight = 0;
   let upperDeckCentroidY = 0;
   if (stackedDeck) {
@@ -3078,6 +3126,7 @@ function computeGeometry() {
     sumWX += plateCentroidX * plateWeight;
     sumWY += plateCentroidY * plateWeight;
     if (stackedDeck && upperDeckWeight > 0) {
+      // Deck atas secara fisik bertumpuk tepat di atas deck bawah (robotX = 0)
       sumWY += upperDeckCentroidY * upperDeckWeight;
     }
   }
@@ -3093,9 +3142,11 @@ function computeGeometry() {
     sumWY += ay * (wheelsWeight / axlesY.length);
   });
 
+  // Gunakan koordinat robot fisik (robotX, robotY) sehingga komponen di Deck Atas
+  // dihitung seolah berada tepat di atas deck bawah tanpa offset tampilan 2D sebelah kanan
   elecBoxes.forEach(eb => {
-    sumWX += eb.cx * eb.weight;
-    sumWY += eb.cy * eb.weight;
+    sumWX += eb.robotX * eb.weight;
+    sumWY += eb.robotY * eb.weight;
   });
 
   if (sensorFrontWeight > 0) {
@@ -3210,7 +3261,7 @@ function computeGeometry() {
 // 9. CHASSIS OUTLINE, WEIGHT REDUCTION, ZIP-TIE SLOTS & 3-SIDED TT BRACKETS
 // ============================================================================
 function getBaseChassisOutline() {
-  const { L, W, shape, frontTaperRatio, role, pocketDepth, pocketWidth } = state;
+  const { L, W, shape, frontTaperRatio, role, pocketShape, pocketDepth, pocketWidth } = state;
   const hw = W / 2;
   const hl = L / 2;
   const r = geom.effectiveCornerRadius !== undefined
@@ -3366,10 +3417,32 @@ function getBaseChassisOutline() {
       out.push(p1);
       if (Math.abs(p1.y - hl) < 0.5 && Math.abs(p2.y - hl) < 0.5 && p1.x > pHalfW && p2.x < -pHalfW) {
         out.push({ x: pHalfW, y: hl });
-        const segs = 14;
-        for (let s = 0; s <= segs; s++) {
-          const th = (Math.PI * s) / segs;
-          out.push({ x: Math.cos(th) * pHalfW, y: hl - Math.sin(th) * pocketDepth });
+        if (pocketShape === "rectangle") {
+          const emR = (state.endmillDia || 0) / 2;
+          if (emR > 0.05) {
+            const d = emR * 0.70710678;
+            const cRx = pHalfW - d;
+            const cRy = hl - pocketDepth + d;
+            for (let s = 0; s <= 6; s++) {
+              const a = Math.PI * 0.25 - (Math.PI * 1.5) * (s / 6);
+              out.push({ x: cRx + Math.cos(a) * emR, y: cRy + Math.sin(a) * emR });
+            }
+            const cLx = -pHalfW + d;
+            const cLy = hl - pocketDepth + d;
+            for (let s = 0; s <= 6; s++) {
+              const a = -Math.PI * 0.25 - (Math.PI * 1.5) * (s / 6);
+              out.push({ x: cLx + Math.cos(a) * emR, y: cLy + Math.sin(a) * emR });
+            }
+          } else {
+            out.push({ x: pHalfW, y: hl - pocketDepth });
+            out.push({ x: -pHalfW, y: hl - pocketDepth });
+          }
+        } else {
+          const segs = 18;
+          for (let s = 0; s <= segs; s++) {
+            const th = (Math.PI * s) / segs;
+            out.push({ x: Math.cos(th) * pHalfW, y: hl - Math.sin(th) * pocketDepth });
+          }
         }
         out.push({ x: -pHalfW, y: hl });
       }
@@ -3487,7 +3560,7 @@ function getChassisPolygon() {
     return basePts;
   }
 
-  const { L, W, endmillDia } = state;
+  const { L, W, endmillDia, role, pocketDepth, shape } = state;
   const hl = L / 2;
   const hw = W / 2;
   const safeLimitY = geom.safeLimitY !== undefined ? geom.safeLimitY : hl - 3.0;
@@ -3497,12 +3570,39 @@ function getChassisPolygon() {
 
   const poly = [];
 
-  const bottomPts = basePts.filter(p => Math.abs(p.y + hl) < 0.05).sort((a, b) => a.x - b.x);
-  const topPts = basePts.filter(p => p.y > safeLimitY && Math.abs(p.x) < hw - 0.5).sort((a, b) => b.x - a.x);
-
+  // Ambil kontur sisi bawah (y <= -safeLimitY) secara berurutan dari kiri ke kanan
+  const bottomPts = basePts.filter(p => p.y <= -safeLimitY + 0.05).sort((a, b) => a.x - b.x);
   if (bottomPts.length === 0) {
     const xBot = getSideXAtY("R", -safeLimitY);
     bottomPts.push({ x: -xBot, y: -hl }, { x: xBot, y: -hl });
+  }
+
+  // Ambil kontur sisi atas beserta seluruh titik cekungan bola (pocketDepth bisa 5..45mm)
+  const hasSoccerPocket = role === "soccer" && pocketDepth > 2 && shape !== "oval";
+  const topCornerThreshold = hasSoccerPocket ? Math.min(safeLimitY, hl - pocketDepth - 2) : safeLimitY;
+
+  let topPts = [];
+  if (hasSoccerPocket) {
+    // Telusuri urutan titik asli pada basePts dari sudut kanan atas ke sudut kiri atas
+    let startIdx = -1;
+    let endIdx = -1;
+    for (let i = 0; i < basePts.length; i++) {
+      if (basePts[i].y >= safeLimitY - 0.05 && basePts[i].x > 0 && startIdx === -1) {
+        startIdx = i;
+      }
+      if (startIdx !== -1 && basePts[i].y >= safeLimitY - 0.05 && basePts[i].x < 0) {
+        endIdx = i;
+      }
+    }
+    if (startIdx !== -1 && endIdx >= startIdx) {
+      topPts = basePts.slice(startIdx, endIdx + 1);
+    }
+  }
+
+  if (topPts.length === 0) {
+    topPts = basePts
+      .filter(p => p.y >= topCornerThreshold - 0.05 && Math.abs(p.x) < hw - 0.5)
+      .sort((a, b) => b.x - a.x);
   }
   if (topPts.length === 0) {
     const xTop = getSideXAtY("R", safeLimitY);
@@ -3801,7 +3901,6 @@ function getStackedUpperDeckData() {
       return c.cy < yTop - 4;
     });
   } else {
-    // Full area untuk Soccer & Sumo (mengikuti kontur luar sasis termasuk coakan roda & ball pocket)
     localPoly = getChassisPolygon().map(p => ({ x: p.x, y: p.y }));
     const wellW = state.wheelMountPos === "inboard" ? (geom.wellWidth || 25) : 4;
     const innerHalfW = hw - wellW - 10;
@@ -5255,7 +5354,7 @@ function setupPWA() {
 
   if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
     const swCode = `
-      const CACHE_NAME = 'robocad-dmarchx-v7';
+      const CACHE_NAME = 'robocad-dmarchx-v8';
       self.addEventListener('install', event => {
         self.skipWaiting();
         event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(['./']).catch(() => {})));
