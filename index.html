@@ -2457,8 +2457,9 @@ function computeGeometry() {
   const { L, W, wheelDia, wheelWidth, wheelClearance, wheelMountPos, driveType, axleOffsetPct, wheelbase4wd, motor, motorRpm, motorRatedV, extGearRatio, tireType, thickness } = state;
 
   const inboard = wheelMountPos === "inboard";
+  // Posisi X roda inboard sejajar tepi luar sasis agar ban tidak overlap dengan sasis maupun coakan
   const wheelCenterX = inboard
-    ? (W / 2) - (wheelWidth / 2) - 1.5
+    ? (W / 2) - (wheelWidth / 2)
     : (W / 2) + (wheelWidth / 2) + 2.5;
 
   const trackWidth = wheelCenterX * 2;
@@ -2513,7 +2514,6 @@ function computeGeometry() {
         yMaxOff = 11.5;
       }
     } else if (motor.form === "tt_vertikal") {
-      // Sumbu X: kedalaman gearbox = 18.7 mm; Sumbu Y: lebar muka gearbox = 22.3 mm
       yMinOff = -11.15;
       yMaxOff = 11.15;
     }
@@ -3070,7 +3070,7 @@ function getAllDrillHoles() {
 
 // ============================================================================
 // 8B. 3-SISI BRACKET AKRILIK PER GEARBOX TT VERTIKAL (DIPASANG LEM PERMANEN)
-//     - Sisi Luar (1x per motor): 28.5 x 41.0 mm + 2 lubang M3 + lubang D-Shaft
+//     - Sisi Luar (1x per motor): 28.5 x 41.0 mm + 2 lubang M3 + lubang bulat +2.5mm
 //     - 2 Sisi Samping (2x per motor): 18.7 x 41.0 mm (mengapit depan & belakang gearbox)
 //     - Sisi Belakang: TERBUKA agar gearbox TT bisa masuk/lepas setelah dilem!
 // ============================================================================
@@ -3079,13 +3079,10 @@ function getTTVerticalUBrackets() {
   const count = state.driveType === "4wd" ? 4 : 2;
   const t = state.thickness || 3.0;
 
-  // 1. Plat Sisi Luar (menghadap roda): lebar 22.3 + 2*t, tinggi 41.0 mm
   const outerW = +(22.3 + t * 2).toFixed(2);
   const wallH = 41.0;
   const slotTabW = 7.6;
   const slotTabD = 5.2;
-
-  // 2. Plat Sisi Samping (depan & belakang gearbox): lebar 18.7 mm (kedalaman gearbox), tinggi 41.0 mm
   const sideW = 18.7;
 
   const startX = Math.max((geom.totalOuterWidth || state.W) / 2, state.W / 2) + 20;
@@ -3099,7 +3096,6 @@ function getTTVerticalUBrackets() {
     const yBottom = cy - wallH / 2;
     const yTop = cy + wallH / 2;
 
-    // A. Sisi Luar (Outer Plate)
     const cxOuter = startX + outerW / 2;
     const hwO = outerW / 2;
     const outerPoly = [
@@ -3120,21 +3116,16 @@ function getTTVerticalUBrackets() {
       { x: cxOuter + 8.75, y: boltY, d: 3.0 }
     ];
 
-    const dR = 2.75;
-    const flatHalf = 1.85;
-    const theta = Math.asin(flatHalf / dR);
+    // Lubang poros bulat dengan offset radial +2.5 mm agar as bebas berputar tanpa terjepit
+    const shaftRadius = (state.motor && state.motor.shaftD ? state.motor.shaftD : 5.5) / 2;
+    const holeR = shaftRadius + 2.5;
     const dShaftPts = [];
-    const segs = 12;
-    for (let s = 0; s <= segs; s++) {
-      const a = -theta + (2 * theta * s) / segs;
-      dShaftPts.push({ x: cxOuter + Math.cos(a) * dR, y: shaftY + Math.sin(a) * dR });
-    }
-    for (let s = 0; s <= segs; s++) {
-      const a = (Math.PI - theta) + (2 * theta * s) / segs;
-      dShaftPts.push({ x: cxOuter + Math.cos(a) * dR, y: shaftY + Math.sin(a) * dR });
+    const segs = 24;
+    for (let s = 0; s < segs; s++) {
+      const a = (Math.PI * 2 * s) / segs;
+      dShaftPts.push({ x: cxOuter + Math.cos(a) * holeR, y: shaftY + Math.sin(a) * holeR });
     }
 
-    // B. Sisi Samping 1 (Front Wall)
     const cxSide1 = startX + outerW + 6 + sideW / 2;
     const side1Poly = [
       { x: cxSide1 - sideW / 2, y: yBottom },
@@ -3143,7 +3134,6 @@ function getTTVerticalUBrackets() {
       { x: cxSide1 - sideW / 2, y: yTop }
     ];
 
-    // C. Sisi Samping 2 (Rear Wall)
     const cxSide2 = startX + outerW + 6 + sideW + 5 + sideW / 2;
     const side2Poly = [
       { x: cxSide2 - sideW / 2, y: yBottom },
@@ -3437,7 +3427,6 @@ function drawTTVerticalUBrackets(bp) {
   };
 
   sets.forEach((b, idx) => {
-    // 1. Sisi Luar (Outer Wall + 2 Baut + D-Shaft)
     drawPolyPath(b.outerPoly, bp ? "#ffffff" : "#38bdf8", bp ? null : "rgba(30, 58, 138, 0.25)", bp ? 1.8 : 2.0);
     drawPolyPath(b.dShaftPts, bp ? "#7dd3fc" : "#10b981", bp ? "#062846" : "#0B0F19", 1.3);
 
@@ -3454,7 +3443,6 @@ function drawTTVerticalUBrackets(bp) {
       ctx.stroke();
     });
 
-    // 2. Dua Sisi Samping (mengapit depan & belakang gearbox, sisi dalam terbuka)
     drawPolyPath(b.side1Poly, bp ? "#ffffff" : "#38bdf8", bp ? null : "rgba(30, 58, 138, 0.22)", bp ? 1.6 : 1.8);
     drawPolyPath(b.side2Poly, bp ? "#ffffff" : "#38bdf8", bp ? null : "rgba(30, 58, 138, 0.22)", bp ? 1.6 : 1.8);
 
@@ -3484,13 +3472,11 @@ function drawMotors() {
       const y1 = w2sY(mb.yMax);
       const y2 = w2sY(mb.yMin);
 
-      // Gambar 3 sisi dinding bracket akrilik yang menempel di dasar sasis (Sisi Luar + 2 Sisi Samping, Sisi Belakang Terbuka)
       const wallPx = Math.max(2, (thickness || 3) * view.zoom);
       ctx.fillStyle = "rgba(56, 189, 248, 0.35)";
       ctx.strokeStyle = "#38bdf8";
       ctx.lineWidth = 1.2;
 
-      // Sisi Luar (menghadap ban)
       if (mb.side === "L") {
         ctx.fillRect(x1 - wallPx, y1 - wallPx, wallPx, (y2 - y1) + wallPx * 2);
         ctx.strokeRect(x1 - wallPx, y1 - wallPx, wallPx, (y2 - y1) + wallPx * 2);
@@ -3498,21 +3484,17 @@ function drawMotors() {
         ctx.fillRect(x2, y1 - wallPx, wallPx, (y2 - y1) + wallPx * 2);
         ctx.strokeRect(x2, y1 - wallPx, wallPx, (y2 - y1) + wallPx * 2);
       }
-      // Sisi Samping Atas (Depan)
       ctx.fillRect(x1, y1 - wallPx, x2 - x1, wallPx);
       ctx.strokeRect(x1, y1 - wallPx, x2 - x1, wallPx);
-      // Sisi Samping Bawah (Belakang)
       ctx.fillRect(x1, y2, x2 - x1, wallPx);
       ctx.strokeRect(x1, y2, x2 - x1, wallPx);
 
-      // Bodi Gearbox TT Vertikal
       ctx.fillStyle = mb.colliding ? "rgba(239, 68, 68, 0.34)" : "rgba(234, 179, 8, 0.26)";
       ctx.strokeStyle = mb.colliding ? "#ef4444" : "#eab308";
       ctx.lineWidth = mb.colliding ? 2.2 : 1.7;
       ctx.fillRect(x1, y1, x2 - x1, y2 - y1);
       ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
 
-      // Visualisasi pantat tabung dinamo yang menghadap ke atas
       const capR = Math.min(8.2 * view.zoom, (x2 - x1) * 0.42);
       const capCx = (x1 + x2) / 2;
       const capCy = (y1 + y2) / 2;
