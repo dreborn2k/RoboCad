@@ -11,7 +11,7 @@
 
 ## 🌐 Akses Aplikasi (Live Web App & PWA)
 
-* **🚀 Buka Live App (GitHub Pages):** [**https://dmarchx.github.io/robocad-design/**](https://dmarchx.github.io/robocad-design/) *(sesuaikan `username/nama-repo` dengan URL repositori GitHub Anda)*
+* **🚀 Buka Live App (GitHub Pages):** [**https://dreborn2k.github.io/RoboCad/**](https://dreborn2k.github.io/RoboCad/)
 * **📲 Install PWA:** Buka tautan di atas melalui browser Android/iOS/Desktop, lalu klik tombol **📲 Install** di pojok kanan atas aplikasi untuk menjalankannya secara *offline*.
 
 ---
@@ -57,7 +57,7 @@ Seluruh komponen digambar berdasarkan dimensi fisik aktual untuk memastikan akur
 1. Unggah `index.html` dan `README.md` ke repositori GitHub Anda.
 2. Buka menu **Settings** → **Pages** di repositori tersebut.
 3. Pada bagian **Build and deployment** → **Branch**, pilih `main` (folder `/root`), lalu klik **Save**.
-4. Tunggu 1–2 menit hingga tautan GitHub Pages aktif dan dapat langsung diakses dari HP maupun PC.
+4. Tunggu 1–2 menit hingga tautan GitHub Pages aktif di [https://dreborn2k.github.io/RoboCad/](https://dreborn2k.github.io/RoboCad/).
 
 ### B. Menjalankan Secara Lokal
 1. Unduh atau *clone* repositori ini.
