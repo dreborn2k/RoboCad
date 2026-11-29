@@ -1,0 +1,955 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0B0F19">
+<title>RoboCAD 3D Viewer — By DmarchX Robotic</title>
+<style>
+  :root {
+    --bg: #0B0F19;
+    --panel: #111827;
+    --border: #253248;
+    --accent: #38bdf8;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --font-mono: "SFMono-Regular", Consolas, Menlo, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: radial-gradient(circle at 50% 42%, #131e33 0%, #080c15 100%);
+    color: var(--text); font-family: var(--font-sans);
+    display: flex; flex-direction: column; user-select: none;
+  }
+  header {
+    height: 48px; min-height: 48px; background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 12px; gap: 8px; z-index: 30;
+  }
+  .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 13.5px; }
+  .badge {
+    background: linear-gradient(135deg, #38bdf8, #0284c7); color: #090d16;
+    font-family: var(--font-mono); font-weight: 900; font-size: 10px;
+    padding: 2px 6px; border-radius: 4px;
+  }
+  .proj-name {
+    font-family: var(--font-mono); font-size: 11px; color: #7dd3fc;
+    background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.25);
+    padding: 3px 8px; border-radius: 5px; max-width: 180px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .btn {
+    height: 32px; background: #1e293b; border: 1px solid var(--border);
+    color: var(--text); font-size: 11.5px; font-weight: 700;
+    padding: 0 10px; border-radius: 6px; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
+  }
+  .btn:hover { background: #29364a; border-color: var(--accent); }
+  .btn-primary { background: #0284c7; border-color: #0369a1; color: #fff; }
+  .viewport { position: relative; flex: 1; width: 100%; height: calc(100vh - 48px); overflow: hidden; touch-action: none; }
+  canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+  canvas:active { cursor: grabbing; }
+  .toolbar-top {
+    position: absolute; top: 10px; left: 10px; right: 10px;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 8px; pointer-events: none; z-index: 20; flex-wrap: wrap;
+  }
+  .pill-group {
+    display: flex; align-items: center; gap: 4px; flex-wrap: wrap;
+    background: rgba(17, 24, 39, 0.88); backdrop-filter: blur(8px);
+    border: 1px solid var(--border); border-radius: 8px; padding: 4px;
+    pointer-events: auto;
+  }
+  .tool-pill {
+    height: 28px; background: transparent; border: 1px solid transparent;
+    color: var(--muted); font-size: 11px; font-weight: 700;
+    padding: 0 9px; border-radius: 5px; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 4px;
+  }
+  .tool-pill:hover { color: var(--text); background: rgba(255, 255, 255, 0.05); }
+  .tool-pill.active {
+    background: rgba(56, 189, 248, 0.16);
+    border-color: rgba(56, 189, 248, 0.45);
+    color: var(--accent);
+  }
+  .legend-box {
+    position: absolute; top: 54px; right: 10px;
+    background: rgba(17, 24, 39, 0.85); backdrop-filter: blur(6px);
+    border: 1px solid var(--border); border-radius: 8px;
+    padding: 7px 10px; font-size: 10.5px; color: var(--muted);
+    display: flex; flex-direction: column; gap: 5px; z-index: 20;
+  }
+  .legend-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-weight: 800; color: var(--text); cursor: pointer; }
+  .legend-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; }
+  .legend-box.collapsed .legend-grid { display: none; }
+  .lg-item { display: flex; align-items: center; gap: 5px; }
+  .lg-dot { width: 9px; height: 9px; border-radius: 2px; flex-shrink: 0; }
+  .hint-bot {
+    position: absolute; bottom: 12px; left: 12px;
+    background: rgba(17, 24, 39, 0.85); backdrop-filter: blur(6px);
+    border: 1px solid var(--border); border-radius: 7px;
+    padding: 6px 10px; font-family: var(--font-mono); font-size: 10.5px;
+    color: var(--muted); pointer-events: none; z-index: 20;
+  }
+  .specs-bot {
+    position: absolute; bottom: 12px; right: 12px;
+    background: rgba(17, 24, 39, 0.85); backdrop-filter: blur(6px);
+    border: 1px solid var(--border); border-radius: 7px;
+    padding: 6px 10px; font-family: var(--font-mono); font-size: 10.5px;
+    color: #cbd5e1; pointer-events: none; z-index: 20;
+  }
+  @media (max-width: 767px) {
+    .proj-name, .hint-bot { display: none; }
+    .specs-bot { left: 10px; right: 10px; text-align: center; font-size: 10px; }
+  }
+</style>
+</head>
+<body>
+
+<input type="file" id="jsonFileInput" accept=".json,.robocad.json" style="display:none;" onchange="handleJsonUpload(event)">
+
+<header>
+  <div class="brand">
+    <span class="badge">3D</span>
+    <span>RoboCAD 3D Viewer</span>
+    <span class="proj-name" id="projectTitle">Memuat Desain...</span>
+  </div>
+  <div style="display:flex; gap:6px; align-items:center;">
+    <button type="button" class="btn" onclick="syncFromLocalStorage(true)" title="Muat ulang desain terbaru dari index.html">🔄 Sync 2D</button>
+    <button type="button" class="btn" onclick="document.getElementById('jsonFileInput').click()" title="Buka file .robocad.json">📂 Buka .JSON</button>
+    <button type="button" class="btn btn-primary" onclick="backTo2D()">📐 Kembali ke 2D</button>
+  </div>
+</header>
+
+<main class="viewport" id="viewport">
+  <canvas id="canvas3d"></canvas>
+
+  <div class="toolbar-top">
+    <div class="pill-group">
+      <button type="button" class="tool-pill active" id="btnAutoRotate" onclick="toggleAutoRotate()">🔄 Auto Rotate: ON</button>
+      <button type="button" class="tool-pill" id="btnExplode" onclick="toggleExplode()">💥 Exploded View</button>
+      <button type="button" class="tool-pill" id="btnWireframe" onclick="toggleWireframe()">🕸️ Wireframe</button>
+      <button type="button" class="tool-pill active" id="btnLabels" onclick="toggleLabels()">🏷️ Label 3D</button>
+      <button type="button" class="tool-pill" onclick="resetCamera()">🎯 Reset Kamera</button>
+    </div>
+  </div>
+
+  <div class="legend-box" id="legendBox">
+    <div class="legend-head" onclick="toggleLegend()">
+      <span>🎨 Komponen 3D</span>
+      <span id="legendIcon" style="color:var(--accent);">–</span>
+    </div>
+    <div class="legend-grid">
+      <div class="lg-item"><span class="lg-dot" style="background:#38bdf8;"></span>Sasis</div>
+      <div class="lg-item"><span class="lg-dot" style="background:#eab308;"></span>Dinamo</div>
+      <div class="lg-item"><span class="lg-dot" style="background:#10b981;"></span>Ban/Roda</div>
+      <div class="lg-item"><span class="lg-dot" style="background:#ec4899;"></span>MCU</div>
+      <div class="lg-item"><span class="lg-dot" style="background:#06b6d4;"></span>Driver</div>
+      <div class="lg-item"><span class="lg-dot" style="background:#a855f7;"></span>Baterai</div>
+      <div class="lg-item"><span class="lg-dot" style="background:#f97316;"></span>Regulator</div>
+    </div>
+  </div>
+
+  <div class="hint-bot">
+    Orbit 360°: Drag Kiri / 1 Jari • Geser (Move): Drag Kanan / Shift+Drag • Zoom: Scroll / 2 Jari
+  </div>
+  <div class="specs-bot" id="specsReadout">
+    Dimensi Sasis: 175 × 165 mm | 4WD
+  </div>
+</main>
+
+<script>
+// ============================================================================
+// 1. DATABASE KOMPONEN (SINKRON DENGAN INDEX.HTML)
+// ============================================================================
+const STORAGE_LAST_KEY = "robocad2d_last_active_v1";
+
+const MOTOR_DB = {
+  n20:               { name: "N20 Micro Metal",    l: 24.0, w: 12.0, h: 10.0, gbLen: 9.0,  shaftD: 3.0, form: "cyl" },
+  ga12_enc:          { name: "GA12-N20 Encoder",   l: 32.0, w: 12.0, h: 10.0, gbLen: 10.0, shaftD: 3.0, form: "cyl" },
+  jga25_370:         { name: "JGA25-370",          l: 52.0, w: 25.0, h: 25.0, gbLen: 21.0, shaftD: 4.0, form: "cyl" },
+  jgb37_520:         { name: "JGB37-520",          l: 65.0, w: 37.0, h: 37.0, gbLen: 26.0, shaftD: 6.0, form: "cyl" },
+  tt_motor_lurus:    { name: "TT Kuning Lurus",    l: 22.5, w: 65.0, h: 18.0, gbLen: 37.0, shaftD: 5.5, form: "tt_lurus" },
+  tt_motor_siku:     { name: "TT Kuning Siku 90°", l: 50.5, w: 37.0, h: 18.0, gbLen: 24.0, shaftD: 5.5, form: "tt_siku" },
+  tt_motor_vertikal: { name: "TT Kuning Vertikal", l: 18.7, w: 22.3, h: 64.4, gbLen: 22.3, shaftD: 5.5, form: "tt_vertikal" },
+  custom_motor:      { name: "Custom Motor",       l: 48.0, w: 24.0, h: 24.0, gbLen: 18.0, shaftD: 4.0, form: "cyl" }
+};
+
+const TIRE_DB = {
+  silicone: { color: "#10b981" },
+  foam:     { color: "#38bdf8" },
+  rubber:   { color: "#94a3b8" },
+  omni:     { color: "#f59e0b" }
+};
+
+const BATTERY_CELL_DB = {
+  liion_18650:  { name: "18650",        cellW: 18.4, cellL: 65.0, volt: 3.7, isPack: false },
+  liion_14500:  { name: "14500",        cellW: 14.5, cellL: 50.5, volt: 3.7, isPack: false },
+  lipo_2s_500:  { name: "LiPo 2S 500",  cellW: 30.0, cellL: 55.0, volt: 7.4, isPack: true },
+  lipo_2s_1000: { name: "LiPo 2S 1000", cellW: 34.0, cellL: 70.0, volt: 7.4, isPack: true },
+  lipo_3s_850:  { name: "LiPo 3S 850",  cellW: 35.0, cellL: 68.0, volt: 11.1, isPack: true },
+  aa_nimh:      { name: "AA NiMH",      cellW: 14.5, cellL: 50.5, volt: 1.2, isPack: false }
+};
+
+const MCU_DB = {
+  esp01:         { name: "ESP-01",        w: 14.3, l: 24.7, color: "#ec4899" },
+  esp32_c3:      { name: "ESP32-C3",      w: 18.0, l: 22.5, color: "#ec4899" },
+  wemos_d1_mini: { name: "WeMos D1 Mini", w: 25.6, l: 34.2, color: "#ec4899" },
+  arduino_nano:  { name: "Arduino Nano",  w: 18.0, l: 45.0, color: "#ec4899" },
+  esp32_devkit:  { name: "ESP32 DevKit",  w: 28.0, l: 51.5, color: "#ec4899" },
+  esp32_s3:      { name: "ESP32-S3",      w: 25.4, l: 62.7, color: "#ec4899" },
+  stm32_bp:      { name: "STM32 Pill",    w: 22.8, l: 53.0, color: "#ec4899" },
+  rpi_pico:      { name: "RPi Pico",      w: 21.0, l: 51.0, color: "#ec4899" },
+  arduino_uno:   { name: "Arduino Uno",   w: 53.4, l: 68.6, color: "#ec4899" }
+};
+
+const DRIVER_DB = {
+  drv8833: { name: "DRV8833",   w: 16.0, l: 18.5, color: "#06b6d4" },
+  tb6612:  { name: "TB6612FNG", w: 20.5, l: 20.5, color: "#06b6d4" },
+  mx1508:  { name: "MX1508",    w: 21.0, l: 24.7, color: "#06b6d4" },
+  l298n:   { name: "L298N",     w: 43.0, l: 43.0, color: "#06b6d4" },
+  bts7960: { name: "BTS7960",   w: 50.0, l: 50.0, color: "#06b6d4" }
+};
+
+const REG_DB = {
+  none:      { name: "Direct",      w: 0,    l: 0,    color: "#f97316" },
+  mt3608:    { name: "MT3608 Up",   w: 17.0, l: 36.0, color: "#f97316" },
+  xl6009:    { name: "XL6009 Up",   w: 21.0, l: 43.0, color: "#f97316" },
+  lm2596:    { name: "LM2596 Down", w: 21.0, l: 43.0, color: "#f97316" },
+  mini360:   { name: "Mini-360",    w: 11.0, l: 17.0, color: "#f97316" },
+  pololu_5v: { name: "Pololu S7V7", w: 11.4, l: 17.8, color: "#f97316" }
+};
+
+// Default state jika dibuka langsung tanpa localStorage
+let designData = {
+  name: "Soccer_Bot_4WD",
+  inputs: {
+    robotRole: "soccer", chassisShape: "chamfer", chassisLength: 175, chassisWidth: 165,
+    chassisThickness: 3.0, cornerRadius: 12, frontTaperRatio: 50, stackedChassis: false,
+    spacerHeight: 25, spacerPosMode: "auto_safe", spacerInsetX: 28, spacerInsetY: 10,
+    driveType: "4wd", axleOffsetPct: 0, wheelbase4wd: 90, wheelMountPos: "inboard",
+    wheelClearance: 3.0, motorPreset: "jga25_370", motorFlipY: "normal",
+    wheelDia: 48, wheelWidth: 19, tireType: "omni", pocketShape: "semicircle",
+    pocketDepth: 18, pocketWidth: 50, batteryType: "liion_18650", batteryCount: 2,
+    batteryLayout: "side_by_side", mcuPreset: "esp32_devkit", driverPreset: "tb6612",
+    driverCount: 2, regPreset: "mt3608"
+  },
+  compTransform: {
+    battery: { x: 0, y: 26, rot: 0 },
+    mcu:     { x: -20, y: -38, rot: 0 },
+    driver:  { x: 20, y: -38, rot: 0 },
+    driver2: { x: -20, y: -62, rot: 0 },
+    reg:     { x: 18, y: -62, rot: 90 }
+  }
+};
+
+// ============================================================================
+// 2. SINKRONISASI DATA DARI INDEX.HTML (LOCALSTORAGE & FILE JSON)
+// ============================================================================
+function syncFromLocalStorage(notify = false) {
+  try {
+    const raw = localStorage.getItem(STORAGE_LAST_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.inputs) {
+        designData = parsed;
+      }
+    }
+  } catch (e) {}
+  updateHeaderInfo();
+  if (notify) {
+    const btn = document.querySelector("header .btn");
+    if (btn) {
+      const orig = btn.textContent;
+      btn.textContent = "✓ Tersinkron!";
+      setTimeout(() => { btn.textContent = orig; }, 1200);
+    }
+  }
+}
+
+// Dengarkan perubahan real-time jika index.html diedit di tab lain
+window.addEventListener("storage", e => {
+  if (e.key === STORAGE_LAST_KEY && e.newValue) {
+    try {
+      const parsed = JSON.parse(e.newValue);
+      if (parsed && parsed.inputs) {
+        designData = parsed;
+        updateHeaderInfo();
+      }
+    } catch (err) {}
+  }
+});
+
+function handleJsonUpload(ev) {
+  const file = ev.target.files && ev.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const parsed = JSON.parse(e.target.result);
+      if (parsed && parsed.inputs) {
+        designData = parsed;
+        updateHeaderInfo();
+        resetCamera();
+      }
+    } catch (err) {}
+  };
+  reader.readAsText(file);
+  ev.target.value = "";
+}
+
+function updateHeaderInfo() {
+  const inp = designData.inputs || {};
+  document.getElementById("projectTitle").textContent = designData.name || "Desain_RoboCAD";
+  const L = parseFloat(inp.chassisLength) || 175;
+  const W = parseFloat(inp.chassisWidth) || 165;
+  const drv = (inp.driveType || "4wd").toUpperCase();
+  const dia = parseFloat(inp.wheelDia) || 48;
+  document.getElementById("specsReadout").textContent = `Sasis: ${L} × ${W} mm • ${drv} • Ban Ø${dia}mm`;
+}
+
+function backTo2D() {
+  if (window.opener && !window.opener.closed) {
+    window.close();
+  } else {
+    window.location.href = "./index.html";
+  }
+}
+
+// ============================================================================
+// 3. REKONSTRUKSI GEOMETRI 2D -> 3D EXTRUSION & KOMPONEN 1:1 MM
+// ============================================================================
+function num(val, def) {
+  const n = parseFloat(val);
+  return Number.isFinite(n) ? n : def;
+}
+
+function build2DChassisPolygon(inp) {
+  const L = num(inp.chassisLength, 175);
+  const W = num(inp.chassisWidth, 165);
+  const hw = W / 2, hl = L / 2;
+  const shape = inp.chassisShape || "chamfer";
+  const role = inp.robotRole || "soccer";
+  const driveType = inp.driveType || "4wd";
+  const isInboard = (inp.wheelMountPos || "inboard") === "inboard";
+  const wheelDia = num(inp.wheelDia, 48);
+  const wheelWidth = num(inp.wheelWidth, 19);
+  const clear = num(inp.wheelClearance, 3.0);
+  const wellLen = wheelDia + clear * 2;
+  const wellDepth = isInboard ? (wheelWidth + clear) : 0;
+
+  if (shape === "lf_tbone") {
+    const deckL = num(inp.lfDeckLength, 68);
+    const neckL = num(inp.sensorOverhang, 62);
+    const headD = num(inp.lfHeadDepth, 18);
+    const totL = deckL + neckL + headD;
+    const yBot = -totL / 2;
+    const yDeckTop = yBot + deckL;
+    const yHeadBack = yDeckTop + neckL;
+    const yTip = totL / 2;
+    const nW = num(inp.lfNeckWidth, 30) / 2;
+    const sW = num(inp.sensorBarWidth, 96) / 2;
+    return [
+      { x: -hw, y: yBot }, { x: hw, y: yBot },
+      { x: hw, y: yDeckTop }, { x: nW, y: yDeckTop },
+      { x: nW, y: yHeadBack }, { x: sW, y: yHeadBack },
+      { x: sW, y: yTip }, { x: -sW, y: yTip },
+      { x: -sW, y: yHeadBack }, { x: -nW, y: yHeadBack },
+      { x: -nW, y: yDeckTop }, { x: -hw, y: yDeckTop }
+    ];
+  }
+
+  if (shape === "oval") {
+    const pts = [];
+    for (let i = 0; i < 40; i++) {
+      const a = (i / 40) * Math.PI * 2 - Math.PI / 2;
+      pts.push({ x: Math.cos(a) * hw, y: Math.sin(a) * hl });
+    }
+    return pts;
+  }
+
+  const offset = (num(inp.axleOffsetPct, 0) / 100) * L;
+  const axles = driveType === "4wd"
+    ? [offset - num(inp.wheelbase4wd, 90) / 2, offset + num(inp.wheelbase4wd, 90) / 2]
+    : [offset];
+  const sortedAxles = [...axles].sort((a, b) => a - b);
+
+  const topHW = shape === "tapered" ? hw * (num(inp.frontTaperRatio, 50) / 100) : hw;
+  const r = shape === "square" ? 0 : Math.min(num(inp.cornerRadius, 12), hw * 0.4, hl * 0.4);
+  const pts = [];
+
+  pts.push({ x: -hw + r, y: -hl }, { x: hw - r, y: -hl });
+  if (r > 0) pts.push({ x: hw, y: -hl + r });
+
+  sortedAxles.forEach(ay => {
+    if (wellDepth > 0) {
+      const y0 = Math.max(-hl + r, ay - wellLen / 2);
+      const y1 = Math.min(hl - r, ay + wellLen / 2);
+      const xIn = hw - wellDepth;
+      pts.push({ x: hw, y: y0 }, { x: xIn, y: y0 }, { x: xIn, y: y1 }, { x: hw, y: y1 });
+    }
+  });
+
+  if (r > 0) pts.push({ x: hw, y: hl - r });
+  pts.push({ x: topHW - r, y: hl });
+
+  if (role === "soccer") {
+    const pw = Math.min(num(inp.pocketWidth, 50) / 2, topHW - r - 4);
+    const pd = Math.min(num(inp.pocketDepth, 18), hl * 0.45);
+    if (pw > 6 && pd > 3) {
+      if ((inp.pocketShape || "semicircle") === "rectangle") {
+        pts.push({ x: pw, y: hl }, { x: pw, y: hl - pd }, { x: -pw, y: hl - pd }, { x: -pw, y: hl });
+      } else {
+        for (let i = 0; i <= 12; i++) {
+          const ang = (i / 12) * Math.PI;
+          pts.push({ x: Math.cos(ang) * pw, y: hl - Math.sin(ang) * pd });
+        }
+      }
+    }
+  }
+
+  pts.push({ x: -topHW + r, y: hl });
+  if (r > 0) pts.push({ x: -hw, y: hl - r });
+
+  [...sortedAxles].reverse().forEach(ay => {
+    if (wellDepth > 0) {
+      const y0 = Math.max(-hl + r, ay - wellLen / 2);
+      const y1 = Math.min(hl - r, ay + wellLen / 2);
+      const xIn = -hw + wellDepth;
+      pts.push({ x: -hw, y: y1 }, { x: xIn, y: y1 }, { x: xIn, y: y0 }, { x: -hw, y: y0 });
+    }
+  });
+
+  if (r > 0) pts.push({ x: -hw, y: -hl + r });
+  return pts;
+}
+
+// ============================================================================
+// 4. SOFTWARE 3D ENGINE (360° ORBIT, PAN/MOVE, ZOOM, SHADING)
+// ============================================================================
+const canvas = document.getElementById("canvas3d");
+const ctx = canvas.getContext("2d");
+
+const cam = {
+  rotX: -0.62,
+  rotZ: 0.65,
+  panX: 0,
+  panY: 0,
+  zoom: 2.35,
+  autoRotate: true,
+  exploded: false,
+  explodeFactor: 0,
+  wireframe: false,
+  showLabels: true,
+  mode: "none",
+  lastX: 0,
+  lastY: 0,
+  pinchDist: 0
+};
+
+const LIGHT = (() => {
+  const lx = -0.45, ly = -0.60, lz = 0.85;
+  const m = Math.hypot(lx, ly, lz);
+  return { x: lx / m, y: ly / m, z: lz / m };
+})();
+
+function hexToRgb(hex) {
+  const n = parseInt(hex.replace("#", ""), 16);
+  return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+}
+
+function computeNormal(a, b, c) {
+  const ux = b.x - a.x, uy = b.y - a.y, uz = b.z - a.z;
+  const vx = c.x - a.x, vy = c.y - a.y, vz = c.z - a.z;
+  const nx = uy * vz - uz * vy;
+  const ny = uz * vx - ux * vz;
+  const nz = ux * vy - uy * vx;
+  const m = Math.hypot(nx, ny, nz) || 1;
+  return { x: nx / m, y: ny / m, z: nz / m };
+}
+
+function shade(rgb, n, specPow = 0.25) {
+  const dot = n.x * LIGHT.x + n.y * LIGHT.y + n.z * LIGHT.z;
+  const diff = Math.max(0, dot);
+  const amb = 0.45;
+  const rim = Math.max(0, -dot) * 0.14;
+  const spec = Math.pow(diff, 14) * specPow;
+  const k = amb + diff * 0.65 + rim;
+  const r = Math.min(255, Math.round(rgb.r * k + 255 * spec));
+  const g = Math.min(255, Math.round(rgb.g * k + 255 * spec));
+  const b = Math.min(255, Math.round(rgb.b * k + 255 * spec));
+  return `rgb(${r},${g},${b})`;
+}
+
+function extrudePoly(pts, z0, h, hex, doubleSided = false, spec = 0.25) {
+  const faces = [];
+  if (!pts || pts.length < 3) return faces;
+  const z1 = z0 + h;
+  const rgb = hexToRgb(hex);
+  faces.push({ verts: pts.map(p => ({ x: p.x, y: p.y, z: z1 })), rgb, doubleSided, spec });
+  faces.push({ verts: [...pts].reverse().map(p => ({ x: p.x, y: p.y, z: z0 })), rgb, doubleSided, spec });
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[i], b = pts[(i + 1) % pts.length];
+    faces.push({
+      verts: [
+        { x: a.x, y: a.y, z: z0 }, { x: b.x, y: b.y, z: z0 },
+        { x: b.x, y: b.y, z: z1 }, { x: a.x, y: a.y, z: z1 }
+      ],
+      rgb, doubleSided: false, spec
+    });
+  }
+  return faces;
+}
+
+function box3D(cx, cy, z0, w, l, h, hex, spec = 0.22) {
+  const hw = w / 2, hl = l / 2;
+  return extrudePoly([
+    { x: cx - hw, y: cy - hl }, { x: cx + hw, y: cy - hl },
+    { x: cx + hw, y: cy + hl }, { x: cx - hw, y: cy + hl }
+  ], z0, h, hex, false, spec);
+}
+
+function cyl3D(cx, cy, cz, r, len, segs, axis, hex, spec = 0.35) {
+  const faces = [];
+  const half = len / 2;
+  const r1 = [], r2 = [], norms = [];
+  const rgb = hexToRgb(hex);
+
+  for (let i = 0; i < segs; i++) {
+    const ang = (i / segs) * Math.PI * 2;
+    const ca = Math.cos(ang), sa = Math.sin(ang);
+    const u = ca * r, v = sa * r;
+    if (axis === "X") {
+      r1.push({ x: cx - half, y: cy + u, z: cz + v });
+      r2.push({ x: cx + half, y: cy + u, z: cz + v });
+      norms.push({ x: 0, y: ca, z: sa });
+    } else if (axis === "Y") {
+      r1.push({ x: cx + u, y: cy - half, z: cz + v });
+      r2.push({ x: cx + u, y: cy + half, z: cz + v });
+      norms.push({ x: ca, y: 0, z: sa });
+    } else {
+      r1.push({ x: cx + u, y: cy + v, z: cz - half });
+      r2.push({ x: cx + u, y: cy + v, z: cz + half });
+      norms.push({ x: ca, y: sa, z: 0 });
+    }
+  }
+
+  faces.push({ verts: [...r1].reverse(), rgb, doubleSided: false, spec, smooth: true });
+  faces.push({ verts: r2, rgb, doubleSided: false, spec, smooth: true });
+
+  for (let i = 0; i < segs; i++) {
+    const nxt = (i + 1) % segs;
+    const n1 = norms[i], n2 = norms[nxt];
+    const m = Math.hypot(n1.x + n2.x, n1.y + n2.y, n1.z + n2.z) || 1;
+    faces.push({
+      verts: [r1[i], r1[nxt], r2[nxt], r2[i]],
+      rgb, doubleSided: false, spec, smooth: true,
+      customNormal: { x: (n1.x + n2.x) / m, y: (n1.y + n2.y) / m, z: (n1.z + n2.z) / m }
+    });
+  }
+  return faces;
+}
+
+function buildRobot3D(exp) {
+  const inp = designData.inputs || {};
+  const tr = designData.compTransform || {};
+  const faces = [];
+  const labels = [];
+
+  const L = num(inp.chassisLength, 175);
+  const W = num(inp.chassisWidth, 165);
+  const thick = num(inp.chassisThickness, 3.0);
+  const wheelDia = num(inp.wheelDia, 48);
+  const wheelWidth = num(inp.wheelWidth, 19);
+  const tireR = wheelDia / 2;
+
+  const mKey = inp.motorPreset || "jga25_370";
+  const motor = { ...(MOTOR_DB[mKey] || MOTOR_DB.jga25_370) };
+  if (mKey === "custom_motor") {
+    motor.l = num(inp.custMotorL, 48);
+    motor.w = num(inp.custMotorW, 24);
+    motor.h = motor.w;
+    motor.shaftD = num(inp.custMotorShaft, 4);
+  }
+
+  const axleAboveDeck = motor.form === "tt_vertikal" ? 14 : (motor.form === "tt_siku" ? 9 : motor.h / 2);
+  const gc = Math.max(3.5, tireR - (axleAboveDeck + thick));
+  const zDeckTop = gc + thick;
+  const axleZ = zDeckTop + axleAboveDeck;
+
+  // 1. Sasis Utama
+  const chassisPoly = build2DChassisPolygon(inp);
+  faces.push(...extrudePoly(chassisPoly, gc, thick, "#1e293b", true, 0.35));
+
+  // 2. Sasis Tumpuk (2-Deck)
+  if (inp.stackedChassis) {
+    const spH = num(inp.spacerHeight, 25);
+    const zUpper = zDeckTop + spH + exp * 1.1;
+    const hw = W / 2, hl = L / 2;
+    faces.push(...extrudePoly([
+      { x: -hw + 6, y: -hl }, { x: hw - 6, y: -hl }, { x: hw, y: -hl + 6 },
+      { x: hw, y: hl - 6 }, { x: hw - 6, y: hl }, { x: -hw + 6, y: hl },
+      { x: -hw, y: hl - 6 }, { x: -hw, y: -hl + 6 }
+    ], zUpper, thick, "#312e81", true, 0.35));
+
+    const ix = (inp.wheelMountPos || "inboard") === "inboard" ? (wheelWidth + num(inp.wheelClearance, 3) + 7) : 9;
+    const sx = Math.max(10, hw - ix), sy = Math.max(10, hl - 9);
+    [[-sx, -sy], [sx, -sy], [sx, sy], [-sx, sy]].forEach(([x, y]) => {
+      faces.push(...cyl3D(x, y, zDeckTop + spH / 2, 2.8, spH, 10, "Z", "#c084fc", 0.55));
+    });
+  }
+
+  // 3. Roda & Dinamo
+  const isLf = inp.chassisShape === "lf_tbone";
+  const baseL = isLf ? num(inp.lfDeckLength, 68) : L;
+  const centerY = isLf ? (-((baseL + num(inp.sensorOverhang, 62) + num(inp.lfHeadDepth, 18)) / 2) + baseL / 2) : 0;
+  const offset = (num(inp.axleOffsetPct, 0) / 100) * baseL;
+  const axlesY = (inp.driveType === "4wd" && !isLf)
+    ? [centerY + offset - num(inp.wheelbase4wd, 90) / 2, centerY + offset + num(inp.wheelbase4wd, 90) / 2]
+    : [centerY + offset];
+
+  const isInboard = (inp.wheelMountPos || "inboard") === "inboard";
+  const wheelCenterX = isInboard ? (W / 2 - wheelWidth / 2) : (W / 2 + wheelWidth / 2 + num(inp.wheelClearance, 3));
+  const motorZ = zDeckTop + exp * 0.55;
+  const tireCol = (TIRE_DB[inp.tireType] || TIRE_DB.omni).color;
+
+  axlesY.forEach((ay, idx) => {
+    [-1, 1].forEach(side => {
+      const wcx = side * wheelCenterX;
+      faces.push(...cyl3D(wcx, ay, axleZ, tireR, wheelWidth - 1.2, 16, "X", tireCol, 0.25));
+      faces.push(...cyl3D(wcx, ay, axleZ, tireR * 0.58, wheelWidth + 0.5, 14, "X", "#f1f5f9", 0.4));
+      faces.push(...cyl3D(wcx, ay, axleZ, tireR * 0.22, wheelWidth + 1.5, 10, "X", "#475569", 0.55));
+
+      const shaftOut = 5;
+      const innerEdge = side === -1 ? (-wheelCenterX + wheelWidth / 2 + shaftOut) : (wheelCenterX - wheelWidth / 2 - shaftOut);
+      const xMin = side === -1 ? innerEdge : (innerEdge - motor.l);
+      const xMax = side === -1 ? (innerEdge + motor.l) : innerEdge;
+      const mcx = (xMin + xMax) / 2;
+
+      if (motor.form === "cyl") {
+        const sign = side === -1 ? 1 : -1;
+        const gbLen = Math.min(motor.l * 0.45, motor.gbLen || 14);
+        const bodyLen = Math.max(6, motor.l - gbLen);
+        const gbCx = (side === -1 ? xMin : xMax) + sign * (gbLen / 2);
+        const bodyCx = (side === -1 ? xMin : xMax) + sign * (gbLen + bodyLen / 2);
+
+        faces.push(...cyl3D(gbCx, ay, motorZ + motor.h / 2, motor.h / 2, gbLen, 12, "X", "#eab308", 0.55));
+        faces.push(...cyl3D(bodyCx, ay, motorZ + motor.h / 2, motor.h * 0.48, bodyLen, 12, "X", "#cbd5e1", 0.65));
+        const shaftCx = side === -1 ? xMin - 3 : xMax + 3;
+        faces.push(...cyl3D(shaftCx, ay, motorZ + motor.h / 2, motor.shaftD / 2, 6, 8, "X", "#94a3b8", 0.7));
+      } else {
+        faces.push(...box3D(mcx, ay, motorZ, motor.l, motor.w, motor.h, "#eab308", 0.45));
+      }
+    });
+  });
+
+  // 4. Komponen Elektronik (Baterai, MCU, Driver, Regulator)
+  const keys = ["battery", "mcu", "driver"];
+  if ((parseInt(inp.driverCount) || 1) >= 2) keys.push("driver2");
+  if ((inp.regPreset || "mt3608") !== "none") keys.push("reg");
+
+  keys.forEach(k => {
+    const t = tr[k] || { x: 0, y: 0, rot: 0 };
+    const isRot = (t.rot % 180) !== 0;
+    let bw = 20, bl = 20, label = "", color = "#38bdf8", partH = 9;
+
+    if (k === "battery") {
+      const cell = BATTERY_CELL_DB[inp.batteryType] || BATTERY_CELL_DB.liion_18650;
+      const cnt = cell.isPack ? 1 : (parseInt(inp.batteryCount) || 2);
+      const lay = cell.isPack ? "single" : (inp.batteryLayout || "side_by_side");
+      if (cell.isPack) { bw = cell.cellW; bl = cell.cellL; }
+      else if (lay === "side_by_side") { bw = cell.cellW * cnt + 4.2; bl = cell.cellL + 5; }
+      else if (lay === "end_to_end") { bw = cell.cellW + 4.2; bl = cell.cellL * cnt + 5; }
+      else { const cols = Math.ceil(cnt / 2); bw = cols * cell.cellW + 4.2; bl = 2 * cell.cellL + 5; }
+      label = cell.isPack ? cell.name : `${cnt}× ${cell.name}`;
+      color = "#a855f7";
+      partH = 18;
+    } else if (k === "mcu") {
+      const m = MCU_DB[inp.mcuPreset] || MCU_DB.esp32_devkit;
+      bw = m.w; bl = m.l; label = m.name; color = m.color; partH = 9;
+    } else if (k === "driver" || k === "driver2") {
+      const d = DRIVER_DB[inp.driverPreset] || DRIVER_DB.tb6612;
+      bw = d.w; bl = d.l;
+      label = (parseInt(inp.driverCount) || 1) >= 2 ? `${d.name} #${k === "driver2" ? 2 : 1}` : d.name;
+      color = d.color; partH = 8;
+    } else if (k === "reg") {
+      const r = REG_DB[inp.regPreset] || REG_DB.mt3608;
+      bw = r.w; bl = r.l; label = r.name; color = r.color; partH = 8;
+    }
+
+    const ew = isRot ? bl : bw;
+    const el = isRot ? bw : bl;
+    const multMap = { battery: 1.0, driver: 1.4, driver2: 1.55, mcu: 1.85, reg: 1.25 };
+    const z0 = zDeckTop + exp * (multMap[k] || 1.3);
+
+    if (k === "battery") {
+      faces.push(...box3D(t.x, t.y, z0, ew, el, 5.5, "#0f172a", 0.2));
+      faces.push(...box3D(t.x, t.y, z0 + 5.5, ew - 2, el - 2, partH - 5.5, color, 0.42));
+    } else if (k === "mcu") {
+      faces.push(...box3D(t.x, t.y, z0, ew, el, 3.5, "#1e293b", 0.2));
+      faces.push(...box3D(t.x, t.y, z0 + 3.5, ew, el, 1.6, color, 0.28));
+      faces.push(...box3D(t.x, t.y - el * 0.2, z0 + 5.1, ew * 0.56, el * 0.34, 2.5, "#e2e8f0", 0.75));
+    } else {
+      faces.push(...box3D(t.x, t.y, z0, ew, el, 2.5, "#1e293b", 0.2));
+      faces.push(...box3D(t.x, t.y, z0 + 2.5, ew, el, 1.6, color, 0.28));
+      faces.push(...box3D(t.x, t.y, z0 + 4.1, ew * 0.38, el * 0.38, 2.2, "#0f172a", 0.35));
+    }
+
+    labels.push({ text: label, x: t.x, y: t.y, z: z0 + partH + 4 });
+  });
+
+  const frontY = isLf ? ((num(inp.lfDeckLength, 68) + num(inp.sensorOverhang, 62) + num(inp.lfHeadDepth, 18)) / 2) : (L / 2);
+  labels.push({ text: "▲ FRONT", x: 0, y: frontY + 8, z: zDeckTop + 3, isFront: true });
+
+  return { faces, labels };
+}
+
+function project(pt, cx, cy) {
+  const cz = Math.cos(cam.rotZ), sz = Math.sin(cam.rotZ);
+  const x1 = pt.x * cz - pt.y * sz;
+  const y1 = pt.x * sz + pt.y * cz;
+  const z1 = pt.z - 18;
+
+  const cxRot = Math.cos(cam.rotX), sxRot = Math.sin(cam.rotX);
+  const y2 = y1 * cxRot - z1 * sxRot;
+  const z2 = y1 * sxRot + z1 * cxRot;
+
+  const fov = 760;
+  const scale = cam.zoom * (fov / Math.max(95, fov + y2));
+  return {
+    x: cx + cam.panX + x1 * scale,
+    y: cy + cam.panY - z2 * scale,
+    depth: y2
+  };
+}
+
+function render() {
+  const vp = document.getElementById("viewport");
+  const dpr = window.devicePixelRatio || 1;
+  const cw = Math.max(240, vp.clientWidth);
+  const ch = Math.max(200, vp.clientHeight);
+
+  if (canvas.width !== Math.round(cw * dpr) || canvas.height !== Math.round(ch * dpr)) {
+    canvas.width = Math.round(cw * dpr);
+    canvas.height = Math.round(ch * dpr);
+  }
+
+  ctx.save();
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, cw, ch);
+
+  if (cam.autoRotate && cam.mode === "none") {
+    cam.rotZ += 0.0055;
+  }
+  const targetExp = cam.exploded ? 22 : 0;
+  cam.explodeFactor += (targetExp - cam.explodeFactor) * 0.14;
+
+  const cx = cw / 2;
+  const cy = ch / 2 + 12;
+
+  // Grid Lantai
+  ctx.strokeStyle = "rgba(148, 163, 184, 0.12)";
+  ctx.lineWidth = 1;
+  for (let g = -120; g <= 120; g += 20) {
+    const a = project({ x: g, y: -120, z: 0 }, cx, cy);
+    const b = project({ x: g, y: 120, z: 0 }, cx, cy);
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+
+    const c = project({ x: -120, y: g, z: 0 }, cx, cy);
+    const d = project({ x: 120, y: g, z: 0 }, cx, cy);
+    ctx.beginPath(); ctx.moveTo(c.x, c.y); ctx.lineTo(d.x, d.y); ctx.stroke();
+  }
+
+  const scene = buildRobot3D(cam.explodeFactor);
+  const drawList = [];
+
+  for (let i = 0; i < scene.faces.length; i++) {
+    const f = scene.faces[i];
+    const pv = f.verts.map(v => project(v, cx, cy));
+
+    let area2D = 0;
+    for (let j = 0; j < pv.length; j++) {
+      const p0 = pv[j], p1 = pv[(j + 1) % pv.length];
+      area2D += p0.x * p1.y - p1.x * p0.y;
+    }
+
+    if (!cam.wireframe && !f.doubleSided && area2D > 0) continue;
+
+    const n = f.customNormal || computeNormal(f.verts[0], f.verts[1], f.verts[2]);
+    const col = shade(f.rgb, n, f.spec);
+    let zSum = 0;
+    for (let j = 0; j < pv.length; j++) zSum += pv[j].depth;
+
+    drawList.push({ pv, col, depth: zSum / pv.length, smooth: !!f.smooth });
+  }
+
+  drawList.sort((a, b) => b.depth - a.depth);
+  ctx.lineJoin = "round";
+  ctx.lineCap = "round";
+
+  for (let i = 0; i < drawList.length; i++) {
+    const item = drawList[i];
+    const pv = item.pv;
+    ctx.beginPath();
+    ctx.moveTo(pv[0].x, pv[0].y);
+    for (let j = 1; j < pv.length; j++) ctx.lineTo(pv[j].x, pv[j].y);
+    ctx.closePath();
+
+    if (cam.wireframe) {
+      ctx.strokeStyle = item.col;
+      ctx.lineWidth = 0.95;
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = item.col;
+      ctx.fill();
+      ctx.strokeStyle = item.smooth ? item.col : "rgba(15, 23, 42, 0.35)";
+      ctx.lineWidth = item.smooth ? 0.55 : 0.7;
+      ctx.stroke();
+    }
+  }
+
+  if (cam.showLabels) {
+    ctx.font = "bold 10px monospace";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+
+    scene.labels.forEach(lb => {
+      const sp = project({ x: lb.x, y: lb.y, z: lb.z }, cx, cy);
+      const tw = ctx.measureText(lb.text).width + 10;
+      const th = 16;
+
+      ctx.fillStyle = lb.isFront ? "rgba(2, 132, 199, 0.85)" : "rgba(11, 15, 25, 0.82)";
+      ctx.strokeStyle = lb.isFront ? "#38bdf8" : "rgba(148, 163, 184, 0.45)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(sp.x - tw / 2, sp.y - th / 2, tw, th, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = lb.isFront ? "#ffffff" : "#f1f5f9";
+      ctx.fillText(lb.text, sp.x, sp.y + 0.5);
+    });
+  }
+
+  ctx.restore();
+  requestAnimationFrame(render);
+}
+
+// ============================================================================
+// 5. KONTROL KAMERA 360° ORBIT, MOVE (PAN) & ZOOM
+// ============================================================================
+canvas.addEventListener("contextmenu", e => e.preventDefault());
+
+canvas.addEventListener("mousedown", e => {
+  cam.lastX = e.clientX;
+  cam.lastY = e.clientY;
+  cam.mode = (e.button === 2 || e.button === 1 || e.shiftKey) ? "pan" : "orbit";
+});
+
+window.addEventListener("mousemove", e => {
+  if (cam.mode === "none") return;
+  const dx = e.clientX - cam.lastX;
+  const dy = e.clientY - cam.lastY;
+  cam.lastX = e.clientX;
+  cam.lastY = e.clientY;
+
+  if (cam.mode === "orbit") {
+    cam.rotZ -= dx * 0.0085;
+    cam.rotX += dy * 0.0085;
+  } else if (cam.mode === "pan") {
+    cam.panX += dx;
+    cam.panY += dy;
+  }
+});
+
+window.addEventListener("mouseup", () => { cam.mode = "none"; });
+
+canvas.addEventListener("wheel", e => {
+  e.preventDefault();
+  cam.zoom = Math.max(0.6, Math.min(8.5, cam.zoom * (e.deltaY < 0 ? 1.12 : 0.89)));
+}, { passive: false });
+
+canvas.addEventListener("touchstart", e => {
+  if (e.touches.length === 1) {
+    cam.mode = "orbit";
+    cam.lastX = e.touches[0].clientX;
+    cam.lastY = e.touches[0].clientY;
+  } else if (e.touches.length === 2) {
+    cam.mode = "pinch";
+    const dx = e.touches[0].clientX - e.touches[1].clientX;
+    const dy = e.touches[0].clientY - e.touches[1].clientY;
+    cam.pinchDist = Math.hypot(dx, dy);
+    cam.lastX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+    cam.lastY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+  }
+}, { passive: false });
+
+canvas.addEventListener("touchmove", e => {
+  e.preventDefault();
+  if (e.touches.length === 1 && cam.mode === "orbit") {
+    const dx = e.touches[0].clientX - cam.lastX;
+    const dy = e.touches[0].clientY - cam.lastY;
+    cam.rotZ -= dx * 0.009;
+    cam.rotX += dy * 0.009;
+    cam.lastX = e.touches[0].clientX;
+    cam.lastY = e.touches[0].clientY;
+  } else if (e.touches.length === 2 && cam.mode === "pinch") {
+    const dx = e.touches[0].clientX - e.touches[1].clientX;
+    const dy = e.touches[0].clientY - e.touches[1].clientY;
+    const newDist = Math.hypot(dx, dy);
+    if (cam.pinchDist > 10) {
+      cam.zoom = Math.max(0.6, Math.min(8.5, cam.zoom * (newDist / cam.pinchDist)));
+      cam.pinchDist = newDist;
+    }
+    const midX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+    const midY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+    cam.panX += midX - cam.lastX;
+    cam.panY += midY - cam.lastY;
+    cam.lastX = midX;
+    cam.lastY = midY;
+  }
+}, { passive: false });
+
+canvas.addEventListener("touchend", () => { cam.mode = "none"; });
+
+function toggleAutoRotate() {
+  cam.autoRotate = !cam.autoRotate;
+  const b = document.getElementById("btnAutoRotate");
+  b.classList.toggle("active", cam.autoRotate);
+  b.textContent = `🔄 Auto Rotate: ${cam.autoRotate ? "ON" : "OFF"}`;
+}
+function toggleExplode() {
+  cam.exploded = !cam.exploded;
+  document.getElementById("btnExplode").classList.toggle("active", cam.exploded);
+}
+function toggleWireframe() {
+  cam.wireframe = !cam.wireframe;
+  document.getElementById("btnWireframe").classList.toggle("active", cam.wireframe);
+}
+function toggleLabels() {
+  cam.showLabels = !cam.showLabels;
+  document.getElementById("btnLabels").classList.toggle("active", cam.showLabels);
+}
+function toggleLegend() {
+  const box = document.getElementById("legendBox");
+  const icon = document.getElementById("legendIcon");
+  box.classList.toggle("collapsed");
+  icon.textContent = box.classList.contains("collapsed") ? "+" : "–";
+}
+function resetCamera() {
+  cam.rotX = -0.62;
+  cam.rotZ = 0.65;
+  cam.panX = 0;
+  cam.panY = 0;
+  cam.zoom = 2.35;
+}
+
+// Inisialisasi
+syncFromLocalStorage(false);
+render();
+</script>
+</body>
+</html>
