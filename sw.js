@@ -3,7 +3,7 @@
 // Offline Service Worker (PWA Caching & Auto-Update Handler)
 // ============================================================================
 
-const CACHE_NAME = "robocad-dmarchx-v13";
+const CACHE_NAME = "robocad-dmarchx-v14";
 
 // Daftar aset inti yang disimpan saat instalasi awal
 const CORE_ASSETS = [
