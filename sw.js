@@ -3,7 +3,7 @@
 // Offline Service Worker (PWA Caching & Auto-Update Handler)
 // ============================================================================
 
-const CACHE_NAME = "robocad-dmarchx-v14";
+const CACHE_NAME = "robocad-dmarchx-v15";
 
 // Daftar aset inti yang disimpan saat instalasi awal
 const CORE_ASSETS = [
@@ -45,12 +45,10 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   const { request } = event;
 
-  // Abaikan request non-GET atau skema selain http/https (seperti chrome-extension)
   if (request.method !== "GET" || !request.url.startsWith("http")) {
     return;
   }
 
-  // Strategi Network-First untuk dokumen HTML / navigasi halaman
   if (request.mode === "navigate" || (request.headers.get("accept") || "").includes("text/html")) {
     event.respondWith(
       fetch(request)
@@ -70,7 +68,6 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Strategi Stale-While-Revalidate untuk manifest & aset statis lainnya
   event.respondWith(
     caches.match(request).then((cachedResponse) => {
       const fetchPromise = fetch(request)
