@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -54,11 +55,13 @@
   .btn:hover { background: #29364a; border-color: var(--accent); }
   .btn-primary { background: #0284c7; border-color: #0369a1; color: #fff; }
   .btn-primary:hover { background: #0369a1; }
+  .btn-success { background: #059669; border-color: #047857; color: #fff; }
+  .btn-success:hover { background: #047857; }
   .btn-wa { background-color: rgba(16, 185, 129, 0.14); border-color: rgba(16, 185, 129, 0.45); color: #34d399; text-decoration: none; }
   .btn-wa:hover { background-color: rgba(16, 185, 129, 0.25); color: #6ee7b7; }
   .dropdown-wrap { position: relative; }
   .dropdown-menu {
-    position: absolute; top: 38px; right: 0; min-width: 190px;
+    position: absolute; top: 38px; right: 0; min-width: 195px;
     background-color: var(--panel); border: 1px solid var(--border);
     border-radius: 8px; padding: 5px; display: none; flex-direction: column;
     gap: 4px; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65); z-index: 60;
@@ -125,6 +128,83 @@
     pointer-events: none; white-space: nowrap; z-index: 15;
   }
 
+  /* MODAL KALIBRASI & CEK 3D KOMPONEN */
+  .calib-backdrop {
+    position: fixed; inset: 0; background: rgba(5, 8, 15, 0.74);
+    backdrop-filter: blur(4px); display: none; align-items: center;
+    justify-content: center; padding: 12px; z-index: 80;
+  }
+  .calib-backdrop.show { display: flex; }
+  .calib-modal {
+    width: 100%; max-width: 820px; background: var(--panel);
+    border: 1px solid var(--border); border-radius: 12px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+    display: flex; flex-direction: column; overflow: hidden; max-height: 94vh;
+  }
+  .calib-head {
+    padding: 10px 14px; background: #0e1422; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 13.5px; font-weight: 800;
+  }
+  .calib-body {
+    display: grid; grid-template-columns: 1.1fr 1.05fr; gap: 12px;
+    padding: 12px; overflow-y: auto;
+  }
+  .calib-preview-wrap {
+    position: relative; background: #080c14; border: 1px solid var(--border);
+    border-radius: 8px; min-height: 310px; display: flex; flex-direction: column;
+    overflow: hidden;
+  }
+  canvas#calibCanvas { width: 100%; height: 100%; flex: 1; display: block; cursor: grab; }
+  canvas#calibCanvas:active { cursor: grabbing; }
+  .calib-badge-info {
+    position: absolute; bottom: 8px; left: 8px; right: 8px;
+    background: rgba(11, 15, 25, 0.88); border: 1px solid var(--border);
+    border-radius: 6px; padding: 6px 8px; font-family: var(--font-mono);
+    font-size: 10px; color: #cbd5e1; line-height: 1.45; pointer-events: none;
+  }
+  .calib-controls { display: flex; flex-direction: column; gap: 8px; }
+  .c-group {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 8px; padding: 9px; display: flex; flex-direction: column; gap: 7px;
+  }
+  .c-title {
+    font-size: 10.5px; font-weight: 800; text-transform: uppercase;
+    letter-spacing: 0.4px; color: var(--accent);
+    display: flex; justify-content: space-between; align-items: center; gap: 6px;
+  }
+  .c-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+  .c-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+  .c-field { display: flex; flex-direction: column; gap: 3px; }
+  .c-field label { font-size: 10.5px; font-weight: 600; color: var(--muted); }
+  .c-field select, .c-field input {
+    width: 100%; height: 32px; background: #090d16; border: 1px solid var(--border);
+    border-radius: 6px; color: var(--text); font-family: var(--font-mono);
+    font-size: 11.5px; padding: 0 7px; outline: none;
+  }
+  .c-field select { font-family: var(--font-sans); }
+  .c-field input:focus, .c-field select:focus { border-color: var(--accent); }
+  .c-rot-btns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+  .c-mini-btn {
+    height: 28px; background: #1e293b; border: 1px solid var(--border);
+    border-radius: 5px; color: var(--text); font-size: 11px; font-weight: 700;
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  }
+  .c-mini-btn:hover { background: #334155; border-color: var(--accent); }
+  .asset-save-box {
+    background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.35);
+    border-radius: 7px; padding: 8px; display: flex; flex-direction: column; gap: 6px;
+  }
+  .asset-save-note { font-size: 10px; color: #a7f3d0; line-height: 1.4; }
+  .asset-save-note code {
+    background: rgba(0, 0, 0, 0.35); padding: 1px 4px; border-radius: 3px;
+    font-family: var(--font-mono); color: #38bdf8;
+  }
+  .calib-foot {
+    padding: 10px 14px; background: #0e1422; border-top: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  }
+
   #toast {
     position: fixed; top: 58px; right: 14px; background: #0284c7; color: #fff;
     padding: 8px 13px; border-radius: 7px; font-size: 12px; font-weight: 700;
@@ -141,12 +221,15 @@
     .brand-sub { font-size: 8.5px; }
     header .btn { padding: 0 7px; font-size: 11px; gap: 3px; }
     .specs-bot { left: 10px; right: 54px; text-align: left; font-size: 10px; }
+    .calib-body { grid-template-columns: 1fr; }
+    .calib-preview-wrap { min-height: 220px; }
   }
 </style>
 </head>
 <body>
 
 <input type="file" id="jsonFileInput" accept=".json,.robocad.json" style="display:none;" onchange="handleJsonUpload(event)">
+<input type="file" id="calibPresetUpload" accept=".json" style="display:none;" onchange="handleCalibPresetUpload(event)">
 
 <header>
   <div class="header-left">
@@ -160,11 +243,13 @@
     <span class="proj-name" id="projectTitle" title="Nama Desain Aktif">Memuat Desain...</span>
   </div>
   <div class="header-right">
+    <button type="button" class="btn" onclick="openCalibModal()" title="Cek, Putar, Upload GLB & Simpan Aset 3D"><span>🎛️</span><span class="wa-label-desktop">Cek 3D Komponen</span></button>
     <button type="button" class="btn" onclick="syncFromLocalStorage(true)" title="Muat ulang desain terbaru dari Editor 2D"><span>🔄</span><span class="wa-label-desktop">Sync 2D</span></button>
     <a href="https://wa.me/628551291055?text=Halo%20DmarchX%20Robotic%2C%20saya%20ingin%20bertanya%20tentang%20RoboCAD%203D%20Viewer" target="_blank" rel="noopener noreferrer" class="btn btn-wa" title="Hubungi DmarchX Robotic via WhatsApp"><span>💬</span><span class="wa-label-desktop">Kontak</span></a>
     <div class="dropdown-wrap">
       <button type="button" class="btn" onclick="toggleDropdown('fileMenu3D', event)">📁 File ▾</button>
       <div class="dropdown-menu" id="fileMenu3D">
+        <button type="button" class="drop-item" onclick="closeDropdowns();openCalibModal()">🎛️ Cek & Kalibrasi Objek 3D</button>
         <button type="button" class="drop-item" onclick="closeDropdowns();syncFromLocalStorage(true)">🔄 Sync Desain dari 2D</button>
         <button type="button" class="drop-item" onclick="closeDropdowns();document.getElementById('jsonFileInput').click()">📂 Open File .JSON...</button>
         <button type="button" class="drop-item" onclick="closeDropdowns();resetCamera()">🎯 Reset Posisi Kamera</button>
@@ -209,6 +294,118 @@
   <canvas id="glCanvas"></canvas>
 </main>
 
+<!-- MODAL CEK & KALIBRASI OBJEK 3D KOMPONEN -->
+<div class="calib-backdrop" id="calibBackdrop" onclick="if(event.target===this)closeCalibModal()">
+  <div class="calib-modal">
+    <div class="calib-head">
+      <span>🎛️ Inspeksi, Kalibrasi Skala & Simpan Aset 3D (.GLB)</span>
+      <button type="button" class="btn" style="height:28px;padding:0 9px;" onclick="closeCalibModal()">✕</button>
+    </div>
+    <div class="calib-body">
+      <div class="calib-preview-wrap" id="calibPreviewWrap">
+        <canvas id="calibCanvas"></canvas>
+        <div class="calib-badge-info" id="calibInfoText">
+          Kotak Cyan = Batas Ukuran CAD 2D (mm)<br>
+          Panah Merah (+X) = Arah Poros Keluar | Panah Biru (+Z) = Arah Depan
+        </div>
+      </div>
+      <div class="calib-controls">
+        <div class="c-group">
+          <div class="c-title">
+            <span>1. Pilih Komponen & File 3D</span>
+            <span id="customAssetBadge" style="font-size:9.5px;color:#34d399;display:none;">💾 Tersimpan di Browser</span>
+          </div>
+          <div class="c-field">
+            <select id="calibCompSelect" onchange="onSelectCalibComp()">
+              <optgroup label="Dinamo / Gearbox">
+                <option value="motor:n20">⚙️ Motor N20 Micro Metal (24×12×10 mm)</option>
+                <option value="motor:ga12_enc">⚙️ Motor GA12-N20 Encoder (32×12×10 mm)</option>
+                <option value="motor:jga25_370">⚙️ Motor JGA25-370 (52×25×25 mm)</option>
+                <option value="motor:jgb37_520">⚙️ Motor JGB37-520 (65×37×37 mm)</option>
+                <option value="motor:tt_motor_lurus">⚙️ TT Kuning Lurus (22.5×65×18 mm)</option>
+                <option value="motor:tt_motor_siku">⚙️ TT Kuning Siku 90° (50.5×37×18 mm)</option>
+                <option value="motor:tt_motor_vertikal">⚙️ TT Kuning Vertikal (18.7×22.3×64.4 mm)</option>
+              </optgroup>
+              <optgroup label="Mikrokontroler (MCU)">
+                <option value="mcu:esp32_c3">🧠 ESP32-C3 SuperMini (18×22.5 mm)</option>
+                <option value="mcu:esp32_devkit">🧠 ESP32 DevKit V1 (28×51.5 mm)</option>
+                <option value="mcu:arduino_nano">🧠 Arduino Nano (18×45 mm)</option>
+                <option value="mcu:wemos_d1_mini">🧠 WeMos D1 Mini (25.6×34.2 mm)</option>
+                <option value="mcu:esp01">🧠 ESP-01 / ESP-01S (14.3×24.7 mm)</option>
+                <option value="mcu:esp32_s3">🧠 ESP32-S3 DevKitC-1 (25.4×62.7 mm)</option>
+                <option value="mcu:stm32_bp">🧠 STM32 BlackPill (22.8×53 mm)</option>
+                <option value="mcu:rpi_pico">🧠 Raspberry Pi Pico (21×51 mm)</option>
+                <option value="mcu:arduino_uno">🧠 Arduino Uno R3 (53.4×68.6 mm)</option>
+              </optgroup>
+              <optgroup label="Driver Motor & Regulator">
+                <option value="driver:drv8833">🔌 Driver DRV8833 (16×18.5 mm)</option>
+                <option value="driver:tb6612">🔌 Driver TB6612FNG (20.5×20.5 mm)</option>
+                <option value="driver:mx1508">🔌 Driver MX1508 (21×24.7 mm)</option>
+                <option value="driver:l298n">🔌 Driver L298N (43×43 mm)</option>
+                <option value="driver:bts7960">🔌 Driver BTS7960 (50×50 mm)</option>
+                <option value="reg:mt3608">⚡ Regulator MT3608 (17×36 mm)</option>
+                <option value="reg:xl6009">⚡ Regulator XL6009 (21×43 mm)</option>
+                <option value="reg:lm2596">⚡ Regulator LM2596 (21×43 mm)</option>
+                <option value="reg:mini360">⚡ Regulator Mini-360 (11×17 mm)</option>
+              </optgroup>
+            </select>
+          </div>
+          <div class="c-row-2" style="align-items:end;">
+            <div class="c-field">
+              <label>Upload .GLB / .GLTF (Auto-Save Permanen)</label>
+              <input type="file" id="customGlbUpload" accept=".glb,.gltf" style="padding-top:4px;font-size:10.5px;" onchange="handleCustomGlbUpload(event)">
+            </div>
+            <button type="button" class="c-mini-btn" id="btnRemoveCustomGlb" style="height:32px;color:#f87171;display:none;" onclick="removeCustomGlbAsset()">🗑️ Hapus Custom GLB</button>
+          </div>
+        </div>
+
+        <div class="c-group">
+          <div class="c-title"><span>2. Orientasi Rotasi (Derajat)</span><button type="button" class="c-mini-btn" style="height:22px;padding:0 7px;font-size:10px;" onclick="resetCurrentCalib()">↺ Reset</button></div>
+          <div class="c-row-3">
+            <div class="c-field"><label>Rot X (°)</label><input type="number" id="calRotX" value="0" step="15" oninput="onCalibInput()"></div>
+            <div class="c-field"><label>Rot Y (°)</label><input type="number" id="calRotY" value="0" step="15" oninput="onCalibInput()"></div>
+            <div class="c-field"><label>Rot Z (°)</label><input type="number" id="calRotZ" value="0" step="15" oninput="onCalibInput()"></div>
+          </div>
+          <div class="c-rot-btns">
+            <button type="button" class="c-mini-btn" onclick="stepCalibRot('x', 90)">+90° X</button>
+            <button type="button" class="c-mini-btn" onclick="stepCalibRot('y', 90)">+90° Y</button>
+            <button type="button" class="c-mini-btn" onclick="stepCalibRot('z', 90)">+90° Z</button>
+          </div>
+        </div>
+
+        <div class="c-group">
+          <div class="c-title"><span>3. Skala Pengali & Offset Posisi</span></div>
+          <div class="c-row-3">
+            <div class="c-field"><label>Scale X</label><input type="number" id="calScaleX" value="1.0" step="0.05" min="0.1" max="5" oninput="onCalibInput()"></div>
+            <div class="c-field"><label>Scale Y (Tinggi)</label><input type="number" id="calScaleY" value="1.0" step="0.05" min="0.1" max="5" oninput="onCalibInput()"></div>
+            <div class="c-field"><label>Scale Z</label><input type="number" id="calScaleZ" value="1.0" step="0.05" min="0.1" max="5" oninput="onCalibInput()"></div>
+          </div>
+          <div class="c-row-3">
+            <div class="c-field"><label>Offset X (mm)</label><input type="number" id="calOffX" value="0" step="0.5" oninput="onCalibInput()"></div>
+            <div class="c-field"><label>Offset Y (mm)</label><input type="number" id="calOffY" value="0" step="0.5" oninput="onCalibInput()"></div>
+            <div class="c-field"><label>Offset Z (mm)</label><input type="number" id="calOffZ" value="0" step="0.5" oninput="onCalibInput()"></div>
+          </div>
+        </div>
+
+        <div class="asset-save-box">
+          <div class="c-title" style="color:#34d399;"><span>4. Simpan untuk Folder ./assets/</span></div>
+          <div class="asset-save-note" id="assetTargetPathNote">
+            Unduh file <code>.glb</code> yang sudah diskalakan &amp; diputar, lalu salin ke folder <code>./assets/</code> proyek Anda:
+          </div>
+          <div class="c-row-2">
+            <button type="button" class="btn btn-success" style="height:30px;font-size:11px;" onclick="exportCalibratedGlb()">📦 Download .GLB Terkalibrasi</button>
+            <button type="button" class="c-mini-btn" style="height:30px;" onclick="exportCalibConfigJson()">💾 Export Preset JSON</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="calib-foot">
+      <button type="button" class="c-mini-btn" style="padding:0 10px;" onclick="document.getElementById('calibPresetUpload').click()">📂 Import Preset JSON</button>
+      <button type="button" class="btn btn-primary" onclick="applyCalibAndClose()">✓ Terapkan ke Robot 3D</button>
+    </div>
+  </div>
+</div>
+
 <div id="toast">Notifikasi</div>
 
 <script type="importmap">
@@ -224,8 +421,13 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 
 const STORAGE_LAST_KEY = "robocad2d_last_active_v1";
+const CALIB_STORAGE_KEY = "robocad3d_calib_overrides_v1";
+const IDB_NAME = "RoboCAD_3D_Assets_DB";
+const IDB_STORE = "custom_glb_files";
+
 const GLB_ASSETS = {
   n20: './assets/n20.glb',
   ga12_enc: './assets/n20.glb',
@@ -235,10 +437,124 @@ const GLB_ASSETS = {
   tt_motor_siku: './assets/gearbox TT yellow.glb',
   tt_motor_vertikal: './assets/gearbox TT yellow.glb'
 };
+
+const SUGGESTED_ASSET_FILENAMES = {
+  "motor:n20": "n20.glb",
+  "motor:ga12_enc": "ga12_enc.glb",
+  "motor:jga25_370": "jga25_370.glb",
+  "motor:jgb37_520": "jgb37_520.glb",
+  "motor:tt_motor_lurus": "gearbox TT yellow.glb",
+  "motor:tt_motor_siku": "gearbox TT yellow.glb",
+  "motor:tt_motor_vertikal": "gearbox TT yellow.glb",
+  "mcu:esp32_c3": "esp32c3.glb",
+  "mcu:esp32_devkit": "esp32_devkit.glb",
+  "mcu:arduino_nano": "arduino_nano.glb",
+  "mcu:wemos_d1_mini": "wemos_d1_mini.glb",
+  "mcu:esp01": "esp01.glb",
+  "mcu:esp32_s3": "esp32_s3.glb",
+  "mcu:stm32_bp": "stm32_bp.glb",
+  "mcu:rpi_pico": "rpi_pico.glb",
+  "mcu:arduino_uno": "arduino_uno.glb",
+  "driver:drv8833": "drv8833.glb",
+  "driver:tb6612": "tb6612.glb",
+  "driver:mx1508": "mx1508.glb",
+  "driver:l298n": "l298n.glb",
+  "driver:bts7960": "bts7960.glb",
+  "reg:mt3608": "mt3608.glb",
+  "reg:xl6009": "xl6009.glb",
+  "reg:lm2596": "lm2596.glb",
+  "reg:mini360": "mini360.glb"
+};
+
 const gltfLoader = new GLTFLoader();
 const glbCache = new Map();
+const customGlbUrls = {};
+const customGlbMeta = {};
+let calibOverrides = {};
+try {
+  const savedCal = localStorage.getItem(CALIB_STORAGE_KEY);
+  if (savedCal) calibOverrides = JSON.parse(savedCal) || {};
+} catch (e) {}
+
+// --- INDEXEDDB UNTUK PENYIMPANAN PERMANEN FILE .GLB DI BROWSER ---
+function openAssetsDB() {
+  return new Promise((resolve, reject) => {
+    if (!window.indexedDB) return reject(new Error("IndexedDB tidak didukung"));
+    const req = indexedDB.open(IDB_NAME, 1);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE);
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function saveGlbToIndexedDB(fullKey, arrayBuffer, fileName) {
+  try {
+    const db = await openAssetsDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(IDB_STORE, "readwrite");
+      tx.objectStore(IDB_STORE).put({ buffer: arrayBuffer, fileName, savedAt: Date.now() }, fullKey);
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => reject(tx.error);
+    });
+  } catch (e) { return false; }
+}
+
+async function deleteGlbFromIndexedDB(fullKey) {
+  try {
+    const db = await openAssetsDB();
+    return new Promise(resolve => {
+      const tx = db.transaction(IDB_STORE, "readwrite");
+      tx.objectStore(IDB_STORE).delete(fullKey);
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => resolve(false);
+    });
+  } catch (e) { return false; }
+}
+
+async function restoreAllCustomGlbsFromDB() {
+  try {
+    const db = await openAssetsDB();
+    return new Promise(resolve => {
+      const tx = db.transaction(IDB_STORE, "readonly");
+      const store = tx.objectStore(IDB_STORE);
+      const reqKeys = store.getAllKeys();
+      reqKeys.onsuccess = () => {
+        const keys = reqKeys.result || [];
+        if (!keys.length) return resolve(0);
+        let done = 0;
+        keys.forEach(k => {
+          const reqVal = store.get(k);
+          reqVal.onsuccess = () => {
+            const rec = reqVal.result;
+            if (rec && rec.buffer) {
+              const blob = new Blob([rec.buffer], { type: "model/gltf-binary" });
+              customGlbUrls[k] = URL.createObjectURL(blob);
+              customGlbMeta[k] = rec.fileName || "custom.glb";
+            }
+            done++;
+            if (done === keys.length) resolve(keys.length);
+          };
+          reqVal.onerror = () => { done++; if (done === keys.length) resolve(keys.length); };
+        });
+      };
+      reqKeys.onerror = () => resolve(0);
+    });
+  } catch (e) { return 0; }
+}
+
+function getCalib(fullKey) {
+  return calibOverrides[fullKey] || { rx: 0, ry: 0, rz: 0, sx: 1, sy: 1, sz: 1, ox: 0, oy: 0, oz: 0 };
+}
+
+function saveCalibOverrides() {
+  try { localStorage.setItem(CALIB_STORAGE_KEY, JSON.stringify(calibOverrides)); } catch (e) {}
+}
 
 function loadGlbModel(url) {
+  if (!url) return Promise.resolve(null);
   if (glbCache.has(url)) return glbCache.get(url);
   const p = new Promise(resolve => {
     gltfLoader.load(
@@ -325,7 +641,6 @@ controls.minDistance = 40;
 controls.maxDistance = 950;
 controls.target.set(0, 22, 0);
 
-// Pencahayaan Studio 3D
 scene.add(new THREE.AmbientLight(0xffffff, 0.72));
 const dirLight = new THREE.DirectionalLight(0xffffff, 1.35);
 dirLight.position.set(140, 260, 160);
@@ -350,9 +665,92 @@ scene.add(gridHelper);
 const robotGroup = new THREE.Group();
 scene.add(robotGroup);
 
-function fitGlbToBounds(rawModel, targetSize, optsAlign = {}) {
-// ... existing code ... -->
+// --- ENGINE PENYELARASAN & SKALA MODEL 3D KE CAD 2D ---
+function resolveAxisAlignment(rawModel, targetSize, isVertical = false) {
+  const box = new THREE.Box3().setFromObject(rawModel);
+  const size = new THREE.Vector3();
+  box.getSize(size);
+  if (size.x < 1e-4 || size.y < 1e-4 || size.z < 1e-4) return { rx: 0, ry: 0, rz: 0 };
+
+  const candidates = [
+    { rx: 0, ry: 0, rz: 0 },
+    { rx: 0, ry: Math.PI / 2, rz: 0 },
+    { rx: Math.PI / 2, ry: 0, rz: 0 },
+    { rx: -Math.PI / 2, ry: 0, rz: 0 },
+    { rx: 0, ry: 0, rz: Math.PI / 2 },
+    { rx: 0, ry: 0, rz: -Math.PI / 2 },
+    { rx: Math.PI / 2, ry: Math.PI / 2, rz: 0 },
+    { rx: 0, ry: Math.PI / 2, rz: Math.PI / 2 }
+  ];
+
+  const tVec = new THREE.Vector3(targetSize.x, targetSize.y, targetSize.z).normalize();
+  let best = candidates[0], bestScore = -Infinity;
+
+  for (const cand of candidates) {
+    const euler = new THREE.Euler(cand.rx, cand.ry, cand.rz, "XYZ");
+    const rotCorners = [
+      new THREE.Vector3(size.x, 0, 0).applyEuler(euler),
+      new THREE.Vector3(0, size.y, 0).applyEuler(euler),
+      new THREE.Vector3(0, 0, size.z).applyEuler(euler)
+    ];
+    const rxSize = Math.abs(rotCorners[0].x) + Math.abs(rotCorners[1].x) + Math.abs(rotCorners[2].x);
+    const rySize = Math.abs(rotCorners[0].y) + Math.abs(rotCorners[1].y) + Math.abs(rotCorners[2].y);
+    const rzSize = Math.abs(rotCorners[0].z) + Math.abs(rotCorners[1].z) + Math.abs(rotCorners[2].z);
+
+    const cVec = new THREE.Vector3(rxSize, rySize, rzSize).normalize();
+    let score = cVec.dot(tVec);
+    if (isVertical && rySize > Math.max(rxSize, rzSize)) score += 0.35;
+    if (!isVertical && rySize <= Math.max(rxSize, rzSize) * 1.15) score += 0.2;
+    if (score > bestScore) { bestScore = score; best = cand; }
+  }
   return best;
+}
+
+function fitGlbToBounds(rawModel, targetSize, optsAlign = {}) {
+  const wrapper = new THREE.Group();
+  const clone = rawModel.clone(true);
+
+  const rx = optsAlign.rx || 0;
+  const ry = optsAlign.ry || 0;
+  const rz = optsAlign.rz || 0;
+  clone.rotation.set(rx, ry, rz);
+  clone.updateMatrixWorld(true);
+
+  const box = new THREE.Box3().setFromObject(clone);
+  const size = new THREE.Vector3();
+  const center = new THREE.Vector3();
+  box.getSize(size);
+  box.getCenter(center);
+
+  const sx = (size.x > 1e-4 ? targetSize.x / size.x : 1) * (optsAlign.sx || 1);
+  const sy = (size.y > 1e-4 ? targetSize.y / size.y : 1) * (optsAlign.sy || 1);
+  const sz = (size.z > 1e-4 ? targetSize.z / size.z : 1) * (optsAlign.sz || 1);
+
+  if (optsAlign.uniformScale) {
+    const u = Math.min(sx, sy, sz);
+    clone.scale.set(u, u, u);
+  } else {
+    clone.scale.set(sx, sy, sz);
+  }
+  clone.updateMatrixWorld(true);
+
+  const box2 = new THREE.Box3().setFromObject(clone);
+  const center2 = new THREE.Vector3();
+  box2.getCenter(center2);
+
+  clone.position.x -= center2.x - (optsAlign.ox || 0);
+  clone.position.z -= center2.z - (optsAlign.oz || 0);
+  clone.position.y -= box2.min.y - (optsAlign.oy || 0);
+
+  clone.traverse(child => {
+    if (child.isMesh) {
+      child.castShadow = true;
+      child.receiveShadow = true;
+    }
+  });
+
+  wrapper.add(clone);
+  return wrapper;
 }
 
 function clearGroup(grp) {
@@ -371,7 +769,6 @@ function clearGroup(grp) {
 function createExtrudedPlate(outerPts, holePolys, drillHoles, thickness, matSpec) {
   const shape = new THREE.Shape();
   outerPts.forEach((p, idx) => {
-    // Koordinat 2D (x, y) -> Shape (x, y) lalu diputar -90deg pada X sehingga y2D menjadi -Z di 3D
     if (idx === 0) shape.moveTo(p.x, p.y);
     else shape.lineTo(p.x, p.y);
   });
@@ -459,382 +856,5 @@ function createDefaultFallbackPayload() {
         motorBoxes: [
           { id: "ML_0", side: "L", ay: 45, flipDir: 1, xMin: -57.5, xMax: -5.5, yMin: 32.5, yMax: 57.5 },
           { id: "MR_0", side: "R", ay: 45, flipDir: 1, xMin: 5.5, xMax: 57.5, yMin: 32.5, yMax: 57.5 },
-          { id: "ML_1", side: "L", ay: -45, flipDir: 1, xMin: -57.5, xMax: -5.5, yMin: -57.5, yMax: -32.5 },
-          { id: "MR_1", side: "R", ay: -45, flipDir: 1, xMin: 5.5, xMax: 57.5, yMin: -57.5, yMax: -32.5 }
-        ],
-        motorSpec: MOTOR_SPECS.jga25_370,
-        batterySpec: { w: 41.8, l: 70, h: 18.4, count: 2, layout: "side_by_side", isPack: false, cellW: 18.4, cellL: 65 },
-        elecBoxes: [
-          { key: "battery", cx: 0, cy: 26, w: 41.8, l: 70, deckLevel: "lower" },
-          { key: "mcu", cx: -20, cy: -38, w: 28, l: 51.5, deckLevel: "lower" },
-          { key: "driver", cx: 20, cy: -38, w: 20.5, l: 20.5, deckLevel: "lower" },
-          { key: "driver2", cx: -20, cy: -62, w: 20.5, l: 20.5, deckLevel: "lower" },
-          { key: "reg", cx: 18, cy: -62, w: 36, l: 17, deckLevel: "lower" }
-        ]
-      }
-    }
-  };
-}
-
-function build3DRobot(payload) {
-  if (!payload || !payload.inputs) payload = createDefaultFallbackPayload();
-  currentPayload = payload;
-  clearGroup(robotGroup);
-
-  const inp = payload.inputs;
-  const polyData = payload.cadPolygons || createDefaultFallbackPayload().cadPolygons;
-  const layout = polyData.exactLayout || createDefaultFallbackPayload().cadPolygons.exactLayout;
-
-  const L = parseFloat(inp.chassisLength) || 175;
-  const W = parseFloat(inp.chassisWidth) || 165;
-  const thickness = parseFloat(inp.chassisThickness) || 3.0;
-  const wheelDia = parseFloat(inp.wheelDia) || 48;
-  const wheelWidth = parseFloat(inp.wheelWidth) || 19;
-  const wheelR = wheelDia / 2;
-  const stacked = Boolean(inp.stackedChassis);
-  const spacerH = parseFloat(inp.spacerHeight) || 25;
-  const mKey = inp.motorPreset || "jga25_370";
-  const motor = layout.motorSpec || MOTOR_SPECS[mKey] || MOTOR_SPECS.jga25_370;
-
-  const tireElev = layout.tireElev || {
-    tireR: wheelR,
-    axleHeightAboveDeck: Math.max(8, wheelR - 9),
-    groundClearance: Math.max(3, wheelR - (wheelR - 9) - thickness)
-  };
-  const gc = Math.max(2, tireElev.groundClearance);
-  const deckBotY = gc;
-  const deckTopY = deckBotY + thickness;
-  const axleY3D = wheelR;
-  const explodeGap = opts.explode ? 24 : 0;
-
-  document.getElementById("projectTitle").textContent = payload.name || "RoboCAD_Design";
-  document.getElementById("specsCard").innerHTML =
-    `Dimensi: <strong>${L}×${W}×${thickness}mm</strong> • Roda: <strong>Ø${wheelDia}×${wheelWidth}mm</strong><br>` +
-    `Dinamo: <strong>${MOTOR_SPECS[mKey]?.name || mKey}</strong> • Deck: <strong>${stacked ? `2-Deck (+${spacerH}mm)` : "Single Deck"}</strong>`;
-
-  const matSpec = CHASSIS_MATS[currentMatKey] || CHASSIS_MATS.acrylic;
-
-  // 1. PLAT SASIS UTAMA (LOWER DECK)
-  const lowerPlate = createExtrudedPlate(polyData.outer, polyData.inner, polyData.holes, thickness, matSpec);
-  lowerPlate.position.y = deckBotY;
-  robotGroup.add(lowerPlate);
-
-  // 2. PLAT SASIS ATAS (UPPER DECK) & 4x SPACER
-  if (stacked && polyData.upper && polyData.upper.outer) {
-    const upperPlate = createExtrudedPlate(polyData.upper.outer, polyData.upper.cutouts, polyData.upper.holes, thickness, matSpec);
-    upperPlate.position.y = deckTopY + spacerH + explodeGap;
-    robotGroup.add(upperPlate);
-
-    const spacerGeo = new THREE.CylinderGeometry(2.6, 2.6, spacerH, 12);
-    const spacerMat = new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.75, roughness: 0.25 });
-    (polyData.upper.holes || []).forEach(h => {
-      const sp = new THREE.Mesh(spacerGeo, spacerMat);
-      sp.position.set(h.x, deckTopY + spacerH / 2 + explodeGap * 0.5, -h.y);
-      sp.castShadow = true;
-      robotGroup.add(sp);
-    });
-  }
-
-  // 3. RODA & BAN (KIRI & KANAN)
-  const wheelCenterX = layout.wheelCenterX || (W / 2 - 12);
-  const axlesY = layout.axlesY || [0];
-  if (opts.wheels) {
-    const tireColors = { silicone: 0x10b981, foam: 0x38bdf8, rubber: 0x334155, omni: 0xf59e0b };
-    const tireCol = tireColors[inp.tireType] || 0x334155;
-    const tireGeo = new THREE.CylinderGeometry(wheelR, wheelR, wheelWidth, 32);
-    tireGeo.rotateZ(Math.PI / 2);
-    const tireMat = new THREE.MeshStandardMaterial({ color: tireCol, roughness: 0.65, metalness: 0.1 });
-
-    const rimGeo = new THREE.CylinderGeometry(wheelR * 0.58, wheelR * 0.58, wheelWidth + 0.6, 24);
-    rimGeo.rotateZ(Math.PI / 2);
-    const rimMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.35, metalness: 0.4 });
-
-    axlesY.forEach(ay => {
-      [-1, 1].forEach(dir => {
-        const wGrp = new THREE.Group();
-        const tireMesh = new THREE.Mesh(tireGeo, tireMat);
-        tireMesh.castShadow = true;
-        tireMesh.receiveShadow = true;
-        wGrp.add(tireMesh);
-        wGrp.add(new THREE.Mesh(rimGeo, rimMat));
-
-        const outPush = opts.explode ? dir * 18 : 0;
-        wGrp.position.set(dir * wheelCenterX + outPush, axleY3D, -ay);
-        robotGroup.add(wGrp);
-      });
-    });
-  }
-
-  // 4. DINAMO / GEARBOX & KOMPONEN ELEKTRONIK
-  if (opts.parts) {
-    const glbMotorUrl = GLB_ASSETS[mKey] || null;
-    const shaftMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.85, roughness: 0.2 });
-
-    (layout.motorBoxes || []).forEach(mb => {
-      const mGrp = new THREE.Group();
-      const dir = mb.side === "L" ? -1 : 1;
-      const flipDir = mb.flipDir || 1;
-      const ay = mb.ay;
-      const wx = dir * wheelCenterX;
-      const mountEdge = dir === -1 ? mb.xMin : mb.xMax;
-      const mCenterX = (mb.xMin + mb.xMax) / 2;
-      const mCenterY2D = (mb.yMin + mb.yMax) / 2;
-
-      const addProceduralMotor = () => {
-        const isVert = mKey === "tt_motor_vertikal";
-        const isTT = mKey.startsWith("tt_motor");
-        const bodyMat = new THREE.MeshStandardMaterial({
-          color: isTT ? 0xfacc15 : 0x64748b,
-          metalness: isTT ? 0.15 : 0.78,
-          roughness: isTT ? 0.45 : 0.28
-        });
-        const boxGeo = new THREE.BoxGeometry(motor.l, motor.h, motor.w);
-        const boxMesh = new THREE.Mesh(boxGeo, bodyMat);
-        const yCenter = isVert ? (deckTopY + motor.h / 2) : Math.max(deckTopY + motor.h / 2, axleY3D);
-        boxMesh.position.set(mCenterX, yCenter, -mCenterY2D);
-        boxMesh.castShadow = true;
-        mGrp.add(boxMesh);
-
-        const shaftLen = Math.max(2, Math.abs(wx - mountEdge));
-        const shaftGeo = new THREE.CylinderGeometry(motor.shaftD / 2, motor.shaftD / 2, shaftLen, 12);
-        shaftGeo.rotateZ(Math.PI / 2);
-        const shaftMesh = new THREE.Mesh(shaftGeo, shaftMat);
-        shaftMesh.position.set((mountEdge + wx) / 2, axleY3D, -ay);
-        mGrp.add(shaftMesh);
-      };
-
-      if (glbMotorUrl) {
-        const buildToken = currentPayload;
-        loadGlbModel(glbMotorUrl).then(rawGlb => {
-          if (currentPayload !== buildToken || !opts.parts) return;
-          if (!rawGlb) {
-            addProceduralMotor();
-            return;
-          }
-          const isVert = mKey === 'tt_motor_vertikal';
-          const targetBounds = { x: motor.l, y: motor.h, z: motor.w };
-          const align = resolveAxisAlignment(rawGlb, targetBounds, isVert);
-
-          let rotY = align.ry;
-          if (dir === -1) rotY += Math.PI;
-          if (flipDir === -1) rotY += Math.PI;
-
-          const fitted = fitGlbToBounds(
-            rawGlb,
-            targetBounds,
-            { rx: align.rx, ry: rotY, rz: align.rz, uniformScale: false }
-          );
-          const yBaseMotor = isVert ? deckTopY : Math.max(deckTopY, axleY3D - motor.h / 2);
-          fitted.position.set(mCenterX, yBaseMotor, -mCenterY2D);
-          mGrp.add(fitted);
-
-          // Tambahkan poros penghubung hanya jika jarak antara bodi motor dan ban > 1mm
-          const shaftLen = Math.abs(wx - mountEdge);
-          if (shaftLen > 1.0) {
-            const shaftGeo = new THREE.CylinderGeometry(motor.shaftD / 2, motor.shaftD / 2, shaftLen, 12);
-            shaftGeo.rotateZ(Math.PI / 2);
-            const shaftMesh = new THREE.Mesh(shaftGeo, shaftMat);
-            shaftMesh.position.set((mountEdge + wx) / 2, axleY3D, -ay);
-            mGrp.add(shaftMesh);
-          }
-        });
-      } else {
-        addProceduralMotor();
-      }
-      robotGroup.add(mGrp);
-    });
-
-    // Modul Elektronik & Baterai
-    (layout.elecBoxes || []).forEach(eb => {
-      const k = eb.key;
-      const tf = (payload.compTransform && payload.compTransform[k]) || { x: eb.cx, y: eb.cy, rot: 0 };
-      const x2d = tf.x;
-      const y2d = tf.y;
-      const rotDeg = tf.rot || 0;
-      const isUpper = eb.deckLevel === "upper" && stacked;
-      const baseY = isUpper ? (deckTopY + spacerH + thickness + explodeGap * 1.4) : (deckTopY + explodeGap * 0.45);
-
-      let w = 20, l = 20, h = 10, col = 0x38bdf8, glbUrl = null;
-      if (k === "battery") {
-        const bSpec = layout.batterySpec || { w: 41.8, l: 70, h: 18.4 };
-        w = bSpec.w; l = bSpec.l; h = bSpec.h || 18.4; col = 0xa855f7;
-      } else if (k === "mcu") {
-        const sp = ELEC_SPECS.mcu[inp.mcuPreset] || ELEC_SPECS.mcu.esp32_devkit;
-        w = sp.w; l = sp.l; h = sp.h; col = sp.color;
-        glbUrl = GLB_ASSETS[inp.mcuPreset] || null;
-      } else if (k === "driver" || k === "driver2") {
-        const sp = ELEC_SPECS.driver[inp.driverPreset] || ELEC_SPECS.driver.tb6612;
-        w = sp.w; l = sp.l; h = sp.h; col = sp.color;
-        glbUrl = GLB_ASSETS[inp.driverPreset] || null;
-      } else if (k === "reg") {
-        const sp = ELEC_SPECS.reg[inp.regPreset] || ELEC_SPECS.reg.mt3608;
-        w = sp.w; l = sp.l; h = sp.h; col = sp.color;
-      }
-
-      const isRot90 = rotDeg % 180 !== 0;
-      const mw = isRot90 ? l : w;
-      const ml = isRot90 ? w : l;
-
-      const addBoxFallback = () => {
-        const geo = new THREE.BoxGeometry(mw, h, ml);
-        const mat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.42, metalness: 0.25 });
-        const mesh = new THREE.Mesh(geo, mat);
-        mesh.position.set(x2d, baseY + h / 2, -y2d);
-        mesh.castShadow = true;
-        mesh.receiveShadow = true;
-        if (opts.wire) {
-          mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: 0xf8fafc })));
-        }
-        robotGroup.add(mesh);
-      };
-
-      if (glbUrl) {
-        const buildToken = currentPayload;
-        loadGlbModel(glbUrl).then(rawGlb => {
-          if (currentPayload !== buildToken || !opts.parts) return;
-          if (!rawGlb) {
-            addBoxFallback();
-            return;
-          }
-          // Evaluasi orientasi dalam keadaan rotDeg = 0 terlebih dahulu (panjang di Z, lebar di X, tinggi di Y)
-          const baseAlign = resolveAxisAlignment(rawGlb, { x: w, y: h, z: l }, false);
-          const totalRotY = baseAlign.ry - THREE.MathUtils.degToRad(rotDeg || 0);
-
-          const fitted = fitGlbToBounds(
-            rawGlb,
-            { x: mw, y: h, z: ml },
-            { rx: baseAlign.rx, ry: totalRotY, rz: baseAlign.rz, uniformScale: false }
-          );
-          fitted.position.set(x2d, baseY, -y2d);
-          robotGroup.add(fitted);
-        });
-      } else {
-        addBoxFallback();
-      }
-    });
-  }
-}
-
-// --- KONTROL UI, KAMERA & SINKRONISASI 2D ---
-function showToast(msg) {
-  const el = document.getElementById("toast");
-  if (!el) return;
-  el.textContent = msg;
-  el.classList.add("show");
-  clearTimeout(window._t3d);
-  window._t3d = setTimeout(() => el.classList.remove("show"), 2500);
-}
-
-window.toggleDropdown = (id, ev) => {
-  if (ev) ev.stopPropagation();
-  const el = document.getElementById(id), wasOpen = el.classList.contains("open");
-  window.closeDropdowns();
-  if (!wasOpen) el.classList.add("open");
-};
-window.closeDropdowns = () => document.querySelectorAll(".dropdown-menu").forEach(m => m.classList.remove("open"));
-window.addEventListener("click", window.closeDropdowns);
-
-window.toggleOpt = key => {
-  opts[key] = !opts[key];
-  const map = { parts: "togParts", wheels: "togWheels", wire: "togWire", grid: "togGrid", explode: "togExplode", spin: "togSpin" };
-  if (map[key]) document.getElementById(map[key]).classList.toggle("active", opts[key]);
-  gridHelper.visible = opts.grid;
-  if (key !== "grid" && key !== "spin") build3DRobot(currentPayload);
-};
-
-window.setMaterial = matKey => {
-  currentMatKey = matKey;
-  ["matAcrylic", "matCarbon", "matAlu", "matPcb"].forEach(id => document.getElementById(id).classList.remove("active"));
-  const btnMap = { acrylic: "matAcrylic", carbon: "matCarbon", alu: "matAlu", pcb: "matPcb" };
-  if (btnMap[matKey]) document.getElementById(btnMap[matKey]).classList.add("active");
-  build3DRobot(currentPayload);
-};
-
-window.setPresetView = mode => {
-  controls.target.set(0, 22, 0);
-  if (mode === "iso") camera.position.set(185, 165, 205);
-  else if (mode === "top") camera.position.set(0, 285, 0.1);
-  else if (mode === "front") camera.position.set(0, 48, 260);
-  else if (mode === "side") camera.position.set(-260, 48, 0);
-  controls.update();
-};
-
-window.resetCamera = () => window.setPresetView("iso");
-window.zoomCam = factor => {
-  const offset = camera.position.clone().sub(controls.target).multiplyScalar(factor);
-  camera.position.copy(controls.target).add(offset);
-  controls.update();
-};
-
-window.syncFromLocalStorage = (notify = false) => {
-  try {
-    const raw = localStorage.getItem(STORAGE_LAST_KEY);
-    if (raw) {
-      build3DRobot(JSON.parse(raw));
-      if (notify) showToast("🔄 Desain terbaru dari Editor 2D dimuat!");
-      return true;
-    }
-  } catch (e) {}
-  if (!currentPayload) build3DRobot(createDefaultFallbackPayload());
-  if (notify) showToast("⚠️ Belum ada data tersimpan di Editor 2D.");
-  return false;
-};
-
-window.handleJsonUpload = ev => {
-  const file = ev.target.files && ev.target.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = e => {
-    try {
-      build3DRobot(JSON.parse(e.target.result));
-      showToast(`📂 File "${file.name}" dimuat ke 3D!`);
-    } catch (err) {
-      showToast("⚠️ Format file JSON tidak valid.");
-    }
-    ev.target.value = "";
-  };
-  reader.readAsText(file);
-};
-
-window.backTo2D = () => {
-  if (window.opener && !window.opener.closed) {
-    window.opener.focus();
-    window.close();
-  } else {
-    window.location.href = "./robocad_revisi3.html";
-  }
-};
-
-window.addEventListener("message", ev => {
-  if (ev.data && ev.data.type === "ROBOCAD_SYNC_DESIGN" && ev.data.payload) {
-    build3DRobot(ev.data.payload);
-    showToast("⚡ Sinkronisasi real-time dari Editor 2D!");
-  }
-});
-
-window.addEventListener("storage", ev => {
-  if (ev.key === STORAGE_LAST_KEY && ev.newValue) {
-    try { build3DRobot(JSON.parse(ev.newValue)); } catch (e) {}
-  }
-});
-
-window.addEventListener("resize", () => {
-  const w = viewportEl.clientWidth || window.innerWidth;
-  const h = viewportEl.clientHeight || (window.innerHeight - 48);
-  camera.aspect = w / Math.max(1, h);
-  camera.updateProjectionMatrix();
-  renderer.setSize(w, h);
-});
-
-function animate() {
-  requestAnimationFrame(animate);
-  if (opts.spin) robotGroup.rotation.y += 0.008;
-  controls.update();
-  renderer.render(scene, camera);
-}
-
-window.syncFromLocalStorage(false);
-animate();
-</script>
-</body>
-</html>
+          { id: "ML_1", side: "L", ay: -
+```
