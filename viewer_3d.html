@@ -970,8 +970,26 @@ function createProceduralSensorArray3D(inp, lfM) {
   const grp = new THREE.Group();
   const channels = Math.max(2, parseInt(inp.sensorChannels) || 8);
   const barW = (lfM && lfM.sensorBarW) || parseFloat(inp.sensorBarWidth) || 96;
+  const barHalfW = barW / 2;
   const headDepth = parseFloat(inp.lfHeadDepth) || 18;
   const isCurved = (lfM && lfM.isCurved) || inp.sensorShape === "curved";
+  const cDir = (lfM && lfM.cDir !== undefined) ? lfM.cDir : (inp.sensorCurveDir === "backward" ? -1 : 1);
+  const curveDeg = isCurved ? Math.max(5, Math.min(180, (lfM && lfM.curveDeg) || parseFloat(inp.sensorCurveDeg) || 90)) : 0;
+
+  let arcRadius = (lfM && lfM.arcRadius) || 0;
+  let halfTheta = (lfM && lfM.halfTheta) || 0;
+  if (isCurved && arcRadius <= 0 && curveDeg > 0) {
+    halfTheta = (curveDeg * Math.PI) / 360;
+    arcRadius = barHalfW / Math.sin(halfTheta);
+  }
+  const frontApexOffset = (isCurved && arcRadius > 0) ? Math.max(0, arcRadius * (1 - Math.cos(halfTheta)) * cDir) : 0;
+
+  const evalLocalZOffset = sx => {
+    if (!isCurved || arcRadius <= 0) return 0;
+    const cx = Math.max(-barHalfW, Math.min(barHalfW, sx));
+    const arcOff2D = (Math.sqrt(Math.max(0, arcRadius * arcRadius - cx * cx)) - arcRadius * Math.cos(halfTheta)) * cDir - frontApexOffset;
+    return -arcOff2D;
+  };
 
   const pcbMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.45, metalness: 0.2 });
   const ledIrMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.45, roughness: 0.2 });
@@ -989,13 +1007,11 @@ function createProceduralSensorArray3D(inp, lfM) {
 
   for (let i = 0; i < channels; i++) {
     const sx = channels === 1 ? 0 : -barW * 0.42 + (barW * 0.84 * i) / (channels - 1);
-    let szOffset = 0;
+    const szOffset = evalLocalZOffset(sx);
     let rotY = 0;
-    if (isCurved && lfM && lfM.arcRadius > 0) {
-      const cx = Math.max(-barW / 2, Math.min(barW / 2, sx));
-      const arcOff = (Math.sqrt(Math.max(0, lfM.arcRadius * lfM.arcRadius - cx * cx)) - lfM.arcRadius * Math.cos(lfM.halfTheta)) * lfM.cDir;
-      szOffset = -arcOff;
-      rotY = Math.asin(Math.max(-0.98, Math.min(0.98, cx / lfM.arcRadius))) * lfM.cDir;
+    if (isCurved && arcRadius > 0) {
+      const cx = Math.max(-barHalfW, Math.min(barHalfW, sx));
+      rotY = Math.asin(Math.max(-0.98, Math.min(0.98, cx / arcRadius))) * cDir;
     }
 
     if (isCurved) {
@@ -1021,11 +1037,12 @@ function createProceduralSensorArray3D(inp, lfM) {
     grp.add(ind);
   }
 
+  const centerZOffset = evalLocalZOffset(0);
   const hdr = new THREE.Mesh(
     new THREE.BoxGeometry(Math.min(barW * 0.45, (channels + 2) * 2.54), 5.5, 2.5),
     new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5 })
   );
-  hdr.position.set(0, 2.75, 0);
+  hdr.position.set(0, 2.75, centerZOffset);
   grp.add(hdr);
 
   return grp;
@@ -1389,6 +1406,9 @@ function build3DRobot(payload) {
     const bodyMat = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.35, metalness: 0.45 });
     const shaftMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.25, metalness: 0.85 });
 
+    // Elevasi dinamo langsung menumpu di atas deck bawah (deckTopY), selaras dengan proyeksi samping editor 2D
+    const motorBaseY = deckTopY + explodeGap * 0.35;
+
     (layout.motorBoxes || []).forEach(mb => {
       const mGrp = new THREE.Group();
       const dir = mb.side === "R" ? 1 : -1;
@@ -1400,11 +1420,9 @@ function build3DRobot(payload) {
       const mCenterY2D = (mb.yMin + mb.yMax) / 2;
 
       const addProceduralMotor = () => {
-        const isVert = mKey === "tt_motor_vertikal";
         const boxGeo = new THREE.BoxGeometry(motor.l, motor.h, motor.w);
         const boxMesh = new THREE.Mesh(boxGeo, bodyMat);
-        const yCenter = isVert ? (deckTopY + motor.h / 2) : Math.max(deckTopY + motor.h / 2, axleY3D);
-        boxMesh.position.set(mCenterX, yCenter, -mCenterY2D);
+        boxMesh.position.set(mCenterX, motorBaseY + motor.h / 2, -mCenterY2D);
         boxMesh.castShadow = true;
         mGrp.add(boxMesh);
 
@@ -1446,8 +1464,7 @@ function build3DRobot(payload) {
               uniformScale: false
             }
           );
-          const yBaseMotor = isVert ? deckTopY : Math.max(deckTopY, axleY3D - motor.h / 2);
-          fitted.position.set(mCenterX, yBaseMotor, -mCenterY2D);
+          fitted.position.set(mCenterX, motorBaseY, -mCenterY2D);
           mGrp.add(fitted);
 
           const shaftLen = Math.abs(wx - mountEdge);
@@ -1610,6 +1627,7 @@ function build3DRobot(payload) {
     if (isLf) {
       const sensCal = getCalib("sensor:ir_array");
       const headDepth = parseFloat(inp.lfHeadDepth) || 18;
+      // Posisi Y2D pusat sensor tepat berada di tengah kepala sensor (selaras titik LED merah di editor 2D)
       const ySensor2D = lfM
         ? (lfM.headBackY + headDepth * 0.55)
         : (L / 2 + (parseFloat(inp.sensorOverhang) || 62) - 8);
@@ -1765,9 +1783,10 @@ function renderCalibPreview() {
     }
     if (spec.cat === "sensor" && spec.key === "ir_array") {
       const inp = (currentPayload && currentPayload.inputs) || {};
+      const lfM = (currentPayload && currentPayload.cadPolygons && currentPayload.cadPolygons.lfMetrics) || null;
       const ch = parseInt(inp.sensorChannels) || 8;
       const shapeMode = inp.sensorShape || "straight";
-      const sGrp = createProceduralSensorArray3D({ sensorChannels: ch, sensorBarWidth: spec.x, lfHeadDepth: spec.z, sensorShape: shapeMode }, null);
+      const sGrp = createProceduralSensorArray3D({ sensorChannels: ch, sensorBarWidth: spec.x, lfHeadDepth: spec.z, sensorShape: shapeMode, sensorCurveDeg: inp.sensorCurveDeg, sensorCurveDir: inp.sensorCurveDir }, lfM);
       sGrp.rotation.set(THREE.MathUtils.degToRad(cal.rx), THREE.MathUtils.degToRad(cal.ry), THREE.MathUtils.degToRad(cal.rz));
       sGrp.scale.set(cal.sx, cal.sy, cal.sz);
       sGrp.position.set(cal.ox, 4 + cal.oy, -cal.oz);
