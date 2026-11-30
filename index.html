@@ -755,7 +755,43 @@ const INPUT_IDS = [
 function serializeDesign(name) {
   const inputs = {};
   INPUT_IDS.forEach(id => { const el = $(id); if (el) inputs[id] = el.type === "checkbox" ? el.checked : el.value; });
-  return { app:"RoboCAD_Design", version:"3.2", name:name || currentProjectName, savedAt:new Date().toISOString(), inputs, compTransform:JSON.parse(JSON.stringify(compTransform)) };
+  let cadPolygons = null;
+  try {
+    if (state && state.L && geom && geom.axlesY) {
+      const deckData = getStackedUpperDeckData();
+      const innerPolys = [...getWeightReductionPolygons(), ...getZipTiePolygons()];
+      const drillHoles = getAllDrillHoles().filter(h => !h.isUpper);
+      cadPolygons = {
+        outer: getChassisPolygon(),
+        inner: innerPolys,
+        holes: drillHoles,
+        upper: deckData ? {
+          outer: deckData.upperPoly.map(p => ({ x: p.x - deckData.upperOffsetX, y: p.y })),
+          cutouts: deckData.cutouts.map(poly => poly.map(p => ({ x: p.x - deckData.upperOffsetX, y: p.y }))),
+          holes: deckData.upperHoles.map(h => ({ ...h, x: h.x - deckData.upperOffsetX }))
+        } : null,
+        lfMetrics: state.shape === "lf_tbone" ? (() => {
+          const m = getLfMetrics();
+          return {
+            deckBottomY: m.deckBottomY,
+            deckTopY: m.deckTopY,
+            headBackY: m.headBackY,
+            headFrontY: m.headFrontY,
+            tipFrontY: m.tipFrontY,
+            totalLength: m.totalLength,
+            sensorBarW: m.sensorBarW,
+            isCurved: m.isCurved,
+            curveDeg: m.curveDeg,
+            cDir: m.cDir,
+            arcRadius: m.arcRadius,
+            halfTheta: m.halfTheta,
+            casterCenterY: m.caster ? m.caster.centerY : (m.headBackY - 11)
+          };
+        })() : null
+      };
+    }
+  } catch (e) {}
+  return { app:"RoboCAD_Design", version:"3.3", name:name || currentProjectName, savedAt:new Date().toISOString(), inputs, compTransform:JSON.parse(JSON.stringify(compTransform)), cadPolygons };
 }
 
 function autoSaveLastState() {
@@ -2531,6 +2567,8 @@ function sendBomToWhatsApp() {
 function openHelpModal() { $("helpModal").classList.add("show"); }
 
 function openViewer3D() {
+  readInputs();
+  computeGeometry();
   autoSaveLastState();
   const payload = serializeDesign(currentProjectName);
   const win = window.open("./viewer_3d.html", "RoboCAD_3D_Viewer");
