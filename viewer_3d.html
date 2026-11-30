@@ -350,14 +350,29 @@
                 <option value="reg:lm2596">⚡ Regulator LM2596 (21×43 mm)</option>
                 <option value="reg:mini360">⚡ Regulator Mini-360 (11×17 mm)</option>
               </optgroup>
+              <optgroup label="Baterai (Li-Ion 18650 & LiPo)">
+                <option value="bat:liion_1s">🔋 Li-Ion 18650 1S (18.4×65 mm • 3.7V)</option>
+                <option value="bat:liion_2s">🔋 Li-Ion 18650 2S (36.8×65 mm • 7.4V)</option>
+                <option value="bat:liion_3s">🔋 Li-Ion 18650 3S (55.2×65 mm • 11.1V)</option>
+                <option value="bat:lipo_1s">🔋 LiPo 1S Pack (25×45 mm • 3.7V)</option>
+                <option value="bat:lipo_2s">🔋 LiPo 2S Pack (34×70 mm • 7.4V)</option>
+                <option value="bat:lipo_3s">🔋 LiPo 3S Pack (35×68 mm • 11.1V)</option>
+              </optgroup>
+              <optgroup label="Sensor & Mekanik Pendukung">
+                <option value="sensor:ir_array">📡 IR Sensor Array Bar (Internal Dynamic 3D)</option>
+                <option value="mech:ball_caster">⚪ Ball Caster Assembly (Ø16×14 mm)</option>
+              </optgroup>
             </select>
           </div>
-          <div class="c-row-2" style="align-items:end;">
+          <div class="c-row-2" id="customGlbUploadRow" style="align-items:end;">
             <div class="c-field">
               <label>Upload .GLB / .GLTF Lokal</label>
               <input type="file" id="customGlbUpload" accept=".glb,.gltf" style="padding-top:4px;font-size:10.5px;" onchange="handleCustomGlbUpload(event)">
             </div>
             <button type="button" class="c-mini-btn" id="btnRemoveCustomGlb" style="height:32px;color:#f87171;display:none;" onclick="removeCustomGlbAsset()">🗑️ Hapus Custom GLB</button>
+          </div>
+          <div id="internalOnlyNote" style="display:none;font-size:10.5px;color:#38bdf8;background:rgba(56,189,248,0.1);border:1px solid rgba(56,189,248,0.3);border-radius:6px;padding:6px 8px;">
+            ℹ️ <b>Render Internal Otomatis:</b> Array sensor garis dirender langsung secara prosedural mengikuti jumlah kanal (5/8/12/14/16 ch) dan bentuk lurus/lengkung dari desain 2D tanpa membutuhkan file .GLB.
           </div>
         </div>
 
@@ -483,7 +498,14 @@ const SUGGESTED_ASSET_FILENAMES = {
   "reg:mt3608": "mt3608.glb",
   "reg:xl6009": "xl6009.glb",
   "reg:lm2596": "lm2596.glb",
-  "reg:mini360": "mini360.glb"
+  "reg:mini360": "mini360.glb",
+  "bat:liion_1s": "battery_18650_1s.glb",
+  "bat:liion_2s": "battery_18650_2s.glb",
+  "bat:liion_3s": "battery_18650_3s.glb",
+  "bat:lipo_1s": "battery_lipo_1s.glb",
+  "bat:lipo_2s": "battery_lipo_2s.glb",
+  "bat:lipo_3s": "battery_lipo_3s.glb",
+  "mech:ball_caster": "ball_caster.glb"
 };
 
 const gltfLoader = new GLTFLoader();
@@ -496,12 +518,10 @@ try {
   if (savedCal) calibOverrides = JSON.parse(savedCal) || {};
 } catch (e) {}
 
-// Sanitasi karakter non-ASCII / invisible characters dari clipboard mobile
 function sanitizeAsciiHeaderVal(str) {
   return (str || "").replace(/[^\x21-\x7E]/g, "");
 }
 
-// --- DETEKSI OTOMATIS REPO GITHUB PAGES & SIMPAN TOKEN ---
 function detectGithubRepoFromUrl() {
   try {
     const host = window.location.hostname;
@@ -556,7 +576,6 @@ function arrayBufferToBase64(buffer) {
   return btoa(binary);
 }
 
-// --- INDEXEDDB UNTUK PENYIMPANAN PERMANEN FILE .GLB DI BROWSER ---
 function openAssetsDB() {
   return new Promise((resolve, reject) => {
     if (!window.indexedDB) return reject(new Error("IndexedDB tidak didukung"));
@@ -684,8 +703,251 @@ const ELEC_SPECS = {
     lm2596: { w: 21, l: 43, h: 13, color: 0xf97316 },
     mini360: { w: 11, l: 17, h: 5, color: 0xf97316 },
     pololu_5v: { w: 11.4, l: 17.8, h: 5, color: 0xf97316 }
+  },
+  bat: {
+    liion_1s: { w: 18.4, l: 65, h: 18.4, color: 0xa855f7, isLiIon: true, cells: 1 },
+    liion_2s: { w: 36.8, l: 65, h: 18.4, color: 0xa855f7, isLiIon: true, cells: 2 },
+    liion_3s: { w: 55.2, l: 65, h: 18.4, color: 0xa855f7, isLiIon: true, cells: 3 },
+    lipo_1s: { w: 25, l: 45, h: 8.5, color: 0x0ea5e9, isLiIon: false, cells: 1 },
+    lipo_2s: { w: 34, l: 70, h: 15, color: 0x3b82f6, isLiIon: false, cells: 2 },
+    lipo_3s: { w: 35, l: 68, h: 21, color: 0x2563eb, isLiIon: false, cells: 3 }
+  },
+  sensor: {
+    ir_array: { w: 96, l: 18, h: 8, color: 0x0f172a }
+  },
+  mech: {
+    ball_caster: { w: 16, l: 16, h: 14, color: 0xcbd5e1 }
   }
 };
+
+function resolveBatteryCalibKey(inp, bSpec) {
+  const bType = inp.batteryType || "liion_18650";
+  const count = parseInt(inp.batteryCount) || (bSpec && bSpec.count) || 2;
+  if (bType === "lipo_3s_850") return "bat:lipo_3s";
+  if (bType.startsWith("lipo_2s")) return "bat:lipo_2s";
+  if (bType.startsWith("lipo_1s")) return "bat:lipo_1s";
+  if (count === 1) return "bat:liion_1s";
+  if (count === 3) return "bat:liion_3s";
+  return "bat:liion_2s";
+}
+
+function createProceduralBattery3D(bSpec, inp) {
+  const grp = new THREE.Group();
+  const bType = inp.batteryType || "liion_18650";
+  const isLiIon = bType === "liion_18650" || bType === "liion_14500" || bType === "aa_nimh";
+  const count = bSpec.isPack ? 1 : Math.max(1, parseInt(inp.batteryCount) || bSpec.count || 2);
+  const layoutMode = bSpec.layout || inp.batteryLayout || "side_by_side";
+
+  if (isLiIon) {
+    const cellD = bSpec.cellW || (bType === "liion_18650" ? 18.4 : 14.5);
+    const cellL = bSpec.cellL || (bType === "liion_18650" ? 65.0 : 50.5);
+    const cellR = cellD / 2;
+
+    const holderMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.65, metalness: 0.15 });
+    const holderMesh = new THREE.Mesh(new THREE.BoxGeometry(bSpec.w, cellR * 0.92, bSpec.l), holderMat);
+    holderMesh.position.y = cellR * 0.46;
+    holderMesh.castShadow = true;
+    holderMesh.receiveShadow = true;
+    grp.add(holderMesh);
+
+    const wrapCol = bType === "liion_18650" ? 0x7c3aed : (bType === "liion_14500" ? 0x0284c7 : 0x16a34a);
+    const cellMat = new THREE.MeshStandardMaterial({ color: wrapCol, roughness: 0.32, metalness: 0.25 });
+    const capMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.25, metalness: 0.85 });
+    const ringMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.5 });
+
+    const cols = layoutMode === "end_to_end" ? 1 : (layoutMode === "grid_2x" ? Math.ceil(count / 2) : count);
+    const rows = layoutMode === "end_to_end" ? count : (layoutMode === "grid_2x" && count > 1 ? 2 : 1);
+
+    let idx = 0;
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        if (idx >= count) break;
+        const cx = (c - (cols - 1) / 2) * (cellD + 0.8);
+        const cz = (r - (rows - 1) / 2) * (cellL + 1.5);
+        const flipPolarity = (idx % 2 === 1) ? -1 : 1;
+
+        const cellGrp = new THREE.Group();
+        const cyl = new THREE.Mesh(new THREE.CylinderGeometry(cellR, cellR, cellL - 1.5, 24), cellMat);
+        cyl.rotation.x = Math.PI / 2;
+        cyl.castShadow = true;
+        cellGrp.add(cyl);
+
+        const posCap = new THREE.Mesh(new THREE.CylinderGeometry(cellR * 0.34, cellR * 0.38, 1.6, 16), capMat);
+        posCap.rotation.x = Math.PI / 2;
+        posCap.position.z = flipPolarity * (cellL / 2);
+        cellGrp.add(posCap);
+
+        const insRing = new THREE.Mesh(new THREE.CylinderGeometry(cellR * 0.88, cellR * 0.88, 0.5, 20), ringMat);
+        insRing.rotation.x = Math.PI / 2;
+        insRing.position.z = flipPolarity * (cellL / 2 - 0.7);
+        cellGrp.add(insRing);
+
+        const tabMesh = new THREE.Mesh(
+          new THREE.BoxGeometry(cellD * 0.55, cellD * 0.55, 0.6),
+          capMat
+        );
+        tabMesh.position.z = flipPolarity * (cellL / 2 + 0.9);
+        cellGrp.add(tabMesh);
+
+        cellGrp.position.set(cx, cellR + 1.2, cz);
+        grp.add(cellGrp);
+        idx++;
+      }
+    }
+  } else {
+    const cells = bSpec.cells || (bType === "lipo_3s_850" ? 3 : (bType.startsWith("lipo_1s") ? 1 : 2));
+    const h = bSpec.h || (cells === 3 ? 21 : (cells === 1 ? 8.5 : 15));
+    const cellH = (h - 1.2) / cells;
+    const packMat = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.35, metalness: 0.3 });
+    const seamMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.55, metalness: 0.4 });
+
+    for (let s = 0; s < cells; s++) {
+      const layerMesh = new THREE.Mesh(new THREE.BoxGeometry(bSpec.w, cellH * 0.92, bSpec.l), packMat);
+      layerMesh.position.y = cellH * (s + 0.5) + 0.4;
+      layerMesh.castShadow = true;
+      layerMesh.receiveShadow = true;
+      grp.add(layerMesh);
+
+      if (s < cells - 1) {
+        const seam = new THREE.Mesh(new THREE.BoxGeometry(bSpec.w * 0.96, cellH * 0.12, bSpec.l * 0.96), seamMat);
+        seam.position.y = cellH * (s + 1) + 0.4;
+        grp.add(seam);
+      }
+    }
+
+    const lblMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(bSpec.w * 0.72, 0.4, bSpec.l * 0.65),
+      new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.4 })
+    );
+    lblMesh.position.y = h + 0.15;
+    grp.add(lblMesh);
+
+    const wireRed = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.1, 1.1, 14, 8),
+      new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.5 })
+    );
+    wireRed.rotation.x = Math.PI / 2.4;
+    wireRed.position.set(-3, h * 0.65, -bSpec.l / 2 - 5);
+    grp.add(wireRed);
+
+    const wireBlk = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.1, 1.1, 14, 8),
+      new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.5 })
+    );
+    wireBlk.rotation.x = Math.PI / 2.4;
+    wireBlk.position.set(3, h * 0.65, -bSpec.l / 2 - 5);
+    grp.add(wireBlk);
+
+    if (cells >= 2) {
+      const balPlug = new THREE.Mesh(
+        new THREE.BoxGeometry(cells * 2.54 + 2, 3.2, 6),
+        new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 })
+      );
+      balPlug.position.set(0, h * 0.45, -bSpec.l / 2 - 7);
+      grp.add(balPlug);
+    }
+  }
+  return grp;
+}
+
+function createProceduralBallCaster3D(casterDia, deckBotY, boltDia = 3, pitchX = 15, pitchY = 15) {
+  const grp = new THREE.Group();
+  const ballR = Math.max(3.5, (casterDia || 8) / 2);
+  const housingR = ballR + 3.2;
+  const totalDrop = Math.max(ballR * 1.4, deckBotY);
+  const housingH = Math.max(4, totalDrop - ballR * 0.65);
+
+  const housingMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.75, roughness: 0.28 });
+  const flange = new THREE.Mesh(new THREE.BoxGeometry(pitchX + boltDia * 2.4, 2.0, pitchY + boltDia * 2.4), housingMat);
+  flange.position.y = -1.0;
+  flange.castShadow = true;
+  grp.add(flange);
+
+  const cup = new THREE.Mesh(new THREE.CylinderGeometry(housingR * 0.85, housingR, housingH, 20), housingMat);
+  cup.position.y = -housingH / 2 - 1.5;
+  cup.castShadow = true;
+  grp.add(cup);
+
+  const ballMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, metalness: 0.92, roughness: 0.1 });
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(ballR, 24, 24), ballMat);
+  ball.position.y = -totalDrop + ballR;
+  ball.castShadow = true;
+  grp.add(ball);
+
+  const boltMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.85, roughness: 0.25 });
+  [[-pitchX / 2, -pitchY / 2], [pitchX / 2, -pitchY / 2], [pitchX / 2, pitchY / 2], [-pitchX / 2, pitchY / 2]].forEach(([bx, bz]) => {
+    const bolt = new THREE.Mesh(new THREE.CylinderGeometry(boltDia * 0.8, boltDia * 0.8, 2.2, 12), boltMat);
+    bolt.position.set(bx, 1.1, bz);
+    grp.add(bolt);
+  });
+
+  return grp;
+}
+
+function createProceduralSensorArray3D(inp, lfM) {
+  const grp = new THREE.Group();
+  const channels = Math.max(2, parseInt(inp.sensorChannels) || 8);
+  const barW = (lfM && lfM.sensorBarW) || parseFloat(inp.sensorBarWidth) || 96;
+  const headDepth = parseFloat(inp.lfHeadDepth) || 18;
+  const isCurved = (lfM && lfM.isCurved) || inp.sensorShape === "curved";
+
+  const pcbMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.45, metalness: 0.2 });
+  const ledIrMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.45, roughness: 0.2 });
+  const rxMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.3, metalness: 0.5 });
+  const ledRedMat = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xdc2626, emissiveIntensity: 0.7 });
+
+  const segWidth = Math.max(4.5, (barW * 0.88) / channels);
+
+  if (!isCurved) {
+    const pcb = new THREE.Mesh(new THREE.BoxGeometry(barW * 0.94, 1.6, headDepth * 0.72), pcbMat);
+    pcb.position.y = -0.8;
+    pcb.castShadow = true;
+    grp.add(pcb);
+  }
+
+  for (let i = 0; i < channels; i++) {
+    const sx = channels === 1 ? 0 : -barW * 0.42 + (barW * 0.84 * i) / (channels - 1);
+    let szOffset = 0;
+    let rotY = 0;
+    if (isCurved && lfM && lfM.arcRadius > 0) {
+      const cx = Math.max(-barW / 2, Math.min(barW / 2, sx));
+      const arcOff = (Math.sqrt(Math.max(0, lfM.arcRadius * lfM.arcRadius - cx * cx)) - lfM.arcRadius * Math.cos(lfM.halfTheta)) * lfM.cDir;
+      szOffset = -arcOff;
+      rotY = Math.asin(Math.max(-0.98, Math.min(0.98, cx / lfM.arcRadius))) * lfM.cDir;
+    }
+
+    if (isCurved) {
+      const segPcb = new THREE.Mesh(new THREE.BoxGeometry(segWidth + 0.8, 1.6, headDepth * 0.68), pcbMat);
+      segPcb.position.set(sx, -0.8, szOffset);
+      segPcb.rotation.y = rotY;
+      segPcb.castShadow = true;
+      grp.add(segPcb);
+    }
+
+    const tx = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 3.2, 12), ledIrMat);
+    tx.position.set(sx, -2.2, szOffset - 2.2);
+    grp.add(tx);
+
+    const rx = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.2, 2.6), rxMat);
+    rx.position.set(sx, -1.9, szOffset + 2.2);
+    rx.rotation.y = rotY;
+    grp.add(rx);
+
+    const ind = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.2, 1.0), ledRedMat);
+    ind.position.set(sx, 0.6, szOffset);
+    ind.rotation.y = rotY;
+    grp.add(ind);
+  }
+
+  const hdr = new THREE.Mesh(
+    new THREE.BoxGeometry(Math.min(barW * 0.45, (channels + 2) * 2.54), 5.5, 2.5),
+    new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5 })
+  );
+  hdr.position.set(0, 2.75, 0);
+  grp.add(hdr);
+
+  return grp;
+}
 
 const CHASSIS_MATS = {
   acrylic: { color: 0x0284c7, opacity: 0.72, transparent: true, roughness: 0.18, metalness: 0.08, edge: 0x7dd3fc },
@@ -745,7 +1007,6 @@ scene.add(gridHelper);
 const robotGroup = new THREE.Group();
 scene.add(robotGroup);
 
-// --- ENGINE PENYELARASAN & SKALA MODEL 3D KE CAD 2D ---
 function resolveAxisAlignment(rawModel, targetSize, isVertical = false) {
   const box = new THREE.Box3().setFromObject(rawModel);
   const size = new THREE.Vector3();
@@ -991,12 +1252,10 @@ function build3DRobot(payload) {
 
   const matSpec = CHASSIS_MATS[currentMatKey] || CHASSIS_MATS.acrylic;
 
-  // 1. PLAT SASIS UTAMA (LOWER DECK)
   const lowerPlate = createExtrudedPlate(polyData.outer, polyData.inner, polyData.holes, thickness, matSpec);
   lowerPlate.position.y = deckBotY;
   robotGroup.add(lowerPlate);
 
-  // 2. PLAT SASIS ATAS (UPPER DECK) & 4x SPACER
   if (stacked && polyData.upper && polyData.upper.outer) {
     const upperPlate = createExtrudedPlate(polyData.upper.outer, polyData.upper.cutouts, polyData.upper.holes, thickness, matSpec);
     upperPlate.position.y = deckTopY + spacerH + explodeGap;
@@ -1012,7 +1271,6 @@ function build3DRobot(payload) {
     });
   }
 
-  // 3. RODA & BAN (KIRI & KANAN)
   const wheelCenterX = layout.wheelCenterX || (W / 2 - 12);
   const axlesY = layout.axlesY || [0];
   if (opts.wheels) {
@@ -1042,7 +1300,6 @@ function build3DRobot(payload) {
     });
   }
 
-  // 4. DINAMO / GEARBOX & KOMPONEN ELEKTRONIK
   if (opts.parts) {
     const glbMotorUrl = customGlbUrls[`motor:${mKey}`] || GLB_ASSETS[mKey] || null;
     const motorCal = getCalib(`motor:${mKey}`);
@@ -1130,7 +1387,6 @@ function build3DRobot(payload) {
       robotGroup.add(mGrp);
     });
 
-    // Modul Elektronik & Baterai
     (layout.elecBoxes || []).forEach(eb => {
       const k = eb.key;
       const tf = (payload.compTransform && payload.compTransform[k]) || { x: eb.cx, y: eb.cy, rot: 0 };
@@ -1144,6 +1400,8 @@ function build3DRobot(payload) {
       if (k === "battery") {
         const bSpec = layout.batterySpec || { w: 41.8, l: 70, h: 18.4 };
         w = bSpec.w; l = bSpec.l; h = bSpec.h || 18.4; col = 0xa855f7;
+        calKey = resolveBatteryCalibKey(inp, bSpec);
+        glbUrl = customGlbUrls[calKey] || GLB_ASSETS[calKey.split(":")[1]] || null;
       } else if (k === "mcu") {
         const preset = inp.mcuPreset || "esp32_devkit";
         const sp = ELEC_SPECS.mcu[preset] || ELEC_SPECS.mcu.esp32_devkit;
@@ -1170,6 +1428,15 @@ function build3DRobot(payload) {
       const compCal = calKey ? getCalib(calKey) : getCalib("none");
 
       const addBoxFallback = () => {
+        if (k === "battery") {
+          const bSpec = layout.batterySpec || { w: 41.8, l: 70, h: 18.4, count: parseInt(inp.batteryCount) || 2, layout: inp.batteryLayout || "side_by_side", isPack: false, cellW: 18.4, cellL: 65 };
+          const batGrp = createProceduralBattery3D(bSpec, inp);
+          if (isRot90) batGrp.rotation.y = Math.PI / 2;
+          batGrp.scale.set(compCal.sx || 1, compCal.sy || 1, compCal.sz || 1);
+          batGrp.position.set(x2d + (compCal.ox || 0), baseY + (compCal.oy || 0), -y2d - (compCal.oz || 0));
+          robotGroup.add(batGrp);
+          return;
+        }
         const geo = new THREE.BoxGeometry(mw * (compCal.sx || 1), h * (compCal.sy || 1), ml * (compCal.sz || 1));
         const mat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.42, metalness: 0.25 });
         const mesh = new THREE.Mesh(geo, mat);
@@ -1212,6 +1479,73 @@ function build3DRobot(payload) {
         addBoxFallback();
       }
     });
+
+    const isLf = inp.chassisShape === "lf_tbone" || inp.robotRole === "line_follower";
+    const lfM = polyData.lfMetrics || null;
+    const hasBallCaster = (inp.chassisShape === "lf_tbone" && inp.lfBallCaster !== false) || (inp.driveType && inp.driveType.startsWith("2wd"));
+
+    if (hasBallCaster) {
+      const casterCal = getCalib("mech:ball_caster");
+      const casterGlbUrl = customGlbUrls["mech:ball_caster"] || null;
+      const cCenterY2D = lfM
+        ? (lfM.casterCenterY !== undefined ? lfM.casterCenterY : (lfM.headBackY - (parseFloat(inp.lfCasterOffsetY) || 11)))
+        : (axlesY[0] <= 0 ? (L / 2 - 14) : (-L / 2 + 14));
+      const cDia = parseFloat(inp.lfCasterCenterDia) || 8;
+      const pX = parseFloat(inp.lfCasterPitchX) || 15;
+      const pY = parseFloat(inp.lfCasterPitchY) || 15;
+      const bDia = parseFloat(inp.lfCasterBoltDia) || 3;
+
+      const addCasterProcedural = () => {
+        const cGrp = createProceduralBallCaster3D(cDia, deckBotY, bDia, pX, pY);
+        cGrp.rotation.set(
+          THREE.MathUtils.degToRad(casterCal.rx || 0),
+          THREE.MathUtils.degToRad(casterCal.ry || 0),
+          THREE.MathUtils.degToRad(casterCal.rz || 0)
+        );
+        cGrp.scale.set(casterCal.sx || 1, casterCal.sy || 1, casterCal.sz || 1);
+        cGrp.position.set(casterCal.ox || 0, deckBotY - explodeGap * 0.4 + (casterCal.oy || 0), -cCenterY2D - (casterCal.oz || 0));
+        robotGroup.add(cGrp);
+      };
+
+      if (casterGlbUrl) {
+        const buildToken = currentPayload;
+        loadGlbModel(casterGlbUrl).then(rawGlb => {
+          if (currentPayload !== buildToken || !opts.parts) return;
+          if (!rawGlb) { addCasterProcedural(); return; }
+          const targetB = { x: pX + 6, y: Math.max(8, deckBotY), z: pY + 6 };
+          const align = resolveAxisAlignment(rawGlb, targetB, false);
+          const fitted = fitGlbToBounds(rawGlb, targetB, {
+            rx: align.rx + THREE.MathUtils.degToRad(casterCal.rx || 0),
+            ry: align.ry + THREE.MathUtils.degToRad(casterCal.ry || 0),
+            rz: align.rz + THREE.MathUtils.degToRad(casterCal.rz || 0),
+            sx: casterCal.sx, sy: casterCal.sy, sz: casterCal.sz,
+            ox: casterCal.ox || 0, oy: casterCal.oy || 0, oz: -(casterCal.oz || 0)
+          });
+          fitted.position.set(0, -explodeGap * 0.4, -cCenterY2D);
+          robotGroup.add(fitted);
+        });
+      } else {
+        addCasterProcedural();
+      }
+    }
+
+    if (isLf) {
+      const sensCal = getCalib("sensor:ir_array");
+      const headDepth = parseFloat(inp.lfHeadDepth) || 18;
+      const ySensor2D = lfM
+        ? (lfM.headBackY + headDepth * 0.55)
+        : (L / 2 + (parseFloat(inp.sensorOverhang) || 62) - 8);
+
+      const sGrp = createProceduralSensorArray3D(inp, lfM);
+      sGrp.rotation.set(
+        THREE.MathUtils.degToRad(sensCal.rx || 0),
+        THREE.MathUtils.degToRad(sensCal.ry || 0),
+        THREE.MathUtils.degToRad(sensCal.rz || 0)
+      );
+      sGrp.scale.set(sensCal.sx || 1, sensCal.sy || 1, sensCal.sz || 1);
+      sGrp.position.set(sensCal.ox || 0, deckBotY + explodeGap * 0.3 + (sensCal.oy || 0), -ySensor2D - (sensCal.oz || 0));
+      robotGroup.add(sGrp);
+    }
   }
 }
 
@@ -1231,6 +1565,21 @@ function getCalibTargetSpec(fullKey) {
   if (cat === "driver") {
     const d = ELEC_SPECS.driver[key] || ELEC_SPECS.driver.tb6612;
     return { cat, key, name: key.toUpperCase(), x: d.w, y: d.h, z: d.l, color: d.color, isVert: false };
+  }
+  if (cat === "bat") {
+    const b = ELEC_SPECS.bat[key] || ELEC_SPECS.bat.liion_2s;
+    return { cat, key, name: key.toUpperCase(), x: b.w, y: b.h, z: b.l, color: b.color, isVert: false, isLiIon: b.isLiIon, cells: b.cells };
+  }
+  if (cat === "sensor") {
+    const inp = (currentPayload && currentPayload.inputs) || {};
+    const ch = parseInt(inp.sensorChannels) || 8;
+    const barW = parseFloat(inp.sensorBarWidth) || 96;
+    const headDepth = parseFloat(inp.lfHeadDepth) || 18;
+    return { cat, key, name: `IR SENSOR ARRAY (${ch} CH)`, x: barW, y: 8, z: headDepth, color: 0x0f172a, isVert: false, channels: ch };
+  }
+  if (cat === "mech") {
+    const m = ELEC_SPECS.mech[key] || ELEC_SPECS.mech.ball_caster;
+    return { cat, key, name: "BALL CASTER", x: m.w, y: m.h, z: m.l, color: m.color, isVert: false };
   }
   const r = ELEC_SPECS.reg[key] || ELEC_SPECS.reg.mt3608;
   return { cat, key, name: key.toUpperCase(), x: r.w, y: r.h, z: r.l, color: r.color, isVert: false };
@@ -1269,7 +1618,16 @@ function initCalibViewport() {
 }
 
 function updateCalibAssetStatusUI(fullKey) {
-  const hasCustom = Boolean(customGlbUrls[fullKey]);
+  const isInternalSensor = fullKey === "sensor:ir_array";
+  const uploadRow = document.getElementById("customGlbUploadRow");
+  const internalNote = document.getElementById("internalOnlyNote");
+  const ghBox = document.querySelector(".gh-sync-box");
+
+  if (uploadRow) uploadRow.style.display = isInternalSensor ? "none" : "grid";
+  if (internalNote) internalNote.style.display = isInternalSensor ? "block" : "none";
+  if (ghBox) ghBox.style.display = isInternalSensor ? "none" : "flex";
+
+  const hasCustom = !isInternalSensor && Boolean(customGlbUrls[fullKey]);
   const badge = document.getElementById("customAssetBadge");
   const btnDel = document.getElementById("btnRemoveCustomGlb");
   const noteEl = document.getElementById("assetTargetPathNote");
@@ -1280,31 +1638,65 @@ function updateCalibAssetStatusUI(fullKey) {
     badge.textContent = hasCustom ? `💾 ${customGlbMeta[fullKey] || "Custom GLB"}` : "";
   }
   if (btnDel) btnDel.style.display = hasCustom ? "inline-flex" : "none";
-  if (noteEl) {
+  if (noteEl && !isInternalSensor) {
     noteEl.innerHTML = `Target file di repo: <code>assets/${targetFile}</code> (Langsung commit & deploy GitHub Pages)`;
   }
 }
 
 function renderCalibPreview() {
-  if (!calibRenderer) return;
-  const fullKey = document.getElementById("calibCompSelect").value;
-  updateCalibAssetStatusUI(fullKey);
-  const spec = getCalibTargetSpec(fullKey);
-  const cal = getCalib(fullKey);
+  if (!calibStageGroup) return;
   clearGroup(calibStageGroup);
 
-  const refGeo = new THREE.BoxGeometry(spec.x, spec.y, spec.z);
-  const refEdges = new THREE.LineSegments(
-    new THREE.EdgesGeometry(refGeo),
-    new THREE.LineBasicMaterial({ color: 0x38bdf8 })
-  );
-  refEdges.position.set(0, spec.y / 2, 0);
-  calibStageGroup.add(refEdges);
+  const fullKey = document.getElementById("calibCompSelect").value;
+  updateCalibAssetStatusUI(fullKey);
 
-  const glbUrl = customGlbUrls[fullKey] || GLB_ASSETS[spec.key] || null;
+  const spec = getCalibTargetSpec(fullKey);
+  const cal = getCalib(fullKey);
+
+  const refGeo = new THREE.BoxGeometry(spec.x, spec.y, spec.z);
+  const refEdges = new THREE.EdgesGeometry(refGeo);
+  const refBox = new THREE.LineSegments(refEdges, new THREE.LineBasicMaterial({ color: 0x38bdf8 }));
+  refBox.position.y = spec.y / 2;
+  calibStageGroup.add(refBox);
+
+  const glbUrl = fullKey === "sensor:ir_array" ? null : (customGlbUrls[fullKey] || GLB_ASSETS[spec.key] || null);
   const infoEl = document.getElementById("calibInfoText");
 
   const addFallbackPreview = () => {
+    if (spec.cat === "bat") {
+      const bSpec = spec.isLiIon
+        ? { w: spec.x, l: spec.z, h: spec.y, count: spec.cells, layout: "side_by_side", isPack: false, cellW: 18.4, cellL: 65 }
+        : { w: spec.x, l: spec.z, h: spec.y, count: 1, layout: "single_pack", isPack: true, cells: spec.cells };
+      const bTypeStr = spec.isLiIon ? "liion_18650" : (spec.cells === 3 ? "lipo_3s_850" : (spec.cells === 1 ? "lipo_1s" : "lipo_2s_1000"));
+      const bGrp = createProceduralBattery3D(bSpec, { batteryType: bTypeStr, batteryCount: spec.cells });
+      bGrp.rotation.set(THREE.MathUtils.degToRad(cal.rx), THREE.MathUtils.degToRad(cal.ry), THREE.MathUtils.degToRad(cal.rz));
+      bGrp.scale.set(cal.sx, cal.sy, cal.sz);
+      bGrp.position.set(cal.ox, cal.oy, -cal.oz);
+      calibStageGroup.add(bGrp);
+      infoEl.innerHTML = `Target CAD 2D: <b>${spec.x}×${spec.z}×${spec.y} mm</b> (Model 3D Baterai ${spec.cells}S)<br>Kotak Cyan = Batas CAD 2D | Bisa upload .GLB kustom`;
+      return;
+    }
+    if (spec.cat === "mech" && spec.key === "ball_caster") {
+      const cGrp = createProceduralBallCaster3D(8, spec.y, 3, 12, 12);
+      cGrp.rotation.set(THREE.MathUtils.degToRad(cal.rx), THREE.MathUtils.degToRad(cal.ry), THREE.MathUtils.degToRad(cal.rz));
+      cGrp.scale.set(cal.sx, cal.sy, cal.sz);
+      cGrp.position.set(cal.ox, spec.y + cal.oy, -cal.oz);
+      calibStageGroup.add(cGrp);
+      infoEl.innerHTML = `Target CAD 2D: <b>${spec.x}×${spec.z}×${spec.y} mm</b> (Ball Caster 3D)<br>Kotak Cyan = Batas CAD 2D | Bisa upload .GLB kustom`;
+      return;
+    }
+    if (spec.cat === "sensor" && spec.key === "ir_array") {
+      const inp = (currentPayload && currentPayload.inputs) || {};
+      const ch = parseInt(inp.sensorChannels) || 8;
+      const shapeMode = inp.sensorShape || "straight";
+      const sGrp = createProceduralSensorArray3D({ sensorChannels: ch, sensorBarWidth: spec.x, lfHeadDepth: spec.z, sensorShape: shapeMode }, null);
+      sGrp.rotation.set(THREE.MathUtils.degToRad(cal.rx), THREE.MathUtils.degToRad(cal.ry), THREE.MathUtils.degToRad(cal.rz));
+      sGrp.scale.set(cal.sx, cal.sy, cal.sz);
+      sGrp.position.set(cal.ox, 4 + cal.oy, -cal.oz);
+      calibStageGroup.add(sGrp);
+      infoEl.innerHTML = `Render Internal Dinamis: <b>${ch} Channel (${shapeMode === "curved" ? "Melengkung" : "Lurus"})</b> • ${spec.x}×${spec.z} mm<br>Otomatis menyesuaikan jumlah sensor & bentuk dari desain 2D`;
+      return;
+    }
     const geo = new THREE.BoxGeometry(spec.x * cal.sx, spec.y * cal.sy, spec.z * cal.sz);
     const mat = new THREE.MeshStandardMaterial({ color: spec.color, roughness: 0.4, metalness: 0.25, transparent: true, opacity: 0.85 });
     const m = new THREE.Mesh(geo, mat);
@@ -1458,7 +1850,6 @@ window.removeCustomGlbAsset = async () => {
   showToast("🗑️ Custom GLB dihapus, kembali ke aset bawaan.");
 };
 
-// --- BUILD BINARY GLB BUFFER DARI OBJEK TERKALIBRASI ---
 function buildCalibratedGlbArrayBuffer(fullKey) {
   return new Promise((resolve, reject) => {
     const spec = getCalibTargetSpec(fullKey);
@@ -1496,18 +1887,30 @@ function buildCalibratedGlbArrayBuffer(fullKey) {
         runExporter(fitted);
       });
     } else {
-      const geo = new THREE.BoxGeometry(spec.x * cal.sx, spec.y * cal.sy, spec.z * cal.sz);
-      const mat = new THREE.MeshStandardMaterial({ color: spec.color, roughness: 0.4, metalness: 0.25 });
-      const mesh = new THREE.Mesh(geo, mat);
-      mesh.rotation.set(THREE.MathUtils.degToRad(cal.rx), THREE.MathUtils.degToRad(cal.ry), THREE.MathUtils.degToRad(cal.rz));
-      mesh.position.set(cal.ox, (spec.y * cal.sy) / 2 + cal.oy, -cal.oz);
-      mesh.updateMatrixWorld(true);
-      runExporter(mesh);
+      let exportMesh = null;
+      if (spec.cat === "bat") {
+        const bSpec = spec.isLiIon
+          ? { w: spec.x, l: spec.z, h: spec.y, count: spec.cells, layout: "side_by_side", isPack: false, cellW: 18.4, cellL: 65 }
+          : { w: spec.x, l: spec.z, h: spec.y, count: 1, layout: "single_pack", isPack: true };
+        exportMesh = createProceduralBattery3D(bSpec, { batteryType: spec.isLiIon ? "liion_18650" : "lipo_2s_1000", batteryCount: spec.cells });
+      } else if (spec.cat === "mech" && spec.key === "ball_caster") {
+        exportMesh = createProceduralBallCaster3D(8, spec.y, 3, 12, 12);
+        exportMesh.position.y = spec.y;
+      } else if (spec.cat === "sensor" && spec.key === "ir_array") {
+        exportMesh = createProceduralSensorArray3D({ sensorChannels: 8, sensorBarWidth: spec.x, lfHeadDepth: spec.z, sensorShape: "straight" }, null);
+        exportMesh.position.y = 4;
+      } else {
+        const geo = new THREE.BoxGeometry(spec.x * cal.sx, spec.y * cal.sy, spec.z * cal.sz);
+        const mat = new THREE.MeshStandardMaterial({ color: spec.color, roughness: 0.4, metalness: 0.25 });
+        exportMesh = new THREE.Mesh(geo, mat);
+        exportMesh.position.set(cal.ox, (spec.y * cal.sy) / 2 + cal.oy, -cal.oz);
+      }
+      exportMesh.updateMatrixWorld(true);
+      runExporter(exportMesh);
     }
   });
 }
 
-// --- LANGSUNG PUSH .GLB TERKALIBRASI KE REPO GITHUB VIA REST API ---
 window.pushCalibratedGlbToGithub = async () => {
   window.saveGhSettings();
   const repo = sanitizeAsciiHeaderVal(document.getElementById("ghRepoInput").value);
@@ -1542,7 +1945,6 @@ window.pushCalibratedGlbToGithub = async () => {
     headers.set("X-GitHub-Api-Version", "2022-11-28");
     headers.set("Content-Type", "application/json");
 
-    // 1. Cek apakah file sudah ada di repo untuk mengambil SHA terbaru
     statusEl.textContent = "Cek SHA file...";
     let existingSha = null;
     const getRes = await fetch(`${apiUrl}?ref=${encodeURIComponent(branch)}`, { headers });
@@ -1554,7 +1956,6 @@ window.pushCalibratedGlbToGithub = async () => {
       throw new Error(errJson.message || `HTTP ${getRes.status}`);
     }
 
-    // 2. Commit (Create atau Update) file binary GLB ke repo
     statusEl.textContent = "Commit ke GitHub...";
     const bodyPayload = {
       message: `Update 3D asset ${repoPath} via RoboCAD 3D Calibrator`,
@@ -1654,7 +2055,6 @@ window.applyCalibAndClose = () => {
   showToast("✓ Kalibrasi 3D tersimpan & diterapkan ke robot!");
 };
 
-// --- KONTROL UI, KAMERA & SINKRONISASI 2D ---
 function showToast(msg) {
   const el = document.getElementById("toast");
   if (!el) return;
