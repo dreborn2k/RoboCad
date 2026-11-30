@@ -2532,8 +2532,19 @@ function openHelpModal() { $("helpModal").classList.add("show"); }
 
 function openViewer3D() {
   autoSaveLastState();
+  const payload = serializeDesign(currentProjectName);
   const win = window.open("./viewer_3d.html", "RoboCAD_3D_Viewer");
-  if (!win) window.location.href = "./viewer_3d.html";
+  if (!win) {
+    window.location.href = "./viewer_3d.html";
+  } else {
+    const sendSync = () => {
+      try {
+        win.postMessage({ type: "ROBOCAD_SYNC_DESIGN", payload }, "*");
+      } catch (e) {}
+    };
+    setTimeout(sendSync, 250);
+    setTimeout(sendSync, 850);
+  }
 }
 
 function cycleDrawerHeight() {
