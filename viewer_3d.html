@@ -1169,10 +1169,13 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.setSize(viewportEl.clientWidth || window.innerWidth, viewportEl.clientHeight || (window.innerHeight - 48));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.08;
 
+// Crisp, fog-free studio lighting (menghilangkan kesan smokey / berkabut)
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0B0F19);
-scene.fog = new THREE.FogExp2(0x0B0F19, 0.0014);
+scene.fog = null;
 
 const camera = new THREE.PerspectiveCamera(42, (viewportEl.clientWidth || window.innerWidth) / Math.max(1, viewportEl.clientHeight || (window.innerHeight - 48)), 1, 2500);
 camera.position.set(185, 165, 205);
@@ -1185,8 +1188,11 @@ controls.minDistance = 40;
 controls.maxDistance = 950;
 controls.target.set(0, 22, 0);
 
-scene.add(new THREE.AmbientLight(0xffffff, 0.72));
-const dirLight = new THREE.DirectionalLight(0xffffff, 1.35);
+scene.add(new THREE.AmbientLight(0xffffff, 0.42));
+const hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x0f172a, 0.35);
+scene.add(hemiLight);
+
+const dirLight = new THREE.DirectionalLight(0xffffff, 1.55);
 dirLight.position.set(140, 260, 160);
 dirLight.castShadow = true;
 dirLight.shadow.mapSize.set(1024, 1024);
@@ -1199,7 +1205,7 @@ dirLight.shadow.camera.top = dShadow;
 dirLight.shadow.camera.bottom = -dShadow;
 scene.add(dirLight);
 
-const fillLight = new THREE.DirectionalLight(0x38bdf8, 0.48);
+const fillLight = new THREE.DirectionalLight(0x7dd3fc, 0.55);
 fillLight.position.set(-160, 110, -140);
 scene.add(fillLight);
 
@@ -1215,7 +1221,7 @@ const BG_THEMES = {
 function applySceneBackground(hexStr, gridMain, gridSub, isLight) {
   const col = new THREE.Color(hexStr);
   scene.background = col;
-  scene.fog = new THREE.FogExp2(col.getHex(), 0.0014);
+  scene.fog = null;
   viewportEl.style.backgroundColor = hexStr;
 
   const dot = document.getElementById("bgDotPreview");
@@ -1689,7 +1695,6 @@ function build3DRobot(payload) {
           const targetBounds = { x: motor.l, y: motor.h, z: motor.w };
           const align = resolveAxisAlignment(rawGlb, targetBounds, isVert);
 
-          // Sisi kiri menggunakan rotasi Y +180 deg (bukan flip X/Z) sehingga orientasi vertikal tetap tegak ke atas
           const sideYaw = dir === -1 ? Math.PI : 0;
           const flipYaw = flipDir === -1 ? Math.PI : 0;
           const baseRx = align.rx + THREE.MathUtils.degToRad((motorCal.rx || 0) + (slotCal.rx || 0));
@@ -2075,7 +2080,6 @@ cDirLight.position.set(60, 90, 50);
 calibScene.add(cDirLight);
 calibScene.add(new THREE.GridHelper(120, 12, 0x1e3a5f, 0x111827));
 
-// Axis indicator (+X Red, +Z Blue)
 const arrowX = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 0.5, 0), 34, 0xef4444, 6, 4);
 const arrowZ = new THREE.ArrowHelper(new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 0.5, 0), 34, 0x38bdf8, 6, 4);
 calibScene.add(arrowX, arrowZ);
@@ -2210,7 +2214,6 @@ async function renderCalibPreview() {
   const bounds = getCompBoundsByFullKey(fullKey);
   const cal = getCalib(fullKey);
 
-  // Kotak Cyan Referensi CAD 2D
   const refGeo = new THREE.BoxGeometry(bounds.x, bounds.y, bounds.z);
   const refWire = new THREE.LineSegments(
     new THREE.EdgesGeometry(refGeo),
