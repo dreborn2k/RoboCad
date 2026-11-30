@@ -1274,11 +1274,11 @@ function createDefaultFallbackPayload() {
       driverPreset: "tb6612", driverCount: "2", regPreset: "mt3608"
     },
     compTransform: {
-      battery: { x: 0, y: 26, rot: 0 },
-      mcu: { x: -20, y: -38, rot: 0 },
-      driver: { x: 20, y: -38, rot: 0 },
-      driver2: { x: -20, y: -62, rot: 0 },
-      reg: { x: 18, y: -62, rot: 90 }
+      battery: { x: 0, y: 26, rot: 0, deck: "lower" },
+      mcu: { x: -20, y: -38, rot: 0, deck: "lower" },
+      driver: { x: 20, y: -38, rot: 0, deck: "lower" },
+      driver2: { x: -20, y: -62, rot: 0, deck: "lower" },
+      reg: { x: 18, y: -62, rot: 90, deck: "lower" }
     },
     cadPolygons: {
       outer: [
@@ -1311,6 +1311,17 @@ function createDefaultFallbackPayload() {
       }
     }
   };
+}
+
+function resolveComponentDeckLevel(k, tf, eb, stacked) {
+  if (!stacked) return "lower";
+  if (tf && (tf.deck === "lower" || tf.deck === "upper" || tf.deckLevel === "lower" || tf.deckLevel === "upper")) {
+    return tf.deck || tf.deckLevel;
+  }
+  if (eb && (eb.deckLevel === "lower" || eb.deckLevel === "upper" || eb.deck === "lower" || eb.deck === "upper")) {
+    return eb.deckLevel || eb.deck;
+  }
+  return k === "battery" ? "lower" : "upper";
 }
 
 function build3DRobot(payload) {
@@ -1406,7 +1417,6 @@ function build3DRobot(payload) {
     const bodyMat = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.35, metalness: 0.45 });
     const shaftMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.25, metalness: 0.85 });
 
-    // Elevasi dinamo langsung menumpu di atas deck bawah (deckTopY), selaras dengan proyeksi samping editor 2D
     const motorBaseY = deckTopY + explodeGap * 0.35;
 
     (layout.motorBoxes || []).forEach(mb => {
@@ -1488,8 +1498,11 @@ function build3DRobot(payload) {
       const x2d = tf.x;
       const y2d = tf.y;
       const rotDeg = tf.rot || 0;
-      const isUpper = eb.deckLevel === "upper" && stacked;
-      const baseY = isUpper ? (deckTopY + spacerH + thickness + explodeGap * 1.4) : (deckTopY + explodeGap * 0.45);
+      const resolvedDeck = resolveComponentDeckLevel(k, tf, eb, stacked);
+      const isUpper = stacked && resolvedDeck === "upper";
+      const baseY = isUpper
+        ? (deckTopY + spacerH + thickness + explodeGap * 1.4)
+        : (deckTopY + explodeGap * 0.45);
 
       let w = 20, l = 20, h = 10, col = 0x38bdf8, glbUrl = null, calKey = "";
       if (k === "battery") {
@@ -1627,7 +1640,6 @@ function build3DRobot(payload) {
     if (isLf) {
       const sensCal = getCalib("sensor:ir_array");
       const headDepth = parseFloat(inp.lfHeadDepth) || 18;
-      // Posisi Y2D pusat sensor tepat berada di tengah kepala sensor (selaras titik LED merah di editor 2D)
       const ySensor2D = lfM
         ? (lfM.headBackY + headDepth * 0.55)
         : (L / 2 + (parseFloat(inp.sensorOverhang) || 62) - 8);
