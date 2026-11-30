@@ -145,17 +145,38 @@
 
   .cam-capsule {
     position: absolute; bottom: 12px; right: 12px;
-    display: flex; flex-direction: column; gap: 3px;
-    background: rgba(17, 24, 39, 0.88); backdrop-filter: blur(8px);
-    border: 1px solid var(--border); border-radius: 8px; padding: 4px; z-index: 20;
+    display: flex; flex-direction: column; align-items: flex-end; gap: 6px;
+    z-index: 25;
+  }
+  .cam-fab {
+    width: 38px; height: 38px; border-radius: 10px;
+    background: rgba(17, 24, 39, 0.9); backdrop-filter: blur(8px);
+    border: 1px solid var(--border); color: var(--text);
+    font-size: 16px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55); transition: 0.15s;
+  }
+  .cam-fab:hover, .cam-fab.open {
+    border-color: var(--accent); color: var(--accent); background: rgba(22, 32, 50, 0.98);
+  }
+  .cam-popover {
+    display: none; flex-direction: column; gap: 4px;
+    background: rgba(17, 24, 39, 0.95); backdrop-filter: blur(10px);
+    border: 1px solid var(--border); border-radius: 10px; padding: 6px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.72); min-width: 126px;
+  }
+  .cam-popover.open { display: flex; }
+  .cam-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 4px;
   }
   .cam-btn {
-    width: 34px; height: 28px; background: transparent; border: none; border-radius: 5px;
+    height: 28px; padding: 0 7px; background: rgba(30, 41, 59, 0.75);
+    border: 1px solid transparent; border-radius: 6px;
     color: var(--text); font-family: var(--font-mono); font-size: 10.5px; font-weight: 800;
-    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    cursor: pointer; display: flex; align-items: center; justify-content: center; transition: 0.15s;
   }
-  .cam-btn:hover { background: rgba(56, 189, 248, 0.2); color: var(--accent); }
-  .cam-sep { height: 1px; background: var(--border); margin: 1px 3px; }
+  .cam-btn:hover { background: rgba(56, 189, 248, 0.2); border-color: rgba(56, 189, 248, 0.45); color: var(--accent); }
+  .cam-sep { height: 1px; background: var(--border); margin: 2px 0; }
 
   .specs-bot {
     position: absolute; bottom: 12px; left: 12px;
@@ -181,6 +202,69 @@
     z-index: 25; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
   }
   .deck-popup span { font-family: var(--font-mono); font-size: 11px; font-weight: 700; color: var(--accent); }
+
+  /* OVERLAY CROP SNAPSHOT HD */
+  .crop-overlay {
+    position: absolute; inset: 0; z-index: 45; display: none;
+    pointer-events: auto; touch-action: none;
+  }
+  .crop-overlay.active { display: block; }
+  .crop-box {
+    position: absolute;
+    border: 2px solid #38bdf8;
+    box-shadow: 0 0 0 9999px rgba(5, 8, 15, 0.68), inset 0 0 0 1px rgba(255, 255, 255, 0.25);
+    cursor: move;
+  }
+  .crop-grid-lines {
+    position: absolute; inset: 0; pointer-events: none;
+    background-image:
+      linear-gradient(to right, rgba(255,255,255,0.16) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255,255,255,0.16) 1px, transparent 1px);
+    background-size: 33.333% 33.333%;
+  }
+  .crop-dim-badge {
+    position: absolute; top: -24px; left: 0;
+    background: #0284c7; color: #fff;
+    font-family: var(--font-mono); font-size: 10px; font-weight: 800;
+    padding: 2px 7px; border-radius: 4px; white-space: nowrap;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.5); pointer-events: none;
+  }
+  .crop-handle {
+    position: absolute; width: 14px; height: 14px;
+    background: #ffffff; border: 2px solid #0284c7; border-radius: 3px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.6);
+  }
+  .crop-handle.nw { top: -7px; left: -7px; cursor: nwse-resize; }
+  .crop-handle.n  { top: -7px; left: 50%; transform: translateX(-50%); cursor: ns-resize; }
+  .crop-handle.ne { top: -7px; right: -7px; cursor: nesw-resize; }
+  .crop-handle.e  { top: 50%; right: -7px; transform: translateY(-50%); cursor: ew-resize; }
+  .crop-handle.se { bottom: -7px; right: -7px; cursor: nwse-resize; }
+  .crop-handle.s  { bottom: -7px; left: 50%; transform: translateX(-50%); cursor: ns-resize; }
+  .crop-handle.sw { bottom: -7px; left: -7px; cursor: nesw-resize; }
+  .crop-handle.w  { top: 50%; left: -7px; transform: translateY(-50%); cursor: ew-resize; }
+
+  .crop-toolbar {
+    position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%);
+    background: rgba(17, 24, 39, 0.95); backdrop-filter: blur(10px);
+    border: 1px solid var(--border); border-radius: 10px;
+    padding: 6px 9px; display: flex; align-items: center; gap: 6px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.75); z-index: 48;
+    max-width: calc(100vw - 16px); flex-wrap: wrap; justify-content: center;
+  }
+  .crop-ratio-btn {
+    height: 28px; padding: 0 8px; border-radius: 5px;
+    background: #1e293b; border: 1px solid var(--border);
+    color: var(--muted); font-family: var(--font-mono); font-size: 10.5px; font-weight: 700;
+    cursor: pointer;
+  }
+  .crop-ratio-btn:hover { color: var(--text); border-color: var(--accent); }
+  .crop-ratio-btn.active { background: rgba(56, 189, 248, 0.2); border-color: var(--accent); color: var(--accent); }
+  .crop-chk-label {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 10.5px; font-weight: 700; color: var(--text);
+    padding: 0 4px; cursor: pointer; white-space: nowrap;
+  }
+  .crop-chk-label input { accent-color: var(--accent); width: 14px; height: 14px; cursor: pointer; }
 
   /* MODAL KALIBRASI & CEK 3D KOMPONEN */
   .calib-backdrop {
@@ -297,6 +381,7 @@
     <span class="proj-name" id="projectTitle" title="Nama Desain Aktif">Memuat Desain...</span>
   </div>
   <div class="header-right">
+    <button type="button" class="btn btn-success" onclick="startCaptureCropMode()" title="Ambil Foto Snapshot HD dengan Area Crop"><span>📸</span><span class="wa-label-desktop">Capture HD</span></button>
     <button type="button" class="btn" onclick="openCalibModal()" title="Cek, Putar, Upload GLB & Push ke GitHub"><span>🎛️</span><span class="wa-label-desktop">Cek 3D Komponen</span></button>
     <button type="button" class="btn" onclick="syncFromLocalStorage(true)" title="Muat ulang desain terbaru dari Editor 2D"><span>🔄</span><span class="wa-label-desktop">Sync 2D</span></button>
     <a href="https://wa.me/628551291055?text=Halo%20DmarchX%20Robotic%2C%20saya%20ingin%20bertanya%20tentang%20RoboCAD%203D%20Viewer" target="_blank" rel="noopener noreferrer" class="btn btn-wa" title="Hubungi DmarchX Robotic via WhatsApp"><span>💬</span><span class="wa-label-desktop">Kontak</span></a>
@@ -380,14 +465,49 @@
   <div class="specs-bot" id="specsCard">Menunggu data proyek...</div>
   <div class="hint-bot">🖱️ Drag Kiri: Putar 3D • Drag Kanan / 2 Jari: Geser • Scroll / Pinch: Zoom</div>
 
-  <div class="cam-capsule">
-    <button type="button" class="cam-btn" onclick="setPresetView('iso')" title="Isometric 3D">ISO</button>
-    <button type="button" class="cam-btn" onclick="setPresetView('top')" title="Tampak Atas">TOP</button>
-    <button type="button" class="cam-btn" onclick="setPresetView('front')" title="Tampak Depan">FRT</button>
-    <button type="button" class="cam-btn" onclick="setPresetView('side')" title="Tampak Samping">SIDE</button>
-    <div class="cam-sep"></div>
-    <button type="button" class="cam-btn" onclick="zoomCam(0.84)" title="Zoom In">+</button>
-    <button type="button" class="cam-btn" onclick="zoomCam(1.18)" title="Zoom Out">−</button>
+  <div class="cam-capsule" onclick="event.stopPropagation()">
+    <div class="cam-popover" id="popCamMenu">
+      <div class="hud-pop-title" style="padding:0 2px;">Sudut Kamera</div>
+      <div class="cam-grid">
+        <button type="button" class="cam-btn" onclick="setPresetView('iso');closeDropdowns()" title="Isometric 3D">ISO</button>
+        <button type="button" class="cam-btn" onclick="setPresetView('top');closeDropdowns()" title="Tampak Atas">TOP</button>
+        <button type="button" class="cam-btn" onclick="setPresetView('front');closeDropdowns()" title="Tampak Depan">FRT</button>
+        <button type="button" class="cam-btn" onclick="setPresetView('side');closeDropdowns()" title="Tampak Samping">SIDE</button>
+      </div>
+      <div class="cam-sep"></div>
+      <div class="cam-grid">
+        <button type="button" class="cam-btn" onclick="zoomCam(0.84)" title="Zoom In">➕ Zoom</button>
+        <button type="button" class="cam-btn" onclick="zoomCam(1.18)" title="Zoom Out">➖ Out</button>
+      </div>
+    </div>
+    <button type="button" class="cam-fab" id="trigCamMenu" onclick="toggleDropdown('popCamMenu', event)" title="Kontrol Kamera & Zoom">🎥</button>
+  </div>
+
+  <!-- OVERLAY CROP INTERAKTIF UNTUK SNAPSHOT HD -->
+  <div class="crop-overlay" id="cropOverlay">
+    <div class="crop-box" id="cropBox">
+      <div class="crop-grid-lines"></div>
+      <div class="crop-dim-badge" id="cropDimBadge">HD • 1920 × 1080 px</div>
+      <div class="crop-handle nw" data-dir="nw"></div>
+      <div class="crop-handle n"  data-dir="n"></div>
+      <div class="crop-handle ne" data-dir="ne"></div>
+      <div class="crop-handle e"  data-dir="e"></div>
+      <div class="crop-handle se" data-dir="se"></div>
+      <div class="crop-handle s"  data-dir="s"></div>
+      <div class="crop-handle sw" data-dir="sw"></div>
+      <div class="crop-handle w"  data-dir="w"></div>
+    </div>
+    <div class="crop-toolbar" onclick="event.stopPropagation()">
+      <button type="button" class="crop-ratio-btn active" id="ratioFree" onclick="setCropAspectRatio(0, 'ratioFree')">Bebas</button>
+      <button type="button" class="crop-ratio-btn" id="ratio1x1" onclick="setCropAspectRatio(1, 'ratio1x1')">1:1</button>
+      <button type="button" class="crop-ratio-btn" id="ratio16x9" onclick="setCropAspectRatio(16/9, 'ratio16x9')">16:9</button>
+      <button type="button" class="crop-ratio-btn" id="ratio4x3" onclick="setCropAspectRatio(4/3, 'ratio4x3')">4:3</button>
+      <label class="crop-chk-label" title="Hilangkan latar belakang saat disimpan ke PNG">
+        <input type="checkbox" id="cropTransparentBg"> Transparan
+      </label>
+      <button type="button" class="btn btn-success" style="height:30px;padding:0 11px;" onclick="executeHdSnapshot()">📸 Ambil Gambar HD</button>
+      <button type="button" class="btn" style="height:30px;padding:0 9px;" onclick="cancelCaptureCropMode()">✕ Batal</button>
+    </div>
   </div>
 
   <canvas id="glCanvas"></canvas>
@@ -1164,7 +1284,7 @@ const opts = { parts: true, wheels: true, wire: true, grid: true, explode: false
 
 const viewportEl = document.getElementById("viewport");
 const canvas = document.getElementById("glCanvas");
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true, alpha: true, powerPreference: "high-performance" });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.setSize(viewportEl.clientWidth || window.innerWidth, viewportEl.clientHeight || (window.innerHeight - 48));
 renderer.shadowMap.enabled = true;
@@ -2004,13 +2124,13 @@ window.toggleDropdown = (menuId, ev) => {
   window.closeDropdowns();
   if (!wasOpen) {
     el.classList.add("open");
-    const trigMap = { popViewMenu: "trigViewMenu", popMatMenu: "trigMatMenu", popBgMenu: "trigBgMenu" };
+    const trigMap = { popViewMenu: "trigViewMenu", popMatMenu: "trigMatMenu", popBgMenu: "trigBgMenu", popCamMenu: "trigCamMenu" };
     if (trigMap[menuId]) document.getElementById(trigMap[menuId])?.classList.add("open");
   }
 };
 
 window.closeDropdowns = () => {
-  document.querySelectorAll(".dropdown-menu, .hud-popover, .hud-trigger").forEach(m => m.classList.remove("open"));
+  document.querySelectorAll(".dropdown-menu, .hud-popover, .hud-trigger, .cam-popover, .cam-fab").forEach(m => m.classList.remove("open"));
 };
 window.addEventListener("click", window.closeDropdowns);
 
@@ -2548,7 +2668,225 @@ window.addEventListener("resize", () => {
   camera.aspect = w / Math.max(1, h);
   camera.updateProjectionMatrix();
   renderer.setSize(w, h);
+  if (cropState.active) clampAndRenderCropBox();
 });
+
+// ============================================================================
+// FITUR SNAPSHOT / CAPTURE HD DENGAN BINGKAI CROP INTERAKTIF
+// ============================================================================
+const cropOverlayEl = document.getElementById("cropOverlay");
+const cropBoxEl = document.getElementById("cropBox");
+const cropDimBadgeEl = document.getElementById("cropDimBadge");
+const cropState = {
+  active: false,
+  x: 60,
+  y: 50,
+  w: 320,
+  h: 240,
+  aspect: 0,
+  dragMode: null,
+  startMouseX: 0,
+  startMouseY: 0,
+  startRect: { x: 0, y: 0, w: 0, h: 0 }
+};
+
+function getHdOutputScale() {
+  const maxDim = Math.max(cropState.w, cropState.h, 1);
+  return Math.max(2, Math.min(3.5, 2160 / maxDim));
+}
+
+function clampAndRenderCropBox() {
+  const vw = viewportEl.clientWidth || window.innerWidth;
+  const vh = viewportEl.clientHeight || (window.innerHeight - 48);
+  const minSize = 64;
+
+  cropState.w = Math.max(minSize, Math.min(vw - 16, cropState.w));
+  cropState.h = Math.max(minSize, Math.min(vh - 70, cropState.h));
+  if (cropState.aspect > 0) {
+    cropState.h = cropState.w / cropState.aspect;
+    if (cropState.h > vh - 70) {
+      cropState.h = vh - 70;
+      cropState.w = cropState.h * cropState.aspect;
+    }
+  }
+  cropState.x = Math.max(8, Math.min(vw - cropState.w - 8, cropState.x));
+  cropState.y = Math.max(8, Math.min(vh - cropState.h - 62, cropState.y));
+
+  cropBoxEl.style.left = `${Math.round(cropState.x)}px`;
+  cropBoxEl.style.top = `${Math.round(cropState.y)}px`;
+  cropBoxEl.style.width = `${Math.round(cropState.w)}px`;
+  cropBoxEl.style.height = `${Math.round(cropState.h)}px`;
+
+  const hdScale = getHdOutputScale();
+  const outW = Math.round(cropState.w * hdScale);
+  const outH = Math.round(cropState.h * hdScale);
+  cropDimBadgeEl.textContent = `HD • ${outW} × ${outH} px`;
+}
+
+window.startCaptureCropMode = () => {
+  window.closeDropdowns();
+  window.hideCtxDeckPopup();
+  const vw = viewportEl.clientWidth || window.innerWidth;
+  const vh = viewportEl.clientHeight || (window.innerHeight - 48);
+
+  cropState.active = true;
+  cropState.aspect = 0;
+  cropState.w = Math.min(vw * 0.72, 640);
+  cropState.h = Math.min(vh * 0.68, 480);
+  cropState.x = (vw - cropState.w) / 2;
+  cropState.y = Math.max(14, (vh - cropState.h) / 2 - 14);
+
+  document.querySelectorAll(".crop-ratio-btn").forEach(b => b.classList.remove("active"));
+  document.getElementById("ratioFree")?.classList.add("active");
+
+  cropOverlayEl.classList.add("active");
+  clampAndRenderCropBox();
+  showToast("✂️ Geser atau tarik sudut kotak untuk mengatur area foto HD");
+};
+
+window.cancelCaptureCropMode = () => {
+  cropState.active = false;
+  cropState.dragMode = null;
+  cropOverlayEl.classList.remove("active");
+};
+
+window.setCropAspectRatio = (ratio, btnId) => {
+  cropState.aspect = ratio;
+  document.querySelectorAll(".crop-ratio-btn").forEach(b => b.classList.remove("active"));
+  document.getElementById(btnId)?.classList.add("active");
+  const cx = cropState.x + cropState.w / 2;
+  const cy = cropState.y + cropState.h / 2;
+  if (ratio > 0) {
+    cropState.h = cropState.w / ratio;
+  }
+  cropState.x = cx - cropState.w / 2;
+  cropState.y = cy - cropState.h / 2;
+  clampAndRenderCropBox();
+};
+
+cropOverlayEl.addEventListener("pointerdown", e => {
+  const handle = e.target.closest(".crop-handle");
+  const isBox = e.target === cropBoxEl || cropBoxEl.contains(e.target);
+  if (!handle && !isBox) return;
+
+  e.preventDefault();
+  e.stopPropagation();
+  cropState.dragMode = handle ? handle.dataset.dir : "move";
+  cropState.startMouseX = e.clientX;
+  cropState.startMouseY = e.clientY;
+  cropState.startRect = { x: cropState.x, y: cropState.y, w: cropState.w, h: cropState.h };
+  try { cropOverlayEl.setPointerCapture(e.pointerId); } catch (err) {}
+});
+
+cropOverlayEl.addEventListener("pointermove", e => {
+  if (!cropState.dragMode) return;
+  const dx = e.clientX - cropState.startMouseX;
+  const dy = e.clientY - cropState.startMouseY;
+  const sr = cropState.startRect;
+  const vw = viewportEl.clientWidth || window.innerWidth;
+  const vh = viewportEl.clientHeight || (window.innerHeight - 48);
+  const minS = 64;
+
+  if (cropState.dragMode === "move") {
+    cropState.x = Math.max(8, Math.min(vw - sr.w - 8, sr.x + dx));
+    cropState.y = Math.max(8, Math.min(vh - sr.h - 62, sr.y + dy));
+  } else {
+    let nx = sr.x, ny = sr.y, nw = sr.w, nh = sr.h;
+    const dir = cropState.dragMode;
+
+    if (dir.includes("e")) nw = Math.max(minS, Math.min(vw - sr.x - 8, sr.w + dx));
+    if (dir.includes("s")) nh = Math.max(minS, Math.min(vh - sr.y - 62, sr.h + dy));
+    if (dir.includes("w")) {
+      const maxLeft = sr.x + sr.w - minS;
+      nx = Math.max(8, Math.min(maxLeft, sr.x + dx));
+      nw = sr.w + (sr.x - nx);
+    }
+    if (dir.includes("n")) {
+      const maxTop = sr.y + sr.h - minS;
+      ny = Math.max(8, Math.min(maxTop, sr.y + dy));
+      nh = sr.h + (sr.y - ny);
+    }
+
+    if (cropState.aspect > 0) {
+      if (dir === "n" || dir === "s") {
+        nw = nh * cropState.aspect;
+        nx = sr.x + (sr.w - nw) / 2;
+      } else {
+        nh = nw / cropState.aspect;
+        if (dir.includes("n")) ny = sr.y + (sr.h - nh);
+      }
+    }
+
+    cropState.x = nx;
+    cropState.y = ny;
+    cropState.w = nw;
+    cropState.h = nh;
+  }
+  clampAndRenderCropBox();
+});
+
+const stopCropDrag = e => {
+  cropState.dragMode = null;
+  try { cropOverlayEl.releasePointerCapture(e.pointerId); } catch (err) {}
+};
+cropOverlayEl.addEventListener("pointerup", stopCropDrag);
+cropOverlayEl.addEventListener("pointercancel", stopCropDrag);
+
+window.executeHdSnapshot = () => {
+  const vw = viewportEl.clientWidth || window.innerWidth;
+  const vh = viewportEl.clientHeight || (window.innerHeight - 48);
+  const hdScale = getHdOutputScale();
+  const transparentBg = Boolean(document.getElementById("cropTransparentBg")?.checked);
+
+  const prevPixelRatio = renderer.getPixelRatio();
+  const prevBg = scene.background;
+  const prevGridVis = gridHelper.visible;
+
+  try {
+    if (transparentBg) {
+      scene.background = null;
+      gridHelper.visible = false;
+    }
+
+    renderer.setPixelRatio(hdScale);
+    renderer.setSize(vw, vh, false);
+    renderer.render(scene, camera);
+
+    const sx = Math.round(cropState.x * hdScale);
+    const sy = Math.round(cropState.y * hdScale);
+    const sw = Math.max(16, Math.round(cropState.w * hdScale));
+    const sh = Math.max(16, Math.round(cropState.h * hdScale));
+
+    const outCanvas = document.createElement("canvas");
+    outCanvas.width = sw;
+    outCanvas.height = sh;
+    const outCtx = outCanvas.getContext("2d");
+    outCtx.drawImage(renderer.domElement, sx, sy, sw, sh, 0, 0, sw, sh);
+
+    const safeProj = ((currentPayload && currentPayload.name) || "RoboCAD_3D").replace(/[^a-zA-Z0-9_-]/g, "_");
+    outCanvas.toBlob(blob => {
+      if (!blob) return showToast("⚠️ Gagal memproses gambar HD.");
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${safeProj}_HD_${sw}x${sh}.png`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1200);
+      showToast(`📸 Snapshot HD (${sw}×${sh} px) berhasil diunduh!`);
+      window.cancelCaptureCropMode();
+    }, "image/png");
+  } catch (err) {
+    showToast("⚠️ Error Capture HD: " + (err.message || err));
+  } finally {
+    scene.background = prevBg;
+    gridHelper.visible = prevGridVis;
+    renderer.setPixelRatio(prevPixelRatio);
+    renderer.setSize(vw, vh, false);
+    renderer.render(scene, camera);
+  }
+};
 
 let toastTimer = null;
 function showToast(msg) {
