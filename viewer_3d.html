@@ -223,8 +223,84 @@
 <script type="module">
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 const STORAGE_LAST_KEY = "robocad2d_last_active_v1";
+const GLB_ASSETS = {
+  n20: './assets/N20.glb',
+  ga12_enc: './assets/N20.glb',
+  drv8833: './assets/drv8833.glb',
+  esp32_c3: './assets/esp32c3.glb',
+  tt_motor_lurus: './assets/gearbox TT yellow.glb',
+  tt_motor_siku: './assets/gearbox TT yellow.glb',
+  tt_motor_vertikal: './assets/gearbox TT yellow.glb'
+};
+const gltfLoader = new GLTFLoader();
+const glbCache = new Map();
+
+function loadGlbModel(url) {
+  if (!url) return Promise.resolve(null);
+  if (glbCache.has(url)) {
+    const cached = glbCache.get(url);
+    return cached instanceof Promise ? cached : Promise.resolve(cached ? cached.clone(true) : null);
+  }
+  const p = new Promise(resolve => {
+    gltfLoader.load(
+      url,
+      gltf => {
+        const sceneObj = gltf.scene;
+        sceneObj.traverse(child => {
+          if (child.isMesh) {
+            child.castShadow = true;
+            child.receiveShadow = true;
+          }
+        });
+        glbCache.set(url, sceneObj);
+        resolve(sceneObj.clone(true));
+      },
+      undefined,
+      () => {
+        glbCache.set(url, null);
+        resolve(null);
+      }
+    );
+  });
+  glbCache.set(url, p);
+  return p;
+}
+
+function fitGlbToBounds(rawModel, targetSize, optsAlign = {}) {
+  const wrapper = new THREE.Group();
+  const model = rawModel.clone(true);
+
+  if (optsAlign.rx) model.rotation.x += optsAlign.rx;
+  if (optsAlign.ry) model.rotation.y += optsAlign.ry;
+  if (optsAlign.rz) model.rotation.z += optsAlign.rz;
+  model.updateMatrixWorld(true);
+
+  const box = new THREE.Box3().setFromObject(model);
+  const size = new THREE.Vector3();
+  box.getSize(size);
+
+  if (size.x > 0 && size.y > 0 && size.z > 0) {
+    if (optsAlign.uniformScale) {
+      const s = Math.min(targetSize.x / size.x, targetSize.y / size.y, targetSize.z / size.z);
+      model.scale.set(s, s, s);
+    } else {
+      model.scale.set(targetSize.x / size.x, targetSize.y / size.y, targetSize.z / size.z);
+    }
+  }
+
+  model.updateMatrixWorld(true);
+  const scaledBox = new THREE.Box3().setFromObject(model);
+  const center = new THREE.Vector3();
+  scaledBox.getCenter(center);
+
+  // Pusatkan X & Z, lalu ratakan bagian bawah (min.y) ke Y = 0
+  model.position.set(-center.x, -scaledBox.min.y, -center.z);
+  wrapper.add(model);
+  return wrapper;
+}
 const MOTOR_DB = {
   n20: { name: "N20 Micro Metal", l: 24, w: 12, h: 10, gbLen: 9, shaftD: 3 },
   ga12_enc: { name: "GA12-N20 Encoder", l: 32, w: 12, h: 10, gbLen: 10, shaftD: 3 },
@@ -986,39 +1062,85 @@ function buildRobot3D(payload) {
       if (opts.parts) {
         const mountEdge = dir * (W / 2 - (inboard ? wellW : 0));
         const mGrp = new THREE.Group();
+        const glbMotorUrl = GLB_ASSETS[mKey];
 
-        if (motor.isTT) {
-          const boxGeo = new THREE.BoxGeometry(motor.l, motor.h, motor.w);
-          const boxMesh = new THREE.Mesh(boxGeo, motorBodyMat);
-          boxMesh.position.set(mountEdge - dir * (motor.l / 2), axleY3D, -ay);
-          boxMesh.castShadow = true;
-          addEdges(boxMesh, 0x713f12, 0.5);
-          mGrp.add(boxMesh);
+        const addProceduralMotor = () => {
+          if (motor.isTT) {
+            const boxGeo = new THREE.BoxGeometry(motor.l, motor.h, motor.w);
+            const boxMesh = new THREE.Mesh(boxGeo, motorBodyMat);
+            boxMesh.position.set(mountEdge - dir * (motor.l / 2), axleY3D, -ay);
+            boxMesh.castShadow = true;
+            addEdges(boxMesh, 0x713f12, 0.5);
+            mGrp.add(boxMesh);
+          } else {
+            const gbL = motor.gbLen || motor.l * 0.4;
+            const bodyL = Math.max(8, motor.l - gbL);
+            const gbGeo = new THREE.CylinderGeometry(motor.w / 2, motor.w / 2, gbL, 20);
+            gbGeo.rotateZ(Math.PI / 2);
+            const gbMesh = new THREE.Mesh(gbGeo, gbMat);
+            gbMesh.position.set(mountEdge - dir * (gbL / 2), axleY3D, -ay);
+            gbMesh.castShadow = true;
+            addEdges(gbMesh, 0x78350f, 0.4);
+            mGrp.add(gbMesh);
+
+            const bodyGeo = new THREE.CylinderGeometry(motor.w * 0.46, motor.w * 0.46, bodyL, 20);
+            bodyGeo.rotateZ(Math.PI / 2);
+            const bodyMesh = new THREE.Mesh(bodyGeo, motorBodyMat);
+            bodyMesh.position.set(mountEdge - dir * (gbL + bodyL / 2), axleY3D, -ay);
+            bodyMesh.castShadow = true;
+            mGrp.add(bodyMesh);
+          }
+
+          const shaftLen = Math.abs(wx - mountEdge);
+          const shaftGeo = new THREE.CylinderGeometry(motor.shaftD / 2, motor.shaftD / 2, shaftLen, 12);
+          shaftGeo.rotateZ(Math.PI / 2);
+          const shaftMesh = new THREE.Mesh(shaftGeo, shaftMat);
+          shaftMesh.position.set((mountEdge + wx) / 2, axleY3D, -ay);
+          mGrp.add(shaftMesh);
+        };
+
+        if (glbMotorUrl) {
+          const buildToken = currentPayload;
+          loadGlbModel(glbMotorUrl).then(rawGlb => {
+            if (currentPayload !== buildToken || !opts.parts) return;
+            if (!rawGlb) {
+              addProceduralMotor();
+              return;
+            }
+            const probeBox = new THREE.Box3().setFromObject(rawGlb);
+            const pSize = new THREE.Vector3();
+            probeBox.getSize(pSize);
+
+            // Deteksi sumbu terpanjang model GLB agar selaras dengan arah melintang sasis (sumbu X)
+            let rotY = 0, rotX = 0, rotZ = 0;
+            if (mKey === 'tt_motor_vertikal') {
+              if (pSize.y < Math.max(pSize.x, pSize.z)) rotZ = Math.PI / 2;
+            } else {
+              if (pSize.z > pSize.x && pSize.z >= pSize.y) rotY = Math.PI / 2;
+              else if (pSize.y > pSize.x && pSize.y > pSize.z) rotZ = Math.PI / 2;
+            }
+            // Balik orientasi poros menghadap keluar (dir = -1 kiri, dir = +1 kanan)
+            if (dir === -1) rotY += Math.PI;
+
+            const fitted = fitGlbToBounds(
+              rawGlb,
+              { x: motor.l, y: motor.h, z: motor.w },
+              { rx: rotX, ry: rotY, rz: rotZ, uniformScale: false }
+            );
+            const yBaseMotor = mKey === 'tt_motor_vertikal' ? deckTopY : Math.max(deckTopY, axleY3D - motor.h / 2);
+            fitted.position.set(mountEdge - dir * (motor.l / 2), yBaseMotor, -ay);
+            mGrp.add(fitted);
+
+            const shaftLen = Math.abs(wx - mountEdge);
+            const shaftGeo = new THREE.CylinderGeometry(motor.shaftD / 2, motor.shaftD / 2, shaftLen, 12);
+            shaftGeo.rotateZ(Math.PI / 2);
+            const shaftMesh = new THREE.Mesh(shaftGeo, shaftMat);
+            shaftMesh.position.set((mountEdge + wx) / 2, axleY3D, -ay);
+            mGrp.add(shaftMesh);
+          });
         } else {
-          const gbL = motor.gbLen || motor.l * 0.4;
-          const bodyL = Math.max(8, motor.l - gbL);
-          const gbGeo = new THREE.CylinderGeometry(motor.w / 2, motor.w / 2, gbL, 20);
-          gbGeo.rotateZ(Math.PI / 2);
-          const gbMesh = new THREE.Mesh(gbGeo, gbMat);
-          gbMesh.position.set(mountEdge - dir * (gbL / 2), axleY3D, -ay);
-          gbMesh.castShadow = true;
-          addEdges(gbMesh, 0x78350f, 0.4);
-          mGrp.add(gbMesh);
-
-          const bodyGeo = new THREE.CylinderGeometry(motor.w * 0.46, motor.w * 0.46, bodyL, 20);
-          bodyGeo.rotateZ(Math.PI / 2);
-          const bodyMesh = new THREE.Mesh(bodyGeo, motorBodyMat);
-          bodyMesh.position.set(mountEdge - dir * (gbL + bodyL / 2), axleY3D, -ay);
-          bodyMesh.castShadow = true;
-          mGrp.add(bodyMesh);
+          addProceduralMotor();
         }
-
-        const shaftLen = Math.abs(wx - mountEdge);
-        const shaftGeo = new THREE.CylinderGeometry(motor.shaftD / 2, motor.shaftD / 2, shaftLen, 12);
-        shaftGeo.rotateZ(Math.PI / 2);
-        const shaftMesh = new THREE.Mesh(shaftGeo, shaftMat);
-        shaftMesh.position.set((mountEdge + wx) / 2, axleY3D, -ay);
-        mGrp.add(shaftMesh);
 
         robotGroup.add(mGrp);
       }
@@ -1027,19 +1149,59 @@ function buildRobot3D(payload) {
 
   // 4. MODUL ELEKTRONIK (BATERAI, MCU, DRIVER, REGULATOR)
   if (opts.parts) {
-    const placeModule = (w, l, h, x2d, y2d, rotDeg, colorHex, onUpper, labelColor = 0xffffff) => {
+    const placeModule = (w, l, h, x2d, y2d, rotDeg, colorHex, onUpper, labelColor = 0xffffff, glbUrl = null) => {
       if (w <= 0 || l <= 0) return;
       const rot = (rotDeg || 0) % 180 !== 0;
       const mw = rot ? l : w, ml = rot ? w : l;
       const baseY = onUpper ? (upperDeckTopY + explodeLift * 1.45) : (deckTopY + explodeLift * 0.65);
-      const geo = new THREE.BoxGeometry(mw, h, ml);
-      const mat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.35, metalness: 0.25 });
-      const mesh = new THREE.Mesh(geo, mat);
-      mesh.position.set(x2d, baseY + h / 2, -y2d);
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
-      addEdges(mesh, labelColor, 0.5);
-      robotGroup.add(mesh);
+
+      const addBoxFallback = () => {
+        const geo = new THREE.BoxGeometry(mw, h, ml);
+        const mat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.35, metalness: 0.25 });
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.position.set(x2d, baseY + h / 2, -y2d);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        addEdges(mesh, labelColor, 0.5);
+        robotGroup.add(mesh);
+      };
+
+      if (glbUrl) {
+        const buildToken = currentPayload;
+        loadGlbModel(glbUrl).then(rawGlb => {
+          if (currentPayload !== buildToken || !opts.parts) return;
+          if (!rawGlb) {
+            addBoxFallback();
+            return;
+          }
+          const probeBox = new THREE.Box3().setFromObject(rawGlb);
+          const pSize = new THREE.Vector3();
+          probeBox.getSize(pSize);
+
+          // Jika model GLB berdiri vertikal (tinggi Y jauh lebih besar dari footprint X/Z), rebahkan datar ke atas PCB
+          let rx = 0;
+          if (pSize.y > Math.max(pSize.x, pSize.z) * 1.4) rx = -Math.PI / 2;
+
+          // Selaraskan sisi panjang model GLB dengan sisi panjang target (l) sebelum dirotasi komponen
+          const postBox = new THREE.Box3().setFromObject(rawGlb.clone(true).rotateX(rx));
+          const postSize = new THREE.Vector3();
+          postBox.getSize(postSize);
+          const modelIsLongX = postSize.x > postSize.z;
+          const targetIsLongX = l > w;
+          const alignY = (modelIsLongX !== targetIsLongX) ? Math.PI / 2 : 0;
+          const totalRotY = alignY - THREE.MathUtils.degToRad(rotDeg || 0);
+
+          const fitted = fitGlbToBounds(
+            rawGlb,
+            { x: mw, y: h, z: ml },
+            { rx, ry: totalRotY, uniformScale: false }
+          );
+          fitted.position.set(x2d, baseY, -y2d);
+          robotGroup.add(fitted);
+        });
+      } else {
+        addBoxFallback();
+      }
     };
 
     // Baterai (Selalu di dek bawah untuk CoG rendah)
@@ -1055,14 +1217,16 @@ function buildRobot3D(payload) {
     placeModule(bw, bl, bCell.h, tr.battery.x, tr.battery.y, tr.battery.rot, 0x9333ea, false, 0xe9d5ff);
 
     // MCU
-    const mcu = MCU_DB[inp.mcuPreset] || MCU_DB.esp32_devkit;
-    placeModule(mcu.w, mcu.l, mcu.h, tr.mcu.x, tr.mcu.y, tr.mcu.rot, 0xdb2777, stacked, 0xfbcfe8);
+    const mcuKey = inp.mcuPreset || 'esp32_devkit';
+    const mcu = MCU_DB[mcuKey] || MCU_DB.esp32_devkit;
+    placeModule(mcu.w, mcu.l, mcu.h, tr.mcu.x, tr.mcu.y, tr.mcu.rot, 0xdb2777, stacked, 0xfbcfe8, GLB_ASSETS[mcuKey]);
 
     // Driver 1 & 2
-    const drv = DRIVER_DB[inp.driverPreset] || DRIVER_DB.tb6612;
-    placeModule(drv.w, drv.l, drv.h, tr.driver.x, tr.driver.y, tr.driver.rot, 0x0891b2, stacked, 0xa5f3fc);
+    const drvKey = inp.driverPreset || 'tb6612';
+    const drv = DRIVER_DB[drvKey] || DRIVER_DB.tb6612;
+    placeModule(drv.w, drv.l, drv.h, tr.driver.x, tr.driver.y, tr.driver.rot, 0x0891b2, stacked, 0xa5f3fc, GLB_ASSETS[drvKey]);
     if ((parseInt(inp.driverCount) || 1) >= 2 && tr.driver2) {
-      placeModule(drv.w, drv.l, drv.h, tr.driver2.x, tr.driver2.y, tr.driver2.rot, 0x0e7490, stacked, 0xa5f3fc);
+      placeModule(drv.w, drv.l, drv.h, tr.driver2.x, tr.driver2.y, tr.driver2.rot, 0x0e7490, stacked, 0xa5f3fc, GLB_ASSETS[drvKey]);
     }
 
     // Regulator
