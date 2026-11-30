@@ -426,6 +426,7 @@ input[type="number"],input[type="text"],select{height:38px;font-size:12.5px}
             <div class="field"><label>Y (mm)</label><input type="number" id="compPosY" value="26" step="1" oninput="onManualPosInput()"></div>
             <div class="field"><label>Rotasi</label><button type="button" class="btn" style="height:36px;width:100%;" onclick="rotateSelectedComp()">🔄 <span id="compRotLabel">0°</span></button></div>
           </div>
+          <div class="field" id="compDeckRow" style="display:none;"><label>Level Deck</label><select id="compDeckSelect" onchange="onCompDeckChange()"><option value="lower">Deck 1 (Bawah)</option><option value="upper">Deck 2 (Atas)</option></select></div>
           <div class="nudge-pad">
             <button type="button" class="nudge-btn" onclick="nudgeComp(-1,0)">◀ X-</button>
             <button type="button" class="nudge-btn" onclick="nudgeComp(1,0)">X+ ▶</button>
@@ -453,6 +454,7 @@ input[type="number"],input[type="text"],select{height:38px;font-size:12.5px}
       </div>
       <div class="ctx-comp-bar" id="ctxCompBar">
         <span class="ctx-label" id="ctxCompLabel">🔋 Baterai</span>
+        <button type="button" class="ctx-btn" id="ctxDeckToggleBtn" style="display:none;" onclick="toggleSelectedCompDeck()" title="Pindah Deck 1 / Deck 2">Deck 1</button>
         <button type="button" class="ctx-btn" onclick="nudgeComp(-1,0)">◀</button>
         <button type="button" class="ctx-btn" onclick="nudgeComp(1,0)">▶</button>
         <button type="button" class="ctx-btn" onclick="nudgeComp(0,1)">▲</button>
@@ -587,7 +589,7 @@ deferredPrompt = null;
 
 const undoStack = [],
 layers = {dim:true,elec:true,cog:true,ortho:true,grid:true,cleanBlueprint:false},
-compTransform = {battery:{x:0,y:26,rot:0},mcu:{x:-20,y:-38,rot:0},driver:{x:20,y:-38,rot:0},driver2:{x:-20,y:-62,rot:0},reg:{x:18,y:-62,rot:90}},
+compTransform = {battery:{x:0,y:26,rot:0,deck:"lower"},mcu:{x:-20,y:-38,rot:0,deck:"lower"},driver:{x:20,y:-38,rot:0,deck:"lower"},driver2:{x:-20,y:-62,rot:0,deck:"lower"},reg:{x:18,y:-62,rot:90,deck:"lower"}},
 view = {zoom:2.3,baseFitZoom:2.3,panX:0,panY:0,mode:"none",dragTarget:null,dragOffsetX:0,dragOffsetY:0,lastX:0,lastY:0,pinchDist:0,userAdjusted:false},
 canvas = $("cadCanvas"),
 ctx = canvas.getContext("2d");
@@ -629,9 +631,54 @@ function hideCtxBar() {
   if (cb && window.innerWidth >= 768) cb.style.display = "block";
 }
 
+function getEffectiveCompDeck(key) {
+  if (!state || !state.stackedChassis) return "lower";
+  const tf = compTransform[key] || {};
+  if (tf.deck === "upper" || tf.deck === "lower") return tf.deck;
+  return key === "battery" ? "lower" : "upper";
+}
+
+function syncDeckControlsUI() {
+  const isStacked = Boolean(state && state.stackedChassis);
+  const deckRow = $("compDeckRow");
+  const deckSel = $("compDeckSelect");
+  const ctxBtn = $("ctxDeckToggleBtn");
+  const curDeck = getEffectiveCompDeck(selectedCompKey);
+
+  if (deckRow) deckRow.style.display = isStacked ? "flex" : "none";
+  if (deckSel) deckSel.value = curDeck;
+  if (ctxBtn) {
+    ctxBtn.style.display = isStacked ? "inline-flex" : "none";
+    ctxBtn.textContent = curDeck === "upper" ? "Deck 2 ▲" : "Deck 1 ▼";
+  }
+}
+
+function setSelectedCompDeck(newDeck) {
+  if (!state || !state.stackedChassis) return;
+  const targetDeck = newDeck === "upper" ? "upper" : "lower";
+  pushUndoSnapshot();
+  compTransform[selectedCompKey].deck = targetDeck;
+  syncDeckControlsUI();
+  computeGeometry();
+  renderCAD();
+  autoSaveLastState();
+  showToast(`📐 ${getCompDimensions(selectedCompKey).label} dipindah ke ${targetDeck === "upper" ? "Deck 2 (Atas)" : "Deck 1 (Bawah)"}`);
+}
+
+function onCompDeckChange() {
+  const sel = $("compDeckSelect");
+  if (sel) setSelectedCompDeck(sel.value);
+}
+
+function toggleSelectedCompDeck() {
+  const cur = getEffectiveCompDeck(selectedCompKey);
+  setSelectedCompDeck(cur === "upper" ? "lower" : "upper");
+}
+
 function showCtxBar(key) {
   const names = {battery:"🔋 Baterai",mcu:"🧠 MCU",driver:"🔌 Driver 1",driver2:"🔌 Driver 2",reg:"⚡ Regulator"};
   $("ctxCompLabel").textContent = names[key] || key;
+  syncDeckControlsUI();
   $("ctxCompBar").classList.add("visible");
   const cb = $("cursorBadge");
   if (cb) cb.style.display = "none";
@@ -1129,6 +1176,7 @@ function selectComp(key, updateUI = true) {
   selectedCompKey = key;
   ["battery","mcu","driver","driver2","reg"].forEach(k => { const b = $("tabComp_" + k); if (b) b.classList.toggle("active", k === key); });
   if (updateUI) { $("compPosX").value = Math.round(compTransform[key].x); $("compPosY").value = Math.round(compTransform[key].y); $("compRotLabel").textContent = `${compTransform[key].rot}°`; }
+  syncDeckControlsUI();
   renderCAD();
 }
 function onManualPosInput() { pushUndoSnapshot(); compTransform[selectedCompKey].x = parseFloat($("compPosX").value) || 0; compTransform[selectedCompKey].y = parseFloat($("compPosY").value) || 0; computeGeometry(); renderCAD(); autoSaveLastState(); }
@@ -1143,21 +1191,21 @@ function autoArrangeElectronics(doRender = true) {
 
   if (shape === "lf_tbone") {
     const lfM = getLfMetrics(), deckMidY = (lfM.deckBottomY + lfM.deckTopY) / 2, bottomRowY = Math.round(lfM.deckBottomY + Math.max(mcu.l, drv.l) / 2 + 5), spreadX = Math.min(W * .24, (mcu.w + drv.w) / 2 + 3);
-    compTransform.battery.x = 0; compTransform.battery.y = Math.round(deckMidY + (stackedChassis ? 6 : 12));
-    compTransform.mcu.x = Math.round(-spreadX); compTransform.mcu.y = stackedChassis ? Math.round(deckMidY - 12) : bottomRowY;
-    compTransform.driver.x = Math.round(spreadX); compTransform.driver.y = stackedChassis && !isDualDrv ? Math.round(deckMidY - 12) : bottomRowY;
-    if (isDualDrv) { compTransform.driver2.x = Math.round(spreadX); compTransform.driver2.y = Math.min(Math.round(lfM.deckTopY - drv.l / 2 - 4), bottomRowY + Math.round(drv.l + 4)); }
-    if (regPreset !== "none") { compTransform.reg.x = 0; compTransform.reg.y = Math.round(lfM.deckTopY - reg.l / 2 - 4); }
+    compTransform.battery.x = 0; compTransform.battery.y = Math.round(deckMidY + (stackedChassis ? 6 : 12)); compTransform.battery.deck = "lower";
+    compTransform.mcu.x = Math.round(-spreadX); compTransform.mcu.y = stackedChassis ? Math.round(deckMidY - 12) : bottomRowY; compTransform.mcu.deck = stackedChassis ? "upper" : "lower";
+    compTransform.driver.x = Math.round(spreadX); compTransform.driver.y = stackedChassis && !isDualDrv ? Math.round(deckMidY - 12) : bottomRowY; compTransform.driver.deck = stackedChassis ? "upper" : "lower";
+    if (isDualDrv) { compTransform.driver2.x = Math.round(spreadX); compTransform.driver2.y = Math.min(Math.round(lfM.deckTopY - drv.l / 2 - 4), bottomRowY + Math.round(drv.l + 4)); compTransform.driver2.deck = stackedChassis ? "upper" : "lower"; }
+    if (regPreset !== "none") { compTransform.reg.x = 0; compTransform.reg.y = Math.round(lfM.deckTopY - reg.l / 2 - 4); compTransform.reg.deck = stackedChassis ? "upper" : "lower"; }
   } else {
     const padEdge = stackedChassis ? 12 : 10, padGap = stackedChassis ? 8 : 6,
     topSafeY = (L / 2) - (role === "soccer" ? pocketDepth + (bat.l / 2) + (stackedChassis ? 8 : 7) : (bat.l / 2) + padEdge);
-    compTransform.battery.x = 0; compTransform.battery.y = Math.round(Math.max(-L * .08, Math.min(L * (stackedChassis ? .26 : .25), topSafeY)));
+    compTransform.battery.x = 0; compTransform.battery.y = Math.round(Math.max(-L * .08, Math.min(L * (stackedChassis ? .26 : .25), topSafeY))); compTransform.battery.deck = "lower";
     const rowY = Math.round(Math.max(-(L / 2) + Math.max(mcu.l, drv.l) / 2 + 12, compTransform.battery.y - (bat.l / 2) - Math.max(mcu.l, drv.l) / 2 - padGap)),
     spreadX = Math.min(W * (stackedChassis ? .22 : .2), (mcu.w + drv.w) / 2 + (stackedChassis ? 5 : 4));
-    compTransform.mcu.x = Math.round(-spreadX); compTransform.mcu.y = rowY;
-    compTransform.driver.x = Math.round(spreadX); compTransform.driver.y = rowY;
-    if (isDualDrv) { compTransform.driver2.x = Math.round(-spreadX); compTransform.driver2.y = Math.max(Math.round(-(L / 2) + drv.l / 2 + (stackedChassis ? 10 : 8)), rowY - Math.round(drv.l + (stackedChassis ? 6 : 5))); }
-    if (regPreset !== "none") { compTransform.reg.x = isDualDrv ? Math.round(spreadX) : 0; compTransform.reg.y = Math.max(Math.round(-(L / 2) + reg.l / 2 + (stackedChassis ? 10 : 8)), rowY - Math.round(Math.max(mcu.l, drv.l) / 2 + reg.l / 2 + (stackedChassis ? 6 : 5))); }
+    compTransform.mcu.x = Math.round(-spreadX); compTransform.mcu.y = rowY; compTransform.mcu.deck = stackedChassis ? "upper" : "lower";
+    compTransform.driver.x = Math.round(spreadX); compTransform.driver.y = rowY; compTransform.driver.deck = stackedChassis ? "upper" : "lower";
+    if (isDualDrv) { compTransform.driver2.x = Math.round(-spreadX); compTransform.driver2.y = Math.max(Math.round(-(L / 2) + drv.l / 2 + (stackedChassis ? 10 : 8)), rowY - Math.round(drv.l + (stackedChassis ? 6 : 5))); compTransform.driver2.deck = stackedChassis ? "upper" : "lower"; }
+    if (regPreset !== "none") { compTransform.reg.x = isDualDrv ? Math.round(spreadX) : 0; compTransform.reg.y = Math.max(Math.round(-(L / 2) + reg.l / 2 + (stackedChassis ? 10 : 8)), rowY - Math.round(Math.max(mcu.l, drv.l) / 2 + reg.l / 2 + (stackedChassis ? 6 : 5))); compTransform.reg.deck = stackedChassis ? "upper" : "lower"; }
   }
   selectComp(selectedCompKey, true);
   if (doRender) { computeGeometry(); renderCAD(); autoSaveLastState(); showToast("⚡ Komponen ditata rapi tanpa tabrakan!"); }
@@ -1351,8 +1399,8 @@ function computeGeometry() {
   if (state.regPreset !== "none") activeKeys.push("reg");
 
   const elecBoxes = activeKeys.map(k => {
-    const dim = getCompDimensions(k), cx = compTransform[k].x, cy = compTransform[k].y;
-    return {key:k,label:dim.label,color:dim.color,weight:dim.weight,deckLevel:(state.stackedChassis && k !== "battery") ? "upper" : "lower",cx,cy,w:dim.w,l:dim.l,xMin:cx-dim.w/2,xMax:cx+dim.w/2,yMin:cy-dim.l/2,yMax:cy+dim.l/2,colliding:false,outOfBounds:false};
+    const dim = getCompDimensions(k), cx = compTransform[k].x, cy = compTransform[k].y, deckLevel = getEffectiveCompDeck(k);
+    return {key:k,label:dim.label,color:dim.color,weight:dim.weight,deckLevel,cx,cy,w:dim.w,l:dim.l,xMin:cx-dim.w/2,xMax:cx+dim.w/2,yMin:cy-dim.l/2,yMax:cy+dim.l/2,colliding:false,outOfBounds:false};
   });
 
   let elecCollision = false, elecOutOfBounds = false;
