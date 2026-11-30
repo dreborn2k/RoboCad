@@ -1183,7 +1183,337 @@ function fitGlbToBounds(rawModel, targetSize, optsAlign = {}) {
   clone.rotation.order = "YXZ";
   clone.rotation.set(rx, ry, rz);
   clone.updateMatrixWorld(true);
-// ... existing code ... -->
+
+  const box = new THREE.Box3().setFromObject(clone);
+  const size = new THREE.Vector3();
+  const center = new THREE.Vector3();
+  box.getSize(size);
+  box.getCenter(center);
+
+  const sxBase = size.x > 1e-4 ? targetSize.x / size.x : 1;
+  const syBase = size.y > 1e-4 ? targetSize.y / size.y : 1;
+  const szBase = size.z > 1e-4 ? targetSize.z / size.z : 1;
+
+  let sx = sxBase * (optsAlign.sx || 1);
+  let sy = syBase * (optsAlign.sy || 1);
+  let sz = szBase * (optsAlign.sz || 1);
+
+  if (optsAlign.uniformScale) {
+    const u = Math.min(sx, sy, sz);
+    sx = sy = sz = u;
+  }
+
+  clone.scale.set(sx, sy, sz);
+  clone.updateMatrixWorld(true);
+
+  const scaledBox = new THREE.Box3().setFromObject(clone);
+  const scaledCenter = new THREE.Vector3();
+  scaledBox.getCenter(scaledCenter);
+
+  clone.position.set(
+    -scaledCenter.x + (optsAlign.ox || 0),
+    -scaledBox.min.y + (optsAlign.oy || 0),
+    -scaledCenter.z + (optsAlign.oz || 0)
+  );
+
+  clone.traverse(node => {
+    if (node.isMesh) {
+      node.castShadow = true;
+      node.receiveShadow = true;
+    }
+  });
+
+  wrapper.add(clone);
+  return wrapper;
+}
+
+function clearGroup(grp) {
+  while (grp.children.length > 0) {
+    const child = grp.children[0];
+    grp.remove(child);
+    child.traverse(n => {
+      if (n.geometry && !n.geometry.userData?.shared) n.geometry.dispose();
+    });
+  }
+}
+
+function tagObjectWithCompKey(obj, compKey) {
+  obj.userData.compKey = compKey;
+  obj.traverse(n => { n.userData.compKey = compKey; });
+}
+
+function resolveComponentDeckLevel(k, tf, eb, stacked) {
+  if (!stacked) return "lower";
+  if (tf && (tf.deck === "upper" || tf.deck === "lower")) return tf.deck;
+  if (eb && (eb.deckLevel === "upper" || eb.deckLevel === "lower")) return eb.deckLevel;
+  return k === "battery" ? "lower" : "upper";
+}
+
+function createExtrudedPlateMesh(outerPts, holesList, cutoutsList, thickness, matCfg, addEdges = true) {
+  if (!outerPts || outerPts.length < 3) {
+    return new THREE.Mesh(
+      new THREE.BoxGeometry(100, thickness, 100),
+      new THREE.MeshStandardMaterial({ color: matCfg.color })
+    );
+  }
+
+  const shape = new THREE.Shape();
+  shape.moveTo(outerPts[0].x, outerPts[0].y);
+  for (let i = 1; i < outerPts.length; i++) {
+    shape.lineTo(outerPts[i].x, outerPts[i].y);
+  }
+  shape.closePath();
+
+  (cutoutsList || []).forEach(cPts => {
+    if (!cPts || cPts.length < 3) return;
+    const holePath = new THREE.Path();
+    holePath.moveTo(cPts[0].x, cPts[0].y);
+    for (let i = 1; i < cPts.length; i++) holePath.lineTo(cPts[i].x, cPts[i].y);
+    holePath.closePath();
+    shape.holes.push(holePath);
+  });
+
+  (holesList || []).forEach(h => {
+    const r = Math.max(0.4, (h.d || 3) / 2);
+    const circlePath = new THREE.Path();
+    circlePath.absarc(h.x, h.y, r, 0, Math.PI * 2, true);
+    shape.holes.push(circlePath);
+  });
+
+  const extrudeGeo = new THREE.ExtrudeGeometry(shape, {
+    depth: thickness,
+    bevelEnabled: false,
+    curveSegments: 16
+  });
+  extrudeGeo.rotateX(-Math.PI / 2);
+
+  const mat = new THREE.MeshStandardMaterial({
+    color: matCfg.color,
+    opacity: matCfg.opacity,
+    transparent: matCfg.transparent,
+    roughness: matCfg.roughness,
+    metalness: matCfg.metalness
+  });
+
+  const mesh = new THREE.Mesh(extrudeGeo, mat);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+
+  if (addEdges) {
+    const edges = new THREE.LineSegments(
+      new THREE.EdgesGeometry(extrudeGeo, 25),
+      new THREE.LineBasicMaterial({ color: matCfg.edge })
+    );
+    mesh.add(edges);
+  }
+  return mesh;
+}
+
+function createWheelMesh3D(wheelDia, wheelWidth, tireType = "omni") {
+  const grp = new THREE.Group();
+  const rOut = wheelDia / 2;
+  const rRim = rOut * 0.62;
+
+  const tireColor = tireType === "silicone" ? 0x10b981 : (tireType === "foam" ? 0x0284c7 : (tireType === "omni" ? 0x1e293b : 0x334155));
+  const tireMat = new THREE.MeshStandardMaterial({ color: tireColor, roughness: 0.75, metalness: 0.1 });
+  const tireGeo = new THREE.CylinderGeometry(rOut, rOut, wheelWidth, 32);
+  tireGeo.rotateZ(Math.PI / 2);
+  const tireMesh = new THREE.Mesh(tireGeo, tireMat);
+  tireMesh.castShadow = true;
+  tireMesh.receiveShadow = true;
+  grp.add(tireMesh);
+
+  const rimMat = new THREE.MeshStandardMaterial({
+    color: tireType === "omni" ? 0xf59e0b : 0xe2e8f0,
+    roughness: 0.35,
+    metalness: 0.55
+  });
+  const rimGeo = new THREE.CylinderGeometry(rRim, rRim, wheelWidth + 0.6, 24);
+  rimGeo.rotateZ(Math.PI / 2);
+  grp.add(new THREE.Mesh(rimGeo, rimMat));
+
+  const hubGeo = new THREE.CylinderGeometry(rRim * 0.35, rRim * 0.35, wheelWidth + 2.2, 16);
+  hubGeo.rotateZ(Math.PI / 2);
+  grp.add(new THREE.Mesh(hubGeo, new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4, metalness: 0.7 })));
+
+  if (tireType === "omni") {
+    const rollerCount = 10;
+    const rollerMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.85 });
+    for (let i = 0; i < rollerCount; i++) {
+      const ang = (Math.PI * 2 * i) / rollerCount;
+      const rMesh = new THREE.Mesh(new THREE.CylinderGeometry(rOut * 0.14, rOut * 0.14, wheelWidth * 0.45, 10), rollerMat);
+      rMesh.position.set(0, Math.sin(ang) * (rOut * 0.92), Math.cos(ang) * (rOut * 0.92));
+      rMesh.rotation.x = ang;
+      grp.add(rMesh);
+    }
+  }
+  return grp;
+}
+
+function createDefaultFallbackPayload() {
+  const L = 175, W = 165, hl = L / 2, hw = W / 2;
+  return {
+    name: "Soccer_4WD_Default",
+    inputs: {
+      robotRole: "soccer",
+      chassisShape: "chamfer",
+      chassisLength: L,
+      chassisWidth: W,
+      chassisThickness: "3.0",
+      stackedChassis: false,
+      spacerHeight: 25,
+      driveType: "4wd",
+      wheelMountPos: "inboard",
+      motorPreset: "jga25_370",
+      wheelDia: 48,
+      wheelWidth: 19,
+      tireType: "omni",
+      batteryType: "liion_18650",
+      batteryCount: "2",
+      mcuPreset: "esp32_devkit",
+      driverPreset: "tb6612",
+      driverCount: "2",
+      regPreset: "mt3608"
+    },
+    compTransform: {
+      battery: { x: 0, y: 26, rot: 0, deck: "lower" },
+      mcu: { x: -20, y: -38, rot: 0, deck: "lower" },
+      driver: { x: 20, y: -38, rot: 0, deck: "lower" },
+      driver2: { x: -20, y: -62, rot: 0, deck: "lower" },
+      reg: { x: 18, y: -62, rot: 90, deck: "lower" }
+    },
+    cadPolygons: {
+      outer: [
+        { x: -hw, y: -hl }, { x: hw, y: -hl },
+        { x: hw, y: hl }, { x: -hw, y: hl }
+      ],
+      inner: [],
+      holes: [],
+      upper: null,
+      exactLayout: {
+        wheelCenterX: 70,
+        axlesY: [45, -45],
+        wellWidth: 25,
+        wellLength: 54,
+        tireElev: { tireR: 24, axleHeightAboveDeck: 15, groundClearance: 6, topAboveDeck: 39 },
+        motorBoxes: [
+          { id: "ML_0", side: "L", ay: 45, flipDir: 1, xMin: -57.5, xMax: -5.5, yMin: 32.5, yMax: 57.5 },
+          { id: "MR_0", side: "R", ay: 45, flipDir: 1, xMin: 5.5, xMax: 57.5, yMin: 32.5, yMax: 57.5 },
+          { id: "ML_1", side: "L", ay: -45, flipDir: 1, xMin: -57.5, xMax: -5.5, yMin: -57.5, yMax: -32.5 },
+          { id: "MR_1", side: "R", ay: -45, flipDir: 1, xMin: 5.5, xMax: 57.5, yMin: -57.5, yMax: -32.5 }
+        ],
+        motorSpec: { l: 52, w: 25, h: 25, gbLen: 21, shaftD: 4, form: "cyl" },
+        batterySpec: { w: 41.8, l: 70, h: 18.4, count: 2, layout: "side_by_side", isPack: false, cellW: 18.4, cellL: 65 },
+        elecBoxes: [
+          { key: "battery", cx: 0, cy: 26, w: 41.8, l: 70, deckLevel: "lower" },
+          { key: "mcu", cx: -20, cy: -38, w: 28, l: 51.5, deckLevel: "lower" },
+          { key: "driver", cx: 20, cy: -38, w: 20.5, l: 20.5, deckLevel: "lower" },
+          { key: "driver2", cx: -20, cy: -62, w: 20.5, l: 20.5, deckLevel: "lower" },
+          { key: "reg", cx: 18, cy: -62, w: 36, l: 17, deckLevel: "lower" }
+        ]
+      }
+    }
+  };
+}
+
+function build3DRobot(payload) {
+  if (!payload || !payload.inputs) return;
+  currentPayload = payload;
+  clearGroup(robotGroup);
+
+  const inp = payload.inputs;
+  const polyData = payload.cadPolygons || createDefaultFallbackPayload().cadPolygons;
+  const layout = polyData.exactLayout || createDefaultFallbackPayload().cadPolygons.exactLayout;
+
+  const L = parseFloat(inp.chassisLength) || 175;
+  const W = parseFloat(inp.chassisWidth) || 165;
+  const thickness = parseFloat(inp.chassisThickness) || 3.0;
+  const wheelDia = parseFloat(inp.wheelDia) || 48;
+  const wheelWidth = parseFloat(inp.wheelWidth) || 19;
+  const tireType = inp.tireType || "omni";
+  const stacked = Boolean(inp.stackedChassis);
+  const spacerH = parseFloat(inp.spacerHeight) || 25;
+  const explodeGap = opts.explode ? 26 : 0;
+
+  const tireElev = layout.tireElev || {
+    tireR: wheelDia / 2,
+    axleHeightAboveDeck: Math.max(8, wheelDia * 0.32),
+    groundClearance: Math.max(4, wheelDia * 0.14)
+  };
+  const deckBotY = Math.max(2, tireElev.groundClearance);
+  const deckTopY = deckBotY + thickness;
+  const axleY3D = wheelDia / 2;
+
+  document.getElementById("projectTitle").textContent = payload.name || "RoboCAD_3D";
+  document.getElementById("specsCard").innerHTML =
+    `Sasis: <strong>${L}×${W}×${thickness}mm</strong> ${stacked ? "(2-Deck)" : ""}<br>` +
+    `Penggerak: <strong>${(inp.driveType || "4wd").toUpperCase()}</strong> • Ban: <strong>Ø${wheelDia}×${wheelWidth}mm</strong>`;
+
+  const matCfg = CHASSIS_MATS[currentMatKey] || CHASSIS_MATS.acrylic;
+
+  // 1. Plat Sasis Utama (Deck 1 / Bawah)
+  const lowerPlate = createExtrudedPlateMesh(
+    polyData.outer,
+    polyData.holes || [],
+    polyData.inner || [],
+    thickness,
+    matCfg,
+    opts.wire
+  );
+  lowerPlate.position.y = deckBotY;
+  robotGroup.add(lowerPlate);
+
+  // 2. Plat Sasis Atas & 4× Standoff Spacer (jika 2-Deck Stacked)
+  if (stacked && polyData.upper) {
+    const upperPlate = createExtrudedPlateMesh(
+      polyData.upper.outer,
+      polyData.upper.holes || [],
+      polyData.upper.cutouts || [],
+      thickness,
+      matCfg,
+      opts.wire
+    );
+    upperPlate.position.y = deckTopY + spacerH + explodeGap * 1.4;
+    robotGroup.add(upperPlate);
+
+    const spacerMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.85, roughness: 0.25 });
+    const spGeo = new THREE.CylinderGeometry(2.6, 2.6, spacerH, 6);
+    (polyData.upper.holes || []).forEach(h => {
+      const spMesh = new THREE.Mesh(spGeo, spacerMat);
+      spMesh.position.set(h.x, deckTopY + spacerH / 2 + explodeGap * 0.7, -h.y);
+      spMesh.castShadow = true;
+      robotGroup.add(spMesh);
+    });
+  }
+
+  // 3. Roda & Ban (Kiri & Kanan)
+  const wheelCenterX = layout.wheelCenterX || (W / 2 - 12);
+  const axlesY = layout.axlesY || [0];
+
+  if (opts.wheels) {
+    axlesY.forEach(ay => {
+      [-1, 1].forEach(dir => {
+        const wMesh = createWheelMesh3D(wheelDia, wheelWidth, tireType);
+        wMesh.position.set(dir * (wheelCenterX + explodeGap * 0.65), axleY3D, -ay);
+        robotGroup.add(wMesh);
+      });
+    });
+  }
+
+  // 4. Dinamo, Elektronik, Ball Caster & Sensor Array
+  if (opts.parts) {
+    const mKey = inp.motorPreset || "jga25_370";
+    const motor = layout.motorSpec || MOTOR_SPECS[mKey] || MOTOR_SPECS.jga25_370;
+    const motorCal = getCalib(`motor:${mKey}`);
+    const glbMotorUrl = customGlbUrls[`motor:${mKey}`] || GLB_ASSETS[mKey] || null;
+
+    const motorBaseY = mKey === "tt_motor_vertikal"
+      ? (deckTopY + explodeGap * 0.45)
+      : Math.max(deckTopY, axleY3D - motor.w / 2) + explodeGap * 0.45;
+
+    const bodyMat = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.35, metalness: 0.45 });
+    const shaftMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.25, metalness: 0.88 });
+
     (layout.motorBoxes || []).forEach(mb => {
       const mGrp = new THREE.Group();
       const dir = mb.side === "R" ? 1 : -1;
