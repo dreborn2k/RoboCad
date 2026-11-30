@@ -130,6 +130,15 @@
     pointer-events: none; white-space: nowrap; z-index: 15;
   }
 
+  .deck-popup {
+    position: absolute; left: 50%; bottom: 48px; transform: translateX(-50%);
+    background: rgba(17, 24, 39, 0.94); backdrop-filter: blur(8px);
+    border: 1px solid rgba(56, 189, 248, 0.55); border-radius: 9px;
+    padding: 6px 10px; display: none; align-items: center; gap: 7px;
+    z-index: 25; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+  }
+  .deck-popup span { font-family: var(--font-mono); font-size: 11px; font-weight: 700; color: var(--accent); }
+
   /* MODAL KALIBRASI & CEK 3D KOMPONEN */
   .calib-backdrop {
     position: fixed; inset: 0; background: rgba(5, 8, 15, 0.74);
@@ -278,6 +287,13 @@
       <button type="button" class="pill" id="matAlu" onclick="setMaterial('alu')">Aluminium</button>
       <button type="button" class="pill" id="matPcb" onclick="setMaterial('pcb')">FR4 PCB</button>
     </div>
+  </div>
+
+  <div class="deck-popup" id="ctxDeckPopup">
+    <span id="ctxDeckObjName">🔋 Baterai</span>
+    <button type="button" class="btn" id="btnPickDeck1" style="height:26px;padding:0 8px;" onclick="setPickedObjDeck('lower')">Deck 1 (Bawah)</button>
+    <button type="button" class="btn" id="btnPickDeck2" style="height:26px;padding:0 8px;" onclick="setPickedObjDeck('upper')">Deck 2 (Atas)</button>
+    <button type="button" class="btn" style="height:26px;padding:0 7px;" onclick="hideCtxDeckPopup()">✕</button>
   </div>
 
   <div class="specs-bot" id="specsCard">Menunggu data proyek...</div>
@@ -1322,6 +1338,13 @@ function resolveComponentDeckLevel(k, tf, eb, stacked) {
   return k === "battery" ? "lower" : "upper";
 }
 
+function tagObjectWithCompKey(obj, key) {
+  obj.traverse(c => {
+    if (!c.userData) c.userData = {};
+    c.userData.compKey = key;
+  });
+}
+
 function build3DRobot(payload) {
   if (!payload || !payload.inputs) payload = createDefaultFallbackPayload();
   currentPayload = payload;
@@ -1356,7 +1379,8 @@ function build3DRobot(payload) {
   document.getElementById("projectTitle").textContent = payload.name || "RoboCAD_Design";
   document.getElementById("specsCard").innerHTML =
     `Dimensi: <strong>${L}×${W}×${thickness}mm</strong> • Roda: <strong>Ø${wheelDia}×${wheelWidth}mm</strong><br>` +
-    `Dinamo: <strong>${MOTOR_SPECS[mKey]?.name || mKey}</strong> • Deck: <strong>${stacked ? `2-Deck (+${spacerH}mm)` : "Single Deck"}</strong>`;
+    `Dinamo: <strong>${MOTOR_SPECS[mKey]?.name || mKey}</strong> • Deck: <strong>${stacked ? `2-Deck (+${spacerH}mm)` : "Single Deck"}</strong>` +
+    (stacked ? `<br><span style="color:#38bdf8;">💡 Klik modul elektronik untuk pindah Deck 1 / Deck 2</span>` : "");
 
   const matSpec = CHASSIS_MATS[currentMatKey] || CHASSIS_MATS.acrylic;
 
@@ -1540,6 +1564,7 @@ function build3DRobot(payload) {
           if (isRot90) batGrp.rotation.y = Math.PI / 2;
           batGrp.scale.set(compCal.sx || 1, compCal.sy || 1, compCal.sz || 1);
           batGrp.position.set(x2d + (compCal.ox || 0), baseY + (compCal.oy || 0), -y2d - (compCal.oz || 0));
+          tagObjectWithCompKey(batGrp, k);
           robotGroup.add(batGrp);
           return;
         }
@@ -1552,6 +1577,7 @@ function build3DRobot(payload) {
         if (opts.wire) {
           mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: 0xf8fafc })));
         }
+        tagObjectWithCompKey(mesh, k);
         robotGroup.add(mesh);
       };
 
@@ -1579,6 +1605,7 @@ function build3DRobot(payload) {
             }
           );
           fitted.position.set(x2d, baseY, -y2d);
+          tagObjectWithCompKey(fitted, k);
           robotGroup.add(fitted);
         });
       } else {
@@ -1625,9 +1652,10 @@ function build3DRobot(payload) {
             ry: align.ry + THREE.MathUtils.degToRad(casterCal.ry || 0),
             rz: align.rz + THREE.MathUtils.degToRad(casterCal.rz || 0),
             sx: casterCal.sx, sy: casterCal.sy, sz: casterCal.sz,
-            ox: casterCal.ox || 0, oy: casterCal.oy || 0, oz: -(casterCal.oz || 0)
+            ox: casterCal.ox || 0, oy: (casterCal.oy || 0) - targetB.y, oz: -(casterCal.oz || 0),
+            uniformScale: false
           });
-          fitted.position.set(0, -explodeGap * 0.4, -cCenterY2D);
+          fitted.position.set(0, deckBotY - explodeGap * 0.4, -cCenterY2D);
           robotGroup.add(fitted);
         });
       } else {
@@ -1636,692 +1664,167 @@ function build3DRobot(payload) {
     }
 
     if (isLf) {
-      const sensCal = getCalib("sensor:ir_array");
+      const sensorCal = getCalib("sensor:ir_array");
       const headDepth = parseFloat(inp.lfHeadDepth) || 18;
-      const ySensor2D = lfM
-        ? (lfM.headBackY + headDepth * 0.55)
+      const headCenterY2D = lfM
+        ? (lfM.headFrontY - headDepth / 2)
         : (L / 2 + (parseFloat(inp.sensorOverhang) || 62) - 8);
 
       const sGrp = createProceduralSensorArray3D(inp, lfM);
       sGrp.rotation.set(
-        THREE.MathUtils.degToRad(sensCal.rx || 0),
-        THREE.MathUtils.degToRad(sensCal.ry || 0),
-        THREE.MathUtils.degToRad(sensCal.rz || 0)
+        THREE.MathUtils.degToRad(sensorCal.rx || 0),
+        THREE.MathUtils.degToRad(sensorCal.ry || 0),
+        THREE.MathUtils.degToRad(sensorCal.rz || 0)
       );
-      sGrp.scale.set(sensCal.sx || 1, sensCal.sy || 1, sensCal.sz || 1);
-      sGrp.position.set(sensCal.ox || 0, deckBotY + explodeGap * 0.3 + (sensCal.oy || 0), -ySensor2D - (sensCal.oz || 0));
+      sGrp.scale.set(sensorCal.sx || 1, sensorCal.sy || 1, sensorCal.sz || 1);
+      sGrp.position.set(sensorCal.ox || 0, deckBotY - explodeGap * 0.35 + (sensorCal.oy || 0), -headCenterY2D - (sensorCal.oz || 0));
       robotGroup.add(sGrp);
     }
   }
 }
 
-// --- INSPEKTOR & KALIBRASI 3D MASING-MASING KOMPONEN ---
-let calibRenderer = null, calibScene = null, calibCamera = null, calibControls = null, calibStageGroup = null, calibAnimId = null;
+// --- PICKING DECK 1 / DECK 2 DI VIEWPORT 3D ---
+const raycaster = new THREE.Raycaster();
+const pointerNDC = new THREE.Vector2();
+let pickedCompKey = null;
+let pointerDownPos = { x: 0, y: 0 };
 
-function getCalibTargetSpec(fullKey) {
-  const [cat, key] = fullKey.split(":");
-  if (cat === "motor") {
-    const m = MOTOR_SPECS[key] || MOTOR_SPECS.jga25_370;
-    return { cat, key, name: m.name, x: m.l, y: m.h, z: m.w, color: 0xfacc15, isVert: key === "tt_motor_vertikal" };
+function updatePickedDeckPopupUI() {
+  const popup = document.getElementById("ctxDeckPopup");
+  const isStacked = Boolean(currentPayload && currentPayload.inputs && currentPayload.inputs.stackedChassis);
+  if (!popup || !pickedCompKey || !isStacked) {
+    if (popup) popup.style.display = "none";
+    return;
   }
-  if (cat === "mcu") {
-    const m = ELEC_SPECS.mcu[key] || ELEC_SPECS.mcu.esp32_devkit;
-    return { cat, key, name: key.toUpperCase(), x: m.w, y: m.h, z: m.l, color: m.color, isVert: false };
-  }
-  if (cat === "driver") {
-    const d = ELEC_SPECS.driver[key] || ELEC_SPECS.driver.tb6612;
-    return { cat, key, name: key.toUpperCase(), x: d.w, y: d.h, z: d.l, color: d.color, isVert: false };
-  }
-  if (cat === "bat") {
-    const b = ELEC_SPECS.bat[key] || ELEC_SPECS.bat.liion_2s;
-    return { cat, key, name: key.toUpperCase(), x: b.w, y: b.h, z: b.l, color: b.color, isVert: false, isLiIon: b.isLiIon, cells: b.cells };
-  }
-  if (cat === "sensor") {
-    const inp = (currentPayload && currentPayload.inputs) || {};
-    const ch = parseInt(inp.sensorChannels) || 8;
-    const barW = parseFloat(inp.sensorBarWidth) || 96;
-    const headDepth = parseFloat(inp.lfHeadDepth) || 18;
-    return { cat, key, name: `IR SENSOR ARRAY (${ch} CH)`, x: barW, y: 8, z: headDepth, color: 0x0f172a, isVert: false, channels: ch };
-  }
-  if (cat === "mech") {
-    const m = ELEC_SPECS.mech[key] || ELEC_SPECS.mech.ball_caster;
-    return { cat, key, name: "BALL CASTER", x: m.w, y: m.h, z: m.l, color: m.color, isVert: false };
-  }
-  const r = ELEC_SPECS.reg[key] || ELEC_SPECS.reg.mt3608;
-  return { cat, key, name: key.toUpperCase(), x: r.w, y: r.h, z: r.l, color: r.color, isVert: false };
+  const tf = (currentPayload.compTransform && currentPayload.compTransform[pickedCompKey]) || {};
+  const eb = ((currentPayload.cadPolygons && currentPayload.cadPolygons.exactLayout && currentPayload.cadPolygons.exactLayout.elecBoxes) || []).find(item => item.key === pickedCompKey);
+  const curDeck = resolveComponentDeckLevel(pickedCompKey, tf, eb, true);
+  const labels = { battery: "🔋 Baterai", mcu: "🧠 MCU", driver: "🔌 Driver 1", driver2: "🔌 Driver 2", reg: "⚡ Regulator" };
+  document.getElementById("ctxDeckObjName").textContent = labels[pickedCompKey] || pickedCompKey;
+
+  const b1 = document.getElementById("btnPickDeck1");
+  const b2 = document.getElementById("btnPickDeck2");
+  if (b1) b1.classList.toggle("btn-primary", curDeck === "lower");
+  if (b2) b2.classList.toggle("btn-primary", curDeck === "upper");
+  popup.style.display = "flex";
 }
 
-function initCalibViewport() {
-  if (calibRenderer) return;
-  const cCanvas = document.getElementById("calibCanvas");
-  const wrap = document.getElementById("calibPreviewWrap");
-  calibRenderer = new THREE.WebGLRenderer({ canvas: cCanvas, antialias: true });
-  calibRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  calibRenderer.setSize(wrap.clientWidth || 360, wrap.clientHeight || 320);
+window.hideCtxDeckPopup = () => {
+  pickedCompKey = null;
+  const popup = document.getElementById("ctxDeckPopup");
+  if (popup) popup.style.display = "none";
+};
 
-  calibScene = new THREE.Scene();
-  calibScene.background = new THREE.Color(0x080c14);
-  calibScene.add(new THREE.GridHelper(120, 12, 0x1e3a5f, 0x131c31));
-  calibScene.add(new THREE.AxesHelper(35));
-
-  calibScene.add(new THREE.AmbientLight(0xffffff, 0.85));
-  const l1 = new THREE.DirectionalLight(0xffffff, 1.2);
-  l1.position.set(60, 90, 70);
-  calibScene.add(l1);
-  const l2 = new THREE.DirectionalLight(0x38bdf8, 0.55);
-  l2.position.set(-60, 40, -60);
-  calibScene.add(l2);
-
-  calibCamera = new THREE.PerspectiveCamera(40, (wrap.clientWidth || 360) / Math.max(1, wrap.clientHeight || 320), 0.5, 800);
-  calibCamera.position.set(55, 48, 65);
-
-  calibControls = new OrbitControls(calibCamera, cCanvas);
-  calibControls.enableDamping = true;
-  calibControls.target.set(0, 8, 0);
-
-  calibStageGroup = new THREE.Group();
-  calibScene.add(calibStageGroup);
-}
-
-function updateCalibAssetStatusUI(fullKey) {
-  const isInternalSensor = fullKey === "sensor:ir_array";
-  const uploadRow = document.getElementById("customGlbUploadRow");
-  const internalNote = document.getElementById("internalOnlyNote");
-  const ghBox = document.querySelector(".gh-sync-box");
-
-  if (uploadRow) uploadRow.style.display = isInternalSensor ? "none" : "grid";
-  if (internalNote) internalNote.style.display = isInternalSensor ? "block" : "none";
-  if (ghBox) ghBox.style.display = isInternalSensor ? "none" : "flex";
-
-  const hasCustom = !isInternalSensor && Boolean(customGlbUrls[fullKey]);
-  const badge = document.getElementById("customAssetBadge");
-  const btnDel = document.getElementById("btnRemoveCustomGlb");
-  const noteEl = document.getElementById("assetTargetPathNote");
-  const targetFile = SUGGESTED_ASSET_FILENAMES[fullKey] || `${fullKey.split(":")[1]}.glb`;
-
-  if (badge) {
-    badge.style.display = hasCustom ? "inline" : "none";
-    badge.textContent = hasCustom ? `💾 ${customGlbMeta[fullKey] || "Custom GLB"}` : "";
-  }
-  if (btnDel) btnDel.style.display = hasCustom ? "inline-flex" : "none";
-  if (noteEl && !isInternalSensor) {
-    noteEl.innerHTML = `Target file di repo: <code>assets/${targetFile}</code> (Langsung commit & deploy GitHub Pages)`;
-  }
-}
-
-function renderCalibPreview() {
-  if (!calibStageGroup) return;
-  clearGroup(calibStageGroup);
-
-  const fullKey = document.getElementById("calibCompSelect").value;
-  updateCalibAssetStatusUI(fullKey);
-
-  const spec = getCalibTargetSpec(fullKey);
-  const cal = getCalib(fullKey);
-
-  const refGeo = new THREE.BoxGeometry(spec.x, spec.y, spec.z);
-  const refEdges = new THREE.EdgesGeometry(refGeo);
-  const refBox = new THREE.LineSegments(refEdges, new THREE.LineBasicMaterial({ color: 0x38bdf8 }));
-  refBox.position.y = spec.y / 2;
-  calibStageGroup.add(refBox);
-
-  const glbUrl = fullKey === "sensor:ir_array" ? null : (customGlbUrls[fullKey] || GLB_ASSETS[spec.key] || null);
-  const infoEl = document.getElementById("calibInfoText");
-
-  const addFallbackPreview = () => {
-    if (spec.cat === "bat") {
-      const bSpec = spec.isLiIon
-        ? { w: spec.x, l: spec.z, h: spec.y, count: spec.cells, layout: "side_by_side", isPack: false, cellW: 18.4, cellL: 65 }
-        : { w: spec.x, l: spec.z, h: spec.y, count: 1, layout: "single_pack", isPack: true, cells: spec.cells };
-      const bTypeStr = spec.isLiIon ? "liion_18650" : (spec.cells === 3 ? "lipo_3s_850" : (spec.cells === 1 ? "lipo_1s" : "lipo_2s_1000"));
-      const bGrp = createProceduralBattery3D(bSpec, { batteryType: bTypeStr, batteryCount: spec.cells });
-      bGrp.rotation.set(THREE.MathUtils.degToRad(cal.rx), THREE.MathUtils.degToRad(cal.ry), THREE.MathUtils.degToRad(cal.rz));
-      bGrp.scale.set(cal.sx, cal.sy, cal.sz);
-      bGrp.position.set(cal.ox, cal.oy, -cal.oz);
-      calibStageGroup.add(bGrp);
-      infoEl.innerHTML = `Target CAD 2D: <b>${spec.x}×${spec.z}×${spec.y} mm</b> (Model 3D Baterai ${spec.cells}S)<br>Kotak Cyan = Batas CAD 2D | Bisa upload .GLB kustom`;
-      return;
-    }
-    if (spec.cat === "mech" && spec.key === "ball_caster") {
-      const cGrp = createProceduralBallCaster3D(8, spec.y, 3, 12, 12);
-      cGrp.rotation.set(THREE.MathUtils.degToRad(cal.rx), THREE.MathUtils.degToRad(cal.ry), THREE.MathUtils.degToRad(cal.rz));
-      cGrp.scale.set(cal.sx, cal.sy, cal.sz);
-      cGrp.position.set(cal.ox, spec.y + cal.oy, -cal.oz);
-      calibStageGroup.add(cGrp);
-      infoEl.innerHTML = `Target CAD 2D: <b>${spec.x}×${spec.z}×${spec.y} mm</b> (Ball Caster 3D)<br>Kotak Cyan = Batas CAD 2D | Bisa upload .GLB kustom`;
-      return;
-    }
-    if (spec.cat === "sensor" && spec.key === "ir_array") {
-      const inp = (currentPayload && currentPayload.inputs) || {};
-      const lfM = (currentPayload && currentPayload.cadPolygons && currentPayload.cadPolygons.lfMetrics) || null;
-      const ch = parseInt(inp.sensorChannels) || 8;
-      const shapeMode = inp.sensorShape || "straight";
-      const sGrp = createProceduralSensorArray3D({ sensorChannels: ch, sensorBarWidth: spec.x, lfHeadDepth: spec.z, sensorShape: shapeMode, sensorCurveDeg: inp.sensorCurveDeg, sensorCurveDir: inp.sensorCurveDir }, lfM);
-      sGrp.rotation.set(THREE.MathUtils.degToRad(cal.rx), THREE.MathUtils.degToRad(cal.ry), THREE.MathUtils.degToRad(cal.rz));
-      sGrp.scale.set(cal.sx, cal.sy, cal.sz);
-      sGrp.position.set(cal.ox, 4 + cal.oy, -cal.oz);
-      calibStageGroup.add(sGrp);
-      infoEl.innerHTML = `Render Internal Dinamis: <b>${ch} Channel (${shapeMode === "curved" ? "Melengkung" : "Lurus"})</b> • ${spec.x}×${spec.z} mm<br>Otomatis menyesuaikan jumlah sensor & bentuk dari desain 2D`;
-      return;
-    }
-    const geo = new THREE.BoxGeometry(spec.x * cal.sx, spec.y * cal.sy, spec.z * cal.sz);
-    const mat = new THREE.MeshStandardMaterial({ color: spec.color, roughness: 0.4, metalness: 0.25, transparent: true, opacity: 0.85 });
-    const m = new THREE.Mesh(geo, mat);
-    m.rotation.set(THREE.MathUtils.degToRad(cal.rx), THREE.MathUtils.degToRad(cal.ry), THREE.MathUtils.degToRad(cal.rz));
-    m.position.set(cal.ox, (spec.y * cal.sy) / 2 + cal.oy, -cal.oz);
-    calibStageGroup.add(m);
-    infoEl.innerHTML = `Target CAD 2D: <b>${spec.x}×${spec.z}×${spec.y} mm</b> (Mode Box 3D)<br>Kotak Cyan = Batas CAD 2D | Upload .GLB lalu klik Push ke GitHub`;
-  };
-
-  if (glbUrl) {
-    loadGlbModel(glbUrl).then(rawGlb => {
-      if (document.getElementById("calibCompSelect").value !== fullKey) return;
-      if (!rawGlb) { addFallbackPreview(); return; }
-      const align = resolveAxisAlignment(rawGlb, { x: spec.x, y: spec.y, z: spec.z }, spec.isVert);
-      const fitted = fitGlbToBounds(
-        rawGlb,
-        { x: spec.x, y: spec.y, z: spec.z },
-        {
-          rx: align.rx + THREE.MathUtils.degToRad(cal.rx),
-          ry: align.ry + THREE.MathUtils.degToRad(cal.ry),
-          rz: align.rz + THREE.MathUtils.degToRad(cal.rz),
-          sx: cal.sx, sy: cal.sy, sz: cal.sz,
-          ox: cal.ox, oy: cal.oy, oz: -cal.oz,
-          uniformScale: false
-        }
-      );
-      calibStageGroup.add(fitted);
-      infoEl.innerHTML = `Target CAD 2D: <b>${spec.x}×${spec.z}×${spec.y} mm</b> (Model .GLB Aktif)<br>Pastikan objek 3D pas di dalam kotak wireframe <b>Cyan</b>`;
-    });
+window.setPickedObjDeck = targetDeck => {
+  if (!pickedCompKey || !currentPayload || !currentPayload.inputs || !currentPayload.inputs.stackedChassis) return;
+  const deckVal = targetDeck === "upper" ? "upper" : "lower";
+  if (!currentPayload.compTransform) currentPayload.compTransform = {};
+  if (!currentPayload.compTransform[pickedCompKey]) {
+    currentPayload.compTransform[pickedCompKey] = { x: 0, y: 0, rot: 0, deck: deckVal };
   } else {
-    addFallbackPreview();
+    currentPayload.compTransform[pickedCompKey].deck = deckVal;
   }
-}
-
-window.openCalibModal = () => {
-  closeDropdowns();
-  document.getElementById("calibBackdrop").classList.add("show");
-  initCalibViewport();
-  loadGhSettings();
-
-  if (currentPayload && currentPayload.inputs) {
-    const inp = currentPayload.inputs;
-    const sel = document.getElementById("calibCompSelect");
-    const tryVal = `motor:${inp.motorPreset}`;
-    if ([...sel.options].some(o => o.value === tryVal)) sel.value = tryVal;
-  }
-
-  const wrap = document.getElementById("calibPreviewWrap");
-  calibRenderer.setSize(wrap.clientWidth || 360, wrap.clientHeight || 320);
-  calibCamera.aspect = (wrap.clientWidth || 360) / Math.max(1, wrap.clientHeight || 320);
-  calibCamera.updateProjectionMatrix();
-
-  window.onSelectCalibComp();
-
-  const loopCalib = () => {
-    if (!document.getElementById("calibBackdrop").classList.contains("show")) return;
-    calibAnimId = requestAnimationFrame(loopCalib);
-    calibControls.update();
-    calibRenderer.render(calibScene, calibCamera);
-  };
-  if (calibAnimId) cancelAnimationFrame(calibAnimId);
-  loopCalib();
-};
-
-window.closeCalibModal = () => {
-  document.getElementById("calibBackdrop").classList.remove("show");
-  if (calibAnimId) { cancelAnimationFrame(calibAnimId); calibAnimId = null; }
-};
-
-window.onSelectCalibComp = () => {
-  const fullKey = document.getElementById("calibCompSelect").value;
-  const cal = getCalib(fullKey);
-  document.getElementById("calRotX").value = cal.rx;
-  document.getElementById("calRotY").value = cal.ry;
-  document.getElementById("calRotZ").value = cal.rz;
-  document.getElementById("calScaleX").value = cal.sx;
-  document.getElementById("calScaleY").value = cal.sy;
-  document.getElementById("calScaleZ").value = cal.sz;
-  document.getElementById("calOffX").value = cal.ox;
-  document.getElementById("calOffY").value = cal.oy;
-  document.getElementById("calOffZ").value = cal.oz;
-  renderCalibPreview();
-};
-
-window.onCalibInput = () => {
-  const fullKey = document.getElementById("calibCompSelect").value;
-  calibOverrides[fullKey] = {
-    rx: parseFloat(document.getElementById("calRotX").value) || 0,
-    ry: parseFloat(document.getElementById("calRotY").value) || 0,
-    rz: parseFloat(document.getElementById("calRotZ").value) || 0,
-    sx: Math.max(0.05, parseFloat(document.getElementById("calScaleX").value) || 1),
-    sy: Math.max(0.05, parseFloat(document.getElementById("calScaleY").value) || 1),
-    sz: Math.max(0.05, parseFloat(document.getElementById("calScaleZ").value) || 1),
-    ox: parseFloat(document.getElementById("calOffX").value) || 0,
-    oy: parseFloat(document.getElementById("calOffY").value) || 0,
-    oz: parseFloat(document.getElementById("calOffZ").value) || 0
-  };
-  saveCalibOverrides();
-  renderCalibPreview();
-  build3DRobot(currentPayload);
-};
-
-window.stepCalibRot = (axis, deg) => {
-  const idMap = { x: "calRotX", y: "calRotY", z: "calRotZ" };
-  const el = document.getElementById(idMap[axis]);
-  el.value = ((parseFloat(el.value) || 0) + deg) % 360;
-  window.onCalibInput();
-};
-
-window.resetCurrentCalib = () => {
-  const fullKey = document.getElementById("calibCompSelect").value;
-  delete calibOverrides[fullKey];
-  saveCalibOverrides();
-  window.onSelectCalibComp();
-  build3DRobot(currentPayload);
-  showToast("↺ Kalibrasi komponen di-reset ke default.");
-};
-
-window.handleCustomGlbUpload = async ev => {
-  const file = ev.target.files && ev.target.files[0];
-  if (!file) return;
-  const fullKey = document.getElementById("calibCompSelect").value;
-  const lowerName = file.name.toLowerCase();
-  const isStep = lowerName.endsWith(".stp") || lowerName.endsWith(".step");
-  try {
-    const buffer = await file.arrayBuffer();
-    if (typeof customGlbUrls[fullKey] === "string") URL.revokeObjectURL(customGlbUrls[fullKey]);
-
-    if (isStep) {
-      showToast("⏳ Mengonversi geometri CAD .STP/.STEP...");
-      const stpGroup = await parseStepBufferToThreeGroup(buffer);
-      customGlbUrls[fullKey] = stpGroup;
-      customGlbMeta[fullKey] = file.name;
-    } else {
-      const blob = new Blob([buffer], { type: "model/gltf-binary" });
-      customGlbUrls[fullKey] = URL.createObjectURL(blob);
-      customGlbMeta[fullKey] = file.name;
-    }
-
-    const saved = await saveGlbToIndexedDB(fullKey, buffer, file.name);
-    renderCalibPreview();
-    build3DRobot(currentPayload);
-    showToast(saved
-      ? `💾 "${file.name}" siap di-Push sebagai .GLB ke GitHub!`
-      : `📦 "${file.name}" dimuat ke 3D.`);
-  } catch (err) {
-    showToast(`⚠️ Gagal memuat file 3D: ${err.message || "Format tidak didukung"}`);
-  }
-  ev.target.value = "";
-};
-
-window.removeCustomGlbAsset = async () => {
-  const fullKey = document.getElementById("calibCompSelect").value;
-  await deleteGlbFromIndexedDB(fullKey);
-  if (customGlbUrls[fullKey]) {
-    if (typeof customGlbUrls[fullKey] === "string") URL.revokeObjectURL(customGlbUrls[fullKey]);
-    delete customGlbUrls[fullKey];
-  }
-  delete customGlbMeta[fullKey];
-  renderCalibPreview();
-  build3DRobot(currentPayload);
-  showToast("🗑️ Custom 3D dihapus, kembali ke aset bawaan.");
-};
-
-function sanitizeGroupForGltfExport(rootObj) {
-  const cleanGroup = new THREE.Group();
-  rootObj.updateMatrixWorld(true);
-  rootObj.traverse(node => {
-    if (!node.isMesh || !node.geometry) return;
-    const srcGeo = node.geometry;
-    const posAttr = srcGeo.getAttribute("position");
-    if (!posAttr || posAttr.count === 0) return;
-
-    const cleanGeo = new THREE.BufferGeometry();
-    const posArr = new Float32Array(posAttr.array.length);
-    for (let i = 0; i < posAttr.array.length; i++) {
-      posArr[i] = Number.isFinite(posAttr.array[i]) ? posAttr.array[i] : 0;
-    }
-    cleanGeo.setAttribute("position", new THREE.BufferAttribute(posArr, posAttr.itemSize || 3));
-
-    const normAttr = srcGeo.getAttribute("normal");
-    if (normAttr && normAttr.count === posAttr.count) {
-      const normArr = new Float32Array(normAttr.array.length);
-      for (let i = 0; i < normAttr.array.length; i++) {
-        normArr[i] = Number.isFinite(normAttr.array[i]) ? normAttr.array[i] : 0;
-      }
-      cleanGeo.setAttribute("normal", new THREE.BufferAttribute(normArr, normAttr.itemSize || 3));
-    } else {
-      cleanGeo.computeVertexNormals();
-    }
-
-    if (srcGeo.index && srcGeo.index.array) {
-      cleanGeo.setIndex(new THREE.BufferAttribute(new Uint32Array(srcGeo.index.array), 1));
-    }
-
-    const srcMat = Array.isArray(node.material) ? node.material[0] : node.material;
-    const cleanMat = new THREE.MeshStandardMaterial({
-      color: srcMat?.color ? srcMat.color.getHex() : 0x94a3b8,
-      roughness: typeof srcMat?.roughness === "number" ? srcMat.roughness : 0.4,
-      metalness: typeof srcMat?.metalness === "number" ? srcMat.metalness : 0.3
+  if (currentPayload.cadPolygons?.exactLayout?.elecBoxes) {
+    currentPayload.cadPolygons.exactLayout.elecBoxes.forEach(eb => {
+      if (eb.key === pickedCompKey) eb.deckLevel = deckVal;
     });
-
-    const cleanMesh = new THREE.Mesh(cleanGeo, cleanMat);
-    cleanMesh.applyMatrix4(node.matrixWorld);
-    cleanGroup.add(cleanMesh);
-  });
-  return cleanGroup;
-}
-
-function buildCalibratedGlbArrayBuffer(fullKey) {
-  return new Promise((resolve, reject) => {
-    const spec = getCalibTargetSpec(fullKey);
-    const cal = getCalib(fullKey);
-    const glbUrl = customGlbUrls[fullKey] || GLB_ASSETS[spec.key] || null;
-    const targetFilename = SUGGESTED_ASSET_FILENAMES[fullKey] || `${spec.key}.glb`;
-
-    const runExporter = exportTarget => {
-      try {
-        const sanitizedScene = sanitizeGroupForGltfExport(exportTarget);
-        if (!sanitizedScene.children.length) {
-          return reject(new Error("Mesh 3D kosong, tidak ada geometri untuk diekspor."));
-        }
-        const exporter = new GLTFExporter();
-        exporter.parse(
-          sanitizedScene,
-          result => {
-            if (result instanceof ArrayBuffer) {
-              resolve({ buffer: result, filename: targetFilename });
-            } else {
-              const jsonStr = JSON.stringify(result);
-              resolve({ buffer: new TextEncoder().encode(jsonStr).buffer, filename: targetFilename });
-            }
-          },
-          err => reject(err || new Error("Gagal mengonversi objek ke format GLB.")),
-          { binary: true }
-        );
-      } catch (e) {
-        reject(e);
-      }
-    };
-
-    if (glbUrl) {
-      loadGlbModel(glbUrl).then(rawGlb => {
-        if (!rawGlb) return reject(new Error("Model sumber tidak ditemukan"));
-        const align = resolveAxisAlignment(rawGlb, { x: spec.x, y: spec.y, z: spec.z }, spec.isVert);
-        const fitted = fitGlbToBounds(
-          rawGlb,
-          { x: spec.x, y: spec.y, z: spec.z },
-          {
-            rx: align.rx + THREE.MathUtils.degToRad(cal.rx),
-            ry: align.ry + THREE.MathUtils.degToRad(cal.ry),
-            rz: align.rz + THREE.MathUtils.degToRad(cal.rz),
-            sx: cal.sx, sy: cal.sy, sz: cal.sz,
-            ox: cal.ox, oy: cal.oy, oz: -cal.oz,
-            uniformScale: false
-          }
-        );
-        fitted.updateMatrixWorld(true);
-        runExporter(fitted);
-      });
-    } else {
-      let exportMesh = null;
-      if (spec.cat === "bat") {
-        const bSpec = spec.isLiIon
-          ? { w: spec.x, l: spec.z, h: spec.y, count: spec.cells, layout: "side_by_side", isPack: false, cellW: 18.4, cellL: 65 }
-          : { w: spec.x, l: spec.z, h: spec.y, count: 1, layout: "single_pack", isPack: true };
-        exportMesh = createProceduralBattery3D(bSpec, { batteryType: spec.isLiIon ? "liion_18650" : "lipo_2s_1000", batteryCount: spec.cells });
-      } else if (spec.cat === "mech" && spec.key === "ball_caster") {
-        exportMesh = createProceduralBallCaster3D(8, spec.y, 3, 12, 12);
-        exportMesh.position.y = spec.y;
-      } else if (spec.cat === "sensor" && spec.key === "ir_array") {
-        exportMesh = createProceduralSensorArray3D({ sensorChannels: 8, sensorBarWidth: spec.x, lfHeadDepth: spec.z, sensorShape: "straight" }, null);
-        exportMesh.position.y = 4;
-      } else {
-        const geo = new THREE.BoxGeometry(spec.x * cal.sx, spec.y * cal.sy, spec.z * cal.sz);
-        const mat = new THREE.MeshStandardMaterial({ color: spec.color, roughness: 0.4, metalness: 0.25 });
-        exportMesh = new THREE.Mesh(geo, mat);
-        exportMesh.position.set(cal.ox, (spec.y * cal.sy) / 2 + cal.oy, -cal.oz);
-      }
-      exportMesh.updateMatrixWorld(true);
-      runExporter(exportMesh);
-    }
-  });
-}
-
-window.pushCalibratedGlbToGithub = async () => {
-  window.saveGhSettings();
-  const repo = sanitizeAsciiHeaderVal(document.getElementById("ghRepoInput").value);
-  const branch = sanitizeAsciiHeaderVal(document.getElementById("ghBranchInput").value) || "main";
-  const token = sanitizeAsciiHeaderVal(document.getElementById("ghTokenInput").value);
-
-  if (!repo || !repo.includes("/")) {
-    return showToast("⚠️ Isi Repository GitHub dengan format: username/nama-repo");
   }
-  if (!token || token.length < 10) {
-    return showToast("⚠️ Masukkan GitHub Personal Access Token (PAT) yang valid!");
+  try { localStorage.setItem(STORAGE_LAST_KEY, JSON.stringify(currentPayload)); } catch (e) {}
+  if (window.opener && !window.opener.closed) {
+    try { window.opener.postMessage({ type: "ROBOCAD_3D_DECK_CHANGE", key: pickedCompKey, deck: deckVal }, "*"); } catch (e) {}
   }
+  updatePickedDeckPopupUI();
+  build3DRobot(currentPayload);
+  showToast(`📐 Dipindah ke ${deckVal === "upper" ? "Deck 2 (Atas)" : "Deck 1 (Bawah)"}`);
+};
 
-  const fullKey = document.getElementById("calibCompSelect").value;
-  const btn = document.getElementById("btnPushGithub");
-  const statusEl = document.getElementById("ghConnStatus");
-  btn.disabled = true;
-  btn.textContent = "⏳ Uploading...";
-  statusEl.textContent = "Memproses GLB...";
-  statusEl.style.color = "#38bdf8";
+canvas.addEventListener("pointerdown", e => {
+  pointerDownPos = { x: e.clientX, y: e.clientY };
+});
 
-  try {
-    const { buffer, filename } = await buildCalibratedGlbArrayBuffer(fullKey);
-    if (buffer.byteLength > 24 * 1024 * 1024) {
-      throw new Error(`Ukuran GLB (${(buffer.byteLength / 1048576).toFixed(1)} MB) melebihi batas 24 MB API GitHub.`);
-    }
-    const base64Content = arrayBufferToBase64(buffer);
-    const repoPath = `assets/${filename}`;
-    const encodedPath = repoPath.split("/").map(encodeURIComponent).join("/");
-    const apiUrl = `https://api.github.com/repos/${repo}/contents/${encodedPath}`;
-
-    const headers = new Headers();
-    headers.set("Authorization", `Bearer ${token}`);
-    headers.set("Accept", "application/vnd.github+json");
-    headers.set("X-GitHub-Api-Version", "2022-11-28");
-    headers.set("Content-Type", "application/json");
-
-    statusEl.textContent = "Cek SHA file...";
-    let existingSha = null;
-    const getRes = await fetch(`${apiUrl}?ref=${encodeURIComponent(branch)}`, { headers });
-    if (getRes.ok) {
-      const fileData = await getRes.json();
-      existingSha = fileData.sha;
-    } else if (getRes.status === 401 || getRes.status === 403) {
-      throw new Error("Token GitHub ditolak (401/403). Pastikan PAT memiliki izin Contents: Read & Write.");
-    } else if (getRes.status !== 404) {
-      const errJson = await getRes.json().catch(() => ({}));
-      throw new Error(errJson.message || `Gagal cek repo (HTTP ${getRes.status})`);
-    }
-
-    statusEl.textContent = "Commit ke GitHub...";
-    const bodyPayload = {
-      message: `Update 3D asset ${repoPath} via RoboCAD 3D Calibrator`,
-      content: base64Content,
-      branch
-    };
-    if (existingSha) bodyPayload.sha = existingSha;
-
-    const putRes = await fetch(apiUrl, {
-      method: "PUT",
-      headers,
-      body: JSON.stringify(bodyPayload)
-    });
-
-    if (!putRes.ok) {
-      const errJson = await putRes.json().catch(() => ({}));
-      if (putRes.status === 404) {
-        throw new Error(`Repository "${repo}" atau branch "${branch}" tidak ditemukan (404).`);
-      }
-      if (putRes.status === 403) {
-        throw new Error("Akses ditolak (403). Periksa izin 'Contents: Read & Write' pada token PAT Anda.");
-      }
-      throw new Error(errJson.message || `Gagal commit (HTTP ${putRes.status})`);
-    }
-
-    statusEl.textContent = "✓ Berhasil Push!";
-    statusEl.style.color = "#34d399";
-    showToast(`🚀 "${repoPath}" berhasil di-push ke GitHub! Pages akan update ±1 menit.`);
-  } catch (err) {
-    statusEl.textContent = "⚠️ Gagal Push";
-    statusEl.style.color = "#f87171";
-    showToast(`⚠️ GitHub Error: ${err.message}`);
-  } finally {
-    btn.disabled = false;
-    btn.textContent = "🚀 Push GLB ke GitHub";
+canvas.addEventListener("pointerup", e => {
+  const moved = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+  if (moved > 6) return;
+  const isStacked = Boolean(currentPayload && currentPayload.inputs && currentPayload.inputs.stackedChassis);
+  if (!isStacked) {
+    window.hideCtxDeckPopup();
+    return;
   }
-};
-
-window.exportCalibratedGlb = async () => {
-  const fullKey = document.getElementById("calibCompSelect").value;
-  try {
-    const { buffer, filename } = await buildCalibratedGlbArrayBuffer(fullKey);
-    const blob = new Blob([buffer], { type: "model/gltf-binary" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    setTimeout(() => URL.revokeObjectURL(url), 1500);
-    showToast(`📦 File "${filename}" diunduh!`);
-  } catch (err) {
-    showToast(`⚠️ ${err.message}`);
-  }
-};
-
-window.exportCalibConfigJson = () => {
-  const payload = {
-    app: "RoboCAD_3D_Calibration",
-    exportedAt: new Date().toISOString(),
-    calibOverrides
-  };
-  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = "robocad_3d_calibration.json";
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-  showToast("💾 Preset kalibrasi 3D (.json) diunduh!");
-};
-
-window.handleCalibPresetUpload = ev => {
-  const file = ev.target.files && ev.target.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = e => {
-    try {
-      const data = JSON.parse(e.target.result);
-      if (data && data.calibOverrides) {
-        calibOverrides = { ...calibOverrides, ...data.calibOverrides };
-        saveCalibOverrides();
-        window.onSelectCalibComp();
-        build3DRobot(currentPayload);
-        showToast("📂 Preset kalibrasi 3D berhasil diterapkan!");
-      } else {
-        showToast("⚠️ Format JSON kalibrasi tidak valid.");
+  const rect = canvas.getBoundingClientRect();
+  pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+  pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera(pointerNDC, camera);
+  const hits = raycaster.intersectObjects(robotGroup.children, true);
+  let foundKey = null;
+  for (const h of hits) {
+    let cur = h.object;
+    while (cur) {
+      if (cur.userData && cur.userData.compKey) {
+        foundKey = cur.userData.compKey;
+        break;
       }
-    } catch (err) {
-      showToast("⚠️ Gagal membaca file JSON.");
+      cur = cur.parent;
     }
-    ev.target.value = "";
-  };
-  reader.readAsText(file);
-};
+    if (foundKey) break;
+  }
+  if (foundKey) {
+    pickedCompKey = foundKey;
+    updatePickedDeckPopupUI();
+  } else {
+    window.hideCtxDeckPopup();
+  }
+});
 
-window.applyCalibAndClose = () => {
-  window.onCalibInput();
-  window.closeCalibModal();
-  showToast("✓ Kalibrasi 3D tersimpan & diterapkan ke robot!");
-};
-
-function showToast(msg) {
-  const el = document.getElementById("toast");
-  if (!el) return;
-  el.textContent = msg;
-  el.classList.add("show");
-  clearTimeout(window._t3d);
-  window._t3d = setTimeout(() => el.classList.remove("show"), 3200);
-}
-
-window.toggleDropdown = (id, ev) => {
+// --- UI CONTROLS & CAMERA ---
+window.toggleDropdown = (menuId, ev) => {
   if (ev) ev.stopPropagation();
-  const el = document.getElementById(id), wasOpen = el.classList.contains("open");
+  const el = document.getElementById(menuId);
+  const wasOpen = el.classList.contains("open");
   window.closeDropdowns();
   if (!wasOpen) el.classList.add("open");
 };
-window.closeDropdowns = () => document.querySelectorAll(".dropdown-menu").forEach(m => m.classList.remove("open"));
+
+window.closeDropdowns = () => {
+  document.querySelectorAll(".dropdown-menu").forEach(m => m.classList.remove("open"));
+};
 window.addEventListener("click", window.closeDropdowns);
 
-window.toggleOpt = key => {
-  opts[key] = !opts[key];
+window.toggleOpt = name => {
+  opts[name] = !opts[name];
   const map = { parts: "togParts", wheels: "togWheels", wire: "togWire", grid: "togGrid", explode: "togExplode", spin: "togSpin" };
-  if (map[key]) document.getElementById(map[key]).classList.toggle("active", opts[key]);
+  if (map[name]) document.getElementById(map[name]).classList.toggle("active", opts[name]);
   gridHelper.visible = opts.grid;
-  if (key !== "grid" && key !== "spin") build3DRobot(currentPayload);
+  if (name === "parts" || name === "wheels" || name === "wire" || name === "explode") {
+    build3DRobot(currentPayload);
+  }
 };
 
-window.setMaterial = matKey => {
-  currentMatKey = matKey;
-  ["matAcrylic", "matCarbon", "matAlu", "matPcb"].forEach(id => document.getElementById(id).classList.remove("active"));
-  const btnMap = { acrylic: "matAcrylic", carbon: "matCarbon", alu: "matAlu", pcb: "matPcb" };
-  if (btnMap[matKey]) document.getElementById(btnMap[matKey]).classList.add("active");
+window.setMaterial = key => {
+  currentMatKey = key;
+  ["acrylic", "carbon", "alu", "pcb"].forEach(k => {
+    const cap = k.charAt(0).toUpperCase() + k.slice(1);
+    const el = document.getElementById("mat" + cap);
+    if (el) el.classList.toggle("active", k === key);
+  });
   build3DRobot(currentPayload);
 };
 
-window.setPresetView = mode => {
+window.setPresetView = preset => {
   controls.target.set(0, 22, 0);
-  if (mode === "iso") camera.position.set(185, 165, 205);
-  else if (mode === "top") camera.position.set(0, 285, 0.1);
-  else if (mode === "front") camera.position.set(0, 48, 260);
-  else if (mode === "side") camera.position.set(-260, 48, 0);
+  if (preset === "top") camera.position.set(0, 290, 0.1);
+  else if (preset === "front") camera.position.set(0, 48, 270);
+  else if (preset === "side") camera.position.set(270, 48, 0);
+  else camera.position.set(185, 165, 205);
   controls.update();
 };
 
 window.resetCamera = () => window.setPresetView("iso");
+
 window.zoomCam = factor => {
-  const offset = camera.position.clone().sub(controls.target).multiplyScalar(factor);
+  const offset = camera.position.clone().sub(controls.target);
+  offset.multiplyScalar(factor);
   camera.position.copy(controls.target).add(offset);
   controls.update();
-};
-
-window.syncFromLocalStorage = (notify = false) => {
-  try {
-    const raw = localStorage.getItem(STORAGE_LAST_KEY);
-    if (raw) {
-      build3DRobot(JSON.parse(raw));
-      if (notify) showToast("🔄 Desain terbaru dari Editor 2D dimuat!");
-      return true;
-    }
-  } catch (e) {}
-  if (!currentPayload) build3DRobot(createDefaultFallbackPayload());
-  if (notify) showToast("⚠️ Belum ada data tersimpan di Editor 2D.");
-  return false;
-};
-
-window.handleJsonUpload = ev => {
-  const file = ev.target.files && ev.target.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = e => {
-    try {
-      build3DRobot(JSON.parse(e.target.result));
-      showToast(`📂 File "${file.name}" dimuat ke 3D!`);
-    } catch (err) {
-      showToast("⚠️ Format file JSON tidak valid.");
-    }
-    ev.target.value = "";
-  };
-  reader.readAsText(file);
 };
 
 window.backTo2D = () => {
@@ -2333,16 +1836,438 @@ window.backTo2D = () => {
   }
 };
 
-window.addEventListener("message", ev => {
-  if (ev.data && ev.data.type === "ROBOCAD_SYNC_DESIGN" && ev.data.payload) {
-    build3DRobot(ev.data.payload);
-    showToast("⚡ Sinkronisasi real-time dari Editor 2D!");
+// --- MODAL KALIBRASI 3D & GITHUB AUTO-PUSH ---
+const calibCanvas = document.getElementById("calibCanvas");
+const calibRenderer = new THREE.WebGLRenderer({ canvas: calibCanvas, antialias: true });
+calibRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+const calibScene = new THREE.Scene();
+calibScene.background = new THREE.Color(0x080c14);
+const calibCamera = new THREE.PerspectiveCamera(40, 400 / 320, 0.5, 1000);
+calibCamera.position.set(65, 55, 75);
+const calibControls = new OrbitControls(calibCamera, calibRenderer.domElement);
+calibControls.enableDamping = true;
+calibScene.add(new THREE.HemisphereLight(0xffffff, 0x1e293b, 1.1));
+const cDirLight = new THREE.DirectionalLight(0xffffff, 1.25);
+cDirLight.position.set(60, 90, 50);
+calibScene.add(cDirLight);
+calibScene.add(new THREE.GridHelper(120, 12, 0x1e3a5f, 0x111827));
+
+// Axis indicator (+X Red, +Z Blue)
+const arrowX = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 0.5, 0), 34, 0xef4444, 6, 4);
+const arrowZ = new THREE.ArrowHelper(new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 0.5, 0), 34, 0x38bdf8, 6, 4);
+calibScene.add(arrowX, arrowZ);
+
+const calibPreviewGroup = new THREE.Group();
+calibScene.add(calibPreviewGroup);
+let calibActiveObj = null;
+
+function getSelectedCalibCompKey() {
+  return document.getElementById("calibCompSelect").value || "motor:jga25_370";
+}
+
+function getCompBoundsByFullKey(fullKey) {
+  const [cat, item] = fullKey.split(":");
+  if (cat === "motor") {
+    const m = MOTOR_SPECS[item] || MOTOR_SPECS.jga25_370;
+    return { x: m.l, y: m.h, z: m.w, isVert: item === "tt_motor_vertikal" };
+  }
+  const sp = (ELEC_SPECS[cat] && ELEC_SPECS[cat][item]) || { w: 25, l: 25, h: 12 };
+  return { x: sp.w, y: sp.h, z: sp.l, isVert: false };
+}
+
+window.openCalibModal = () => {
+  document.getElementById("calibBackdrop").classList.add("show");
+  loadGhSettings();
+  if (currentPayload && currentPayload.inputs && currentPayload.inputs.motorPreset) {
+    const targetVal = `motor:${currentPayload.inputs.motorPreset}`;
+    const sel = document.getElementById("calibCompSelect");
+    if ([...sel.options].some(o => o.value === targetVal)) sel.value = targetVal;
+  }
+  window.onSelectCalibComp();
+  const wrap = document.getElementById("calibPreviewWrap");
+  if (wrap && wrap.clientWidth > 20) {
+    calibRenderer.setSize(wrap.clientWidth, wrap.clientHeight);
+    calibCamera.aspect = wrap.clientWidth / Math.max(1, wrap.clientHeight);
+    calibCamera.updateProjectionMatrix();
+  }
+};
+
+window.closeCalibModal = () => {
+  document.getElementById("calibBackdrop").classList.remove("show");
+};
+
+window.applyCalibAndClose = () => {
+  window.closeCalibModal();
+  if (currentPayload) build3DRobot(currentPayload);
+  showToast("✓ Kalibrasi 3D diterapkan ke model robot!");
+};
+
+window.onSelectCalibComp = () => {
+  const fullKey = getSelectedCalibCompKey();
+  const [cat, item] = fullKey.split(":");
+  const cal = getCalib(fullKey);
+
+  document.getElementById("calRotX").value = cal.rx || 0;
+  document.getElementById("calRotY").value = cal.ry || 0;
+  document.getElementById("calRotZ").value = cal.rz || 0;
+  document.getElementById("calScaleX").value = cal.sx || 1;
+  document.getElementById("calScaleY").value = cal.sy || 1;
+  document.getElementById("calScaleZ").value = cal.sz || 1;
+  document.getElementById("calOffX").value = cal.ox || 0;
+  document.getElementById("calOffY").value = cal.oy || 0;
+  document.getElementById("calOffZ").value = cal.oz || 0;
+
+  const isInternalSensor = fullKey === "sensor:ir_array";
+  document.getElementById("customGlbUploadRow").style.display = isInternalSensor ? "none" : "grid";
+  document.getElementById("internalOnlyNote").style.display = isInternalSensor ? "block" : "none";
+  document.getElementById("customAssetBadge").style.display = customGlbUrls[fullKey] ? "inline" : "none";
+  document.getElementById("btnRemoveCustomGlb").style.display = customGlbUrls[fullKey] ? "inline-flex" : "none";
+
+  const fileName = SUGGESTED_ASSET_FILENAMES[fullKey] || `${item || cat}.glb`;
+  document.getElementById("assetTargetPathNote").innerHTML =
+    `Target file di repo: <code>assets/${fileName}</code> (Otomatis commit & deploy GitHub Pages)`;
+
+  renderCalibPreview();
+};
+
+window.onCalibInput = () => {
+  const fullKey = getSelectedCalibCompKey();
+  calibOverrides[fullKey] = {
+    rx: parseFloat(document.getElementById("calRotX").value) || 0,
+    ry: parseFloat(document.getElementById("calRotY").value) || 0,
+    rz: parseFloat(document.getElementById("calRotZ").value) || 0,
+    sx: parseFloat(document.getElementById("calScaleX").value) || 1,
+    sy: parseFloat(document.getElementById("calScaleY").value) || 1,
+    sz: parseFloat(document.getElementById("calScaleZ").value) || 1,
+    ox: parseFloat(document.getElementById("calOffX").value) || 0,
+    oy: parseFloat(document.getElementById("calOffY").value) || 0,
+    oz: parseFloat(document.getElementById("calOffZ").value) || 0
+  };
+  saveCalibOverrides();
+  renderCalibPreview();
+  if (currentPayload) build3DRobot(currentPayload);
+};
+
+window.stepCalibRot = (axis, deg) => {
+  const map = { x: "calRotX", y: "calRotY", z: "calRotZ" };
+  const el = document.getElementById(map[axis]);
+  el.value = ((parseFloat(el.value) || 0) + deg) % 360;
+  window.onCalibInput();
+};
+
+window.resetCurrentCalib = () => {
+  delete calibOverrides[getSelectedCalibCompKey()];
+  saveCalibOverrides();
+  window.onSelectCalibComp();
+  if (currentPayload) build3DRobot(currentPayload);
+  showToast("↺ Kalibrasi objek di-reset ke bawaan.");
+};
+
+async function renderCalibPreview() {
+  clearGroup(calibPreviewGroup);
+  calibActiveObj = null;
+
+  const fullKey = getSelectedCalibCompKey();
+  const [cat, item] = fullKey.split(":");
+  const bounds = getCompBoundsByFullKey(fullKey);
+  const cal = getCalib(fullKey);
+
+  // Kotak Cyan Referensi CAD 2D
+  const refGeo = new THREE.BoxGeometry(bounds.x, bounds.y, bounds.z);
+  const refWire = new THREE.LineSegments(
+    new THREE.EdgesGeometry(refGeo),
+    new THREE.LineBasicMaterial({ color: 0x38bdf8 })
+  );
+  refWire.position.y = bounds.y / 2;
+  calibPreviewGroup.add(refWire);
+
+  document.getElementById("calibInfoText").innerHTML =
+    `Dimensi Target CAD 2D: <b>${bounds.x} × ${bounds.z} × ${bounds.y} mm</b><br>` +
+    `Panah Merah (+X) = Arah Poros Keluar | Panah Biru (+Z) = Arah Depan`;
+
+  if (fullKey === "sensor:ir_array") {
+    const inp = (currentPayload && currentPayload.inputs) || { sensorChannels: 8, sensorBarWidth: 96, lfHeadDepth: 18 };
+    const lfM = currentPayload?.cadPolygons?.lfMetrics || null;
+    const sGrp = createProceduralSensorArray3D(inp, lfM);
+    sGrp.rotation.set(THREE.MathUtils.degToRad(cal.rx), THREE.MathUtils.degToRad(cal.ry), THREE.MathUtils.degToRad(cal.rz));
+    sGrp.scale.set(cal.sx, cal.sy, cal.sz);
+    sGrp.position.set(cal.ox, bounds.y / 2 + cal.oy, -cal.oz);
+    calibPreviewGroup.add(sGrp);
+    calibActiveObj = sGrp;
+    return;
+  }
+
+  const glbUrl = customGlbUrls[fullKey] || GLB_ASSETS[item] || null;
+  if (glbUrl) {
+    const rawGlb = await loadGlbModel(glbUrl);
+    if (rawGlb) {
+      const align = resolveAxisAlignment(rawGlb, bounds, bounds.isVert);
+      const fitted = fitGlbToBounds(rawGlb, bounds, {
+        rx: align.rx + THREE.MathUtils.degToRad(cal.rx || 0),
+        ry: align.ry + THREE.MathUtils.degToRad(cal.ry || 0),
+        rz: align.rz + THREE.MathUtils.degToRad(cal.rz || 0),
+        sx: cal.sx, sy: cal.sy, sz: cal.sz,
+        ox: cal.ox || 0, oy: cal.oy || 0, oz: -(cal.oz || 0),
+        uniformScale: false
+      });
+      calibPreviewGroup.add(fitted);
+      calibActiveObj = fitted;
+      return;
+    }
+  }
+
+  let fallbackObj;
+  if (cat === "bat") {
+    const sp = ELEC_SPECS.bat[item] || ELEC_SPECS.bat.liion_2s;
+    fallbackObj = createProceduralBattery3D(
+      { w: sp.w, l: sp.l, h: sp.h, count: sp.cells, isPack: !sp.isLiIon, cellW: 18.4, cellL: 65, cells: sp.cells },
+      { batteryType: sp.isLiIon ? "liion_18650" : `lipo_${sp.cells}s_850`, batteryCount: sp.cells }
+    );
+  } else if (fullKey === "mech:ball_caster") {
+    fallbackObj = createProceduralBallCaster3D(8, 12, 3, 15, 15);
+    fallbackObj.position.y = 12;
+  } else {
+    fallbackObj = new THREE.Mesh(
+      new THREE.BoxGeometry(bounds.x, bounds.y, bounds.z),
+      new THREE.MeshStandardMaterial({ color: cat === "motor" ? 0xeab308 : 0x06b6d4, roughness: 0.4, metalness: 0.3 })
+    );
+    fallbackObj.position.y = bounds.y / 2;
+  }
+
+  const holder = new THREE.Group();
+  holder.rotation.set(THREE.MathUtils.degToRad(cal.rx || 0), THREE.MathUtils.degToRad(cal.ry || 0), THREE.MathUtils.degToRad(cal.rz || 0));
+  holder.scale.set(cal.sx || 1, cal.sy || 1, cal.sz || 1);
+  holder.position.set(cal.ox || 0, cal.oy || 0, -(cal.oz || 0));
+  holder.add(fallbackObj);
+  calibPreviewGroup.add(holder);
+  calibActiveObj = holder;
+}
+
+window.handleCustomGlbUpload = async event => {
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+  const fullKey = getSelectedCalibCompKey();
+  const lowerName = file.name.toLowerCase();
+
+  try {
+    const arrayBuffer = await file.arrayBuffer();
+    if (lowerName.endsWith(".stp") || lowerName.endsWith(".step")) {
+      showToast("⏳ Mengonversi CAD .STEP/.STP ke 3D...");
+      const stpGroup = await parseStepBufferToThreeGroup(arrayBuffer);
+      customGlbUrls[fullKey] = stpGroup;
+    } else {
+      const blob = new Blob([arrayBuffer], { type: "model/gltf-binary" });
+      customGlbUrls[fullKey] = URL.createObjectURL(blob);
+    }
+    customGlbMeta[fullKey] = file.name;
+    await saveGlbToIndexedDB(fullKey, arrayBuffer, file.name);
+    window.onSelectCalibComp();
+    if (currentPayload) build3DRobot(currentPayload);
+    showToast(`✓ File "${file.name}" berhasil dimuat!`);
+  } catch (err) {
+    showToast("⚠️ Gagal memuat file 3D: " + (err.message || err));
+  }
+  event.target.value = "";
+};
+
+window.removeCustomGlbAsset = async () => {
+  const fullKey = getSelectedCalibCompKey();
+  delete customGlbUrls[fullKey];
+  delete customGlbMeta[fullKey];
+  await deleteGlbFromIndexedDB(fullKey);
+  window.onSelectCalibComp();
+  if (currentPayload) build3DRobot(currentPayload);
+  showToast("🗑️ Custom 3D dihapus.");
+};
+
+function sanitizeGroupForGltfExport(srcObj) {
+  srcObj.updateMatrixWorld(true);
+  const cleanRoot = new THREE.Group();
+  srcObj.traverse(node => {
+    if (node.isMesh && node.geometry) {
+      const geo = node.geometry.clone();
+      geo.applyMatrix4(node.matrixWorld);
+      Object.keys(geo.attributes).forEach(attr => {
+        if (attr !== "position" && attr !== "normal" && attr !== "uv") geo.deleteAttribute(attr);
+      });
+      if (!geo.attributes.normal) geo.computeVertexNormals();
+      const srcMat = Array.isArray(node.material) ? node.material[0] : node.material;
+      const mat = new THREE.MeshStandardMaterial({
+        color: srcMat && srcMat.color ? srcMat.color.clone() : new THREE.Color(0x94a3b8),
+        metalness: srcMat && typeof srcMat.metalness === "number" ? srcMat.metalness : 0.4,
+        roughness: srcMat && typeof srcMat.roughness === "number" ? srcMat.roughness : 0.5
+      });
+      cleanRoot.add(new THREE.Mesh(geo, mat));
+    }
+  });
+  return cleanRoot;
+}
+
+function exportObjectToGlbBuffer(obj) {
+  return new Promise((resolve, reject) => {
+    const cleanObj = sanitizeGroupForGltfExport(obj);
+    new GLTFExporter().parse(cleanObj, res => resolve(res), err => reject(err), { binary: true });
+  });
+}
+
+window.exportCalibratedGlb = async () => {
+  if (!calibActiveObj) return showToast("⚠️ Belum ada objek 3D aktif.");
+  try {
+    const fullKey = getSelectedCalibCompKey();
+    const [cat, item] = fullKey.split(":");
+    const fileName = SUGGESTED_ASSET_FILENAMES[fullKey] || `${item || cat}.glb`;
+    const glbBuf = await exportObjectToGlbBuffer(calibActiveObj);
+    const url = URL.createObjectURL(new Blob([glbBuf], { type: "model/gltf-binary" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast(`📥 File "${fileName}" diunduh!`);
+  } catch (e) {
+    showToast("⚠️ Gagal ekspor .GLB: " + (e.message || e));
+  }
+};
+
+window.pushCalibratedGlbToGithub = async () => {
+  if (!calibActiveObj) return showToast("⚠️ Belum ada objek 3D aktif.");
+  const repo = sanitizeAsciiHeaderVal(document.getElementById("ghRepoInput").value);
+  const branch = sanitizeAsciiHeaderVal(document.getElementById("ghBranchInput").value) || "main";
+  const token = sanitizeAsciiHeaderVal(document.getElementById("ghTokenInput").value);
+  const statusEl = document.getElementById("ghConnStatus");
+  const btn = document.getElementById("btnPushGithub");
+
+  if (!repo || !repo.includes("/") || !token) {
+    return showToast("⚠️ Isi Repository (owner/repo) dan GitHub Token!");
+  }
+  window.saveGhSettings();
+
+  const fullKey = getSelectedCalibCompKey();
+  const [cat, item] = fullKey.split(":");
+  const fileName = SUGGESTED_ASSET_FILENAMES[fullKey] || `${item || cat}.glb`;
+  const repoPath = `assets/${fileName}`;
+  const encodedPath = repoPath.split("/").map(encodeURIComponent).join("/");
+  const apiUrl = `https://api.github.com/repos/${repo}/contents/${encodedPath}`;
+  const headers = {
+    "Authorization": `Bearer ${token}`,
+    "Accept": "application/vnd.github+json",
+    "Content-Type": "application/json"
+  };
+
+  btn.disabled = true;
+  statusEl.textContent = "MENGIRIM...";
+  statusEl.style.color = "#38bdf8";
+
+  try {
+    const glbBuf = await exportObjectToGlbBuffer(calibActiveObj);
+    const base64Content = arrayBufferToBase64(glbBuf);
+
+    let sha = undefined;
+    const getRes = await fetch(`${apiUrl}?ref=${encodeURIComponent(branch)}`, { headers });
+    if (getRes.ok) {
+      const info = await getRes.json();
+      sha = info.sha;
+    }
+
+    const putRes = await fetch(apiUrl, {
+      method: "PUT",
+      headers,
+      body: JSON.stringify({
+        message: `Update 3D asset ${repoPath} via RoboCAD`,
+        content: base64Content,
+        branch,
+        ...(sha ? { sha } : {})
+      })
+    });
+
+    if (!putRes.ok) {
+      const errJson = await putRes.json().catch(() => ({}));
+      throw new Error(errJson.message || `HTTP ${putRes.status}`);
+    }
+
+    statusEl.textContent = "✓ BERHASIL PUSH";
+    statusEl.style.color = "#34d399";
+    showToast(`🚀 Berhasil push ${repoPath} ke GitHub (${branch})!`);
+  } catch (err) {
+    statusEl.textContent = "⚠️ GAGAL PUSH";
+    statusEl.style.color = "#f87171";
+    showToast(`⚠️ GitHub Error: ${err.message || err}`);
+  } finally {
+    btn.disabled = false;
+  }
+};
+
+window.exportCalibConfigJson = () => {
+  const blob = new Blob([JSON.stringify(calibOverrides, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "robocad_3d_calibration.json";
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+
+window.handleCalibPresetUpload = event => {
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      calibOverrides = { ...calibOverrides, ...JSON.parse(ev.target.result) };
+      saveCalibOverrides();
+      window.onSelectCalibComp();
+      if (currentPayload) build3DRobot(currentPayload);
+      showToast("✓ Konfigurasi kalibrasi 3D dimuat!");
+    } catch (err) { showToast("⚠️ File JSON tidak valid."); }
+    event.target.value = "";
+  };
+  reader.readAsText(file);
+};
+
+// --- SYNC DATA FROM 2D EDITOR ---
+window.syncFromLocalStorage = (notify = false) => {
+  try {
+    const raw = localStorage.getItem(STORAGE_LAST_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      build3DRobot(parsed);
+      if (notify) showToast("🔄 Desain disinkronkan dari Editor 2D!");
+      return true;
+    }
+  } catch (e) {}
+  if (!currentPayload) build3DRobot(createDefaultFallbackPayload());
+  if (notify) showToast("⚠️ Belum ada desain tersimpan di Editor 2D.");
+  return false;
+};
+
+window.handleJsonUpload = event => {
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const parsed = JSON.parse(ev.target.result);
+      build3DRobot(parsed);
+      showToast(`📂 File "${file.name}" berhasil dibuka!`);
+    } catch (err) { showToast("⚠️ Gagal membaca file JSON."); }
+    event.target.value = "";
+  };
+  reader.readAsText(file);
+};
+
+window.addEventListener("message", event => {
+  if (event.data && event.data.type === "ROBOCAD_SYNC_DESIGN" && event.data.payload) {
+    build3DRobot(event.data.payload);
   }
 });
 
-window.addEventListener("storage", ev => {
-  if (ev.key === STORAGE_LAST_KEY && ev.newValue) {
-    try { build3DRobot(JSON.parse(ev.newValue)); } catch (e) {}
+window.addEventListener("storage", e => {
+  if (e.key === STORAGE_LAST_KEY && e.newValue) {
+    try { build3DRobot(JSON.parse(e.newValue)); } catch (err) {}
   }
 });
 
@@ -2354,11 +2279,26 @@ window.addEventListener("resize", () => {
   renderer.setSize(w, h);
 });
 
+let toastTimer = null;
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.add("show");
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+}
+
 function animate() {
   requestAnimationFrame(animate);
-  if (opts.spin) robotGroup.rotation.y += 0.008;
+  if (opts.spin) robotGroup.rotation.y += 0.006;
   controls.update();
   renderer.render(scene, camera);
+
+  if (document.getElementById("calibBackdrop").classList.contains("show")) {
+    calibControls.update();
+    calibRenderer.render(calibScene, calibCamera);
+  }
 }
 
 (async function init3D() {
