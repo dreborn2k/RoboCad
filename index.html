@@ -1300,6 +1300,7 @@ function readInputs() {
     needTireNotch = state.wheelMountPos === "inboard" && (tireTop > state.spacerHeight || state.wheelDia > state.spacerHeight),
     needGbNotch = state.motorKey === "tt_motor_vertikal" && state.motor.h > state.spacerHeight, notes = [];
     if (isLfTbone) notes.push("Area Dek Atas LF: Hanya Body Belakang (Leher & Kepala Sensor Tetap Single-Deck)");
+    else if (role === "soccer" && state.pocketDepth > 1) notes.push(`⚽ Dek Atas Soccer: Mengikuti cekungan bola depan (${state.pocketWidth}×${state.pocketDepth}mm)`);
     if (needTireNotch) notes.push(`🛞 Ban Ø${state.wheelDia}mm (Puncak +${tireTop.toFixed(1)}mm) > Spacer (${state.spacerHeight}mm) → Dek Atas Auto-Coak Ban`);
     else if (state.wheelMountPos === "inboard") notes.push(`✓ Ban Ø${state.wheelDia}mm (Puncak +${tireTop.toFixed(1)}mm) ≤ Spacer (${state.spacerHeight}mm) → Ban muat di bawah Dek Atas`);
     if (needGbNotch) notes.push(`⚙️ Tinggi Gearbox Vertikal (${state.motor.h}mm) > Spacer (${state.spacerHeight}mm) → Dek Atas Auto-Coak Gearbox`);
@@ -1735,23 +1736,60 @@ function copyAutoSpacerToManualCoords() {
 
 function getStackedUpperDeckData() {
   if (!state.stackedChassis) return null;
-  const {W,L,cornerRadius,spacerHoleDia,spacerHeight,shape,motorKey,motor,wheelMountPos,wheelDia} = state,
-  isLf = shape === "lf_tbone", lfM = isLf ? getLfMetrics() : null, yMin = isLf ? lfM.deckBottomY : -L / 2, yMax = isLf ? lfM.deckTopY : L / 2,
+  const {W,L,cornerRadius,spacerHoleDia,spacerHeight,shape,role,frontTaperRatio,motorKey,motor,wheelMountPos,wheelDia} = state,
+  isLf = shape === "lf_tbone", isSoccer = role === "soccer" && !isLf, lfM = isLf ? getLfMetrics() : null,
+  yMin = isLf ? lfM.deckBottomY : -L / 2, yMax = isLf ? lfM.deckTopY : L / 2,
   hw = W / 2, wellW = geom.wellWidth || 22, innerRightX = hw - wellW, innerLeftX = -hw + wellW, upperOffsetX = -(W + 42 + 64.4 + 24),
-  hasTireNotch = wheelMountPos === "inboard" && (getTireTopHeightAboveDeck() > spacerHeight || wheelDia > spacerHeight) && geom.wheelWells && geom.wheelWells.length > 0,
-  rawLocalPoly = [];
+  hasTireNotch = wheelMountPos === "inboard" && (getTireTopHeightAboveDeck() > spacerHeight || wheelDia > spacerHeight) && geom.wheelWells && geom.wheelWells.length > 0;
+  let rawLocalPoly = [];
 
   if (hasTireNotch) {
     const rWells = mergeWheelIntervals(geom.wheelWells.filter(w => w.side === "R"), yMin, yMax),
-    lWells = mergeWheelIntervals(geom.wheelWells.filter(w => w.side === "L"), yMin, yMax);
-    rawLocalPoly.push({x:lWells.some(iv => iv.openBottom) ? innerLeftX : -hw,y:yMin},{x:rWells.some(iv => iv.openBottom) ? innerRightX : hw,y:yMin});
-    rWells.forEach(iv => appendWheelNotchRaw(rawLocalPoly, "R", iv));
-    if (!rWells.some(iv => iv.openTop)) rawLocalPoly.push({x:hw,y:yMax});
-    if (!lWells.some(iv => iv.openTop)) rawLocalPoly.push({x:-hw,y:yMax});
-    lWells.slice().reverse().forEach(iv => appendWheelNotchRaw(rawLocalPoly, "L", {y0:iv.y1,y1:iv.y0,openBottom:iv.openBottom,openTop:iv.openTop}));
-  } else rawLocalPoly.push({x:-hw,y:yMin},{x:hw,y:yMin},{x:hw,y:yMax},{x:-hw,y:yMax});
+    lWells = mergeWheelIntervals(geom.wheelWells.filter(w => w.side === "L"), yMin, yMax),
+    hasOpenBotR = rWells.some(iv => iv.openBottom), hasOpenBotL = lWells.some(iv => iv.openBottom),
+    hasOpenTopR = rWells.some(iv => iv.openTop), hasOpenTopL = lWells.some(iv => iv.openTop);
 
-  const treatedLocal = applyCornerTreatmentAfterNotch(rawLocalPoly, (isLf || shape === "oval" || shape === "tapered") ? "chamfer" : shape, isLf ? Math.min(cornerRadius, 8) : cornerRadius),
+    if (!isLf && shape === "oval") {
+      rawLocalPoly.push({x:hasOpenBotL ? innerLeftX : -hw * .35,y:yMin},{x:hasOpenBotR ? innerRightX : hw * .35,y:yMin});
+      let curY = yMin;
+      rWells.forEach(iv => { if (!iv.openBottom && iv.y0 > curY) appendOvalSideCurve(rawLocalPoly, "R", curY, iv.y0, hw, L / 2); appendWheelNotchRaw(rawLocalPoly, "R", iv); curY = iv.y1; });
+      if (!hasOpenTopR && curY < yMax) appendOvalSideCurve(rawLocalPoly, "R", curY, yMax, hw, L / 2);
+      rawLocalPoly.push({x:hasOpenTopR ? innerRightX : hw * .35,y:yMax},{x:hasOpenTopL ? innerLeftX : -hw * .35,y:yMax});
+      let curTopY = yMax;
+      lWells.slice().reverse().forEach(iv => { if (!iv.openTop && iv.y1 < curTopY) appendOvalSideCurve(rawLocalPoly, "L", iv.y1, curTopY, hw, L / 2); appendWheelNotchRaw(rawLocalPoly, "L", {y0:iv.y1,y1:iv.y0,openBottom:iv.openBottom,openTop:iv.openTop}); curTopY = iv.y0; });
+      if (!hasOpenBotL && curTopY > yMin) appendOvalSideCurve(rawLocalPoly, "L", yMin, curTopY, hw, L / 2);
+    } else if (!isLf && shape === "tapered") {
+      const fw = hw * (frontTaperRatio / 100), yKnee = -(L / 2) * .1;
+      rawLocalPoly.push({x:hasOpenBotL ? innerLeftX : -hw,y:yMin},{x:hasOpenBotR ? innerRightX : hw,y:yMin});
+      rWells.filter(iv => iv.y1 <= yKnee).forEach(iv => appendWheelNotchRaw(rawLocalPoly, "R", iv));
+      if (!rWells.some(iv => iv.y0 < yKnee && iv.y1 > yKnee) && !hasOpenBotR) rawLocalPoly.push({x:hw,y:yKnee});
+      rWells.filter(iv => iv.y1 > yKnee).forEach(iv => appendWheelNotchRaw(rawLocalPoly, "R", iv));
+      rawLocalPoly.push({x:hasOpenTopR ? Math.min(fw, innerRightX) : fw,y:yMax},{x:hasOpenTopL ? Math.max(-fw, innerLeftX) : -fw,y:yMax});
+      lWells.filter(iv => iv.y1 > yKnee).slice().reverse().forEach(iv => appendWheelNotchRaw(rawLocalPoly, "L", {y0:iv.y1,y1:iv.y0,openBottom:iv.openBottom,openTop:iv.openTop}));
+      if (!lWells.some(iv => iv.y0 < yKnee && iv.y1 > yKnee) && !hasOpenBotL) rawLocalPoly.push({x:-hw,y:yKnee});
+      lWells.filter(iv => iv.y1 <= yKnee).slice().reverse().forEach(iv => appendWheelNotchRaw(rawLocalPoly, "L", {y0:iv.y1,y1:iv.y0,openBottom:iv.openBottom,openTop:iv.openTop}));
+    } else {
+      rawLocalPoly.push({x:hasOpenBotL ? innerLeftX : -hw,y:yMin},{x:hasOpenBotR ? innerRightX : hw,y:yMin});
+      rWells.forEach(iv => appendWheelNotchRaw(rawLocalPoly, "R", iv));
+      if (!hasOpenTopR) rawLocalPoly.push({x:hw,y:yMax});
+      if (!hasOpenTopL) rawLocalPoly.push({x:-hw,y:yMax});
+      lWells.slice().reverse().forEach(iv => appendWheelNotchRaw(rawLocalPoly, "L", {y0:iv.y1,y1:iv.y0,openBottom:iv.openBottom,openTop:iv.openTop}));
+    }
+  } else if (!isLf && shape === "oval") {
+    for (let i = 0; i < 64; i++) { const a = (Math.PI * 2 * i) / 64 - Math.PI / 2; rawLocalPoly.push({x:Math.cos(a)*hw,y:Math.sin(a)*(L/2)}); }
+  } else if (!isLf && shape === "tapered") {
+    const fw = hw * (frontTaperRatio / 100), yKnee = -(L / 2) * .1;
+    rawLocalPoly.push({x:-hw,y:yMin},{x:hw,y:yMin},{x:hw,y:yKnee},{x:fw,y:yMax},{x:-fw,y:yMax},{x:-hw,y:yKnee});
+  } else {
+    rawLocalPoly.push({x:-hw,y:yMin},{x:hw,y:yMin},{x:hw,y:yMax},{x:-hw,y:yMax});
+  }
+
+  if (isSoccer) {
+    rawLocalPoly = applySoccerPocketToTopEdge(rawLocalPoly);
+  }
+
+  const cornerMode = isLf ? "chamfer" : (shape === "oval" ? "rounded" : shape),
+  treatedLocal = applyCornerTreatmentAfterNotch(rawLocalPoly, cornerMode, isLf ? Math.min(cornerRadius, 8) : cornerRadius),
   cleanedLocal = [];
   treatedLocal.forEach(pt => { const prev = cleanedLocal[cleanedLocal.length - 1]; if (!prev || Math.hypot(prev.x - pt.x, prev.y - pt.y) > .04) cleanedLocal.push(pt); });
   if (cleanedLocal.length > 2 && Math.hypot(cleanedLocal[0].x - cleanedLocal[cleanedLocal.length - 1].x, cleanedLocal[0].y - cleanedLocal[cleanedLocal.length - 1].y) <= .04) cleanedLocal.pop();
