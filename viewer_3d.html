@@ -496,6 +496,11 @@ try {
   if (savedCal) calibOverrides = JSON.parse(savedCal) || {};
 } catch (e) {}
 
+// Sanitasi karakter non-ASCII / invisible characters dari clipboard mobile
+function sanitizeAsciiHeaderVal(str) {
+  return (str || "").replace(/[^\x21-\x7E]/g, "");
+}
+
 // --- DETEKSI OTOMATIS REPO GITHUB PAGES & SIMPAN TOKEN ---
 function detectGithubRepoFromUrl() {
   try {
@@ -523,17 +528,21 @@ function loadGhSettings() {
   const rEl = document.getElementById("ghRepoInput");
   const bEl = document.getElementById("ghBranchInput");
   const tEl = document.getElementById("ghTokenInput");
-  if (rEl) rEl.value = cfg.repo || "";
-  if (bEl) bEl.value = cfg.branch || "main";
-  if (tEl) tEl.value = cfg.token || "";
+  if (rEl) rEl.value = sanitizeAsciiHeaderVal(cfg.repo);
+  if (bEl) bEl.value = sanitizeAsciiHeaderVal(cfg.branch) || "main";
+  if (tEl) tEl.value = sanitizeAsciiHeaderVal(cfg.token);
 }
 
 window.saveGhSettings = () => {
-  const cfg = {
-    repo: (document.getElementById("ghRepoInput")?.value || "").trim(),
-    branch: (document.getElementById("ghBranchInput")?.value || "main").trim() || "main",
-    token: (document.getElementById("ghTokenInput")?.value || "").trim()
-  };
+  const rEl = document.getElementById("ghRepoInput");
+  const bEl = document.getElementById("ghBranchInput");
+  const tEl = document.getElementById("ghTokenInput");
+  const cleanRepo = sanitizeAsciiHeaderVal(rEl?.value);
+  const cleanBranch = sanitizeAsciiHeaderVal(bEl?.value) || "main";
+  const cleanToken = sanitizeAsciiHeaderVal(tEl?.value);
+  if (rEl && rEl.value !== cleanRepo) rEl.value = cleanRepo;
+  if (tEl && tEl.value !== cleanToken) tEl.value = cleanToken;
+  const cfg = { repo: cleanRepo, branch: cleanBranch, token: cleanToken };
   try { localStorage.setItem(GH_SETTINGS_KEY, JSON.stringify(cfg)); } catch (e) {}
 };
 
@@ -1500,16 +1509,16 @@ function buildCalibratedGlbArrayBuffer(fullKey) {
 
 // --- LANGSUNG PUSH .GLB TERKALIBRASI KE REPO GITHUB VIA REST API ---
 window.pushCalibratedGlbToGithub = async () => {
-  saveGhSettings();
-  const repo = (document.getElementById("ghRepoInput").value || "").trim();
-  const branch = (document.getElementById("ghBranchInput").value || "main").trim() || "main";
-  const token = (document.getElementById("ghTokenInput").value || "").trim();
+  window.saveGhSettings();
+  const repo = sanitizeAsciiHeaderVal(document.getElementById("ghRepoInput").value);
+  const branch = sanitizeAsciiHeaderVal(document.getElementById("ghBranchInput").value) || "main";
+  const token = sanitizeAsciiHeaderVal(document.getElementById("ghTokenInput").value);
 
   if (!repo || !repo.includes("/")) {
     return showToast("⚠️ Isi Repository GitHub dengan format: username/nama-repo");
   }
-  if (!token) {
-    return showToast("⚠️ Masukkan GitHub Personal Access Token (PAT) terlebih dahulu!");
+  if (!token || token.length < 10) {
+    return showToast("⚠️ Masukkan GitHub Personal Access Token (PAT) yang valid!");
   }
 
   const fullKey = document.getElementById("calibCompSelect").value;
@@ -1518,6 +1527,7 @@ window.pushCalibratedGlbToGithub = async () => {
   btn.disabled = true;
   btn.textContent = "⏳ Uploading...";
   statusEl.textContent = "Memproses GLB...";
+  statusEl.style.color = "#38bdf8";
 
   try {
     const { buffer, filename } = await buildCalibratedGlbArrayBuffer(fullKey);
@@ -1526,12 +1536,11 @@ window.pushCalibratedGlbToGithub = async () => {
     const encodedPath = repoPath.split("/").map(encodeURIComponent).join("/");
     const apiUrl = `https://api.github.com/repos/${repo}/contents/${encodedPath}`;
 
-    const headers = {
-      "Authorization": `Bearer ${token}`,
-      "Accept": "application/vnd.github+json",
-      "X-GitHub-Api-Version": "2022-11-28",
-      "Content-Type": "application/json"
-    };
+    const headers = new Headers();
+    headers.set("Authorization", `Bearer ${token}`);
+    headers.set("Accept", "application/vnd.github+json");
+    headers.set("X-GitHub-Api-Version", "2022-11-28");
+    headers.set("Content-Type", "application/json");
 
     // 1. Cek apakah file sudah ada di repo untuk mengambil SHA terbaru
     statusEl.textContent = "Cek SHA file...";
