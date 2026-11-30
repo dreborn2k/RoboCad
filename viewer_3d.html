@@ -399,31 +399,89 @@ function buildChassisPoints(inp, wellW, wellL, axlesY) {
     const deckL = Math.max(36, parseFloat(inp.lfDeckLength) || 68);
     const neckL = Math.max(20, parseFloat(inp.sensorOverhang) || 62);
     const headD = Math.max(12, parseFloat(inp.lfHeadDepth) || 18);
-    const neckHW = Math.max(9, (parseFloat(inp.lfNeckWidth) || 30) / 2);
-    const barHW = Math.max(neckHW + 10, (parseFloat(inp.sensorBarWidth) || 96) / 2);
+    const neckHW = Math.max(9, Math.min(hw - 8, (parseFloat(inp.lfNeckWidth) || 30) / 2));
+    const barHW = Math.max((neckHW + 10), (parseFloat(inp.sensorBarWidth) || 96) / 2);
     const y0 = -hl, y1 = y0 + deckL, y2 = y1 + neckL, y3 = y2 + headD;
+
+    const isCurved = inp.sensorShape === 'curved';
+    const cDir = inp.sensorCurveDir === 'backward' ? -1 : 1;
+    const curveDeg = isCurved ? Math.max(5, Math.min(180, parseFloat(inp.sensorCurveDeg) || 90)) : 0;
+    let curveSag = 0, arcRadius = 0, halfTheta = 0;
+    if (isCurved && curveDeg > 0) {
+      halfTheta = (curveDeg * Math.PI) / 360;
+      arcRadius = barHW / Math.sin(halfTheta);
+      curveSag = arcRadius * (1 - Math.cos(halfTheta)) * cDir;
+    }
+    const frontApexOffset = (isCurved && curveDeg > 0) ? Math.max(0, curveSag) : 0;
+    const evalArcOffsetY = xPos => {
+      if (!isCurved || curveDeg <= 0) return 0;
+      const cx = Math.max(-barHW, Math.min(barHW, xPos));
+      return (Math.sqrt(Math.max(0, arcRadius * arcRadius - cx * cx)) - arcRadius * Math.cos(halfTheta)) * cDir - frontApexOffset;
+    };
+    const arcCyFront = y3 + evalArcOffsetY(0) - cDir * arcRadius;
+    const arcCyBack = y2 + evalArcOffsetY(0) - cDir * arcRadius;
+
     const pts = [{ x: -hw, y: y0 }, { x: hw, y: y0 }];
     if (inboard) {
       const ay = axlesY[0];
-      const wy0 = Math.max(y0, ay - wellL / 2), wy1 = Math.min(y1, ay + wellL / 2);
-      if (wy0 > y0 + 4) pts.push({ x: hw, y: wy0 });
+      let wy0 = Math.max(y0, ay - wellL / 2), wy1 = Math.min(y1, ay + wellL / 2);
+      if (wy0 - y0 < 5) wy0 = y0;
+      if (y1 - wy1 < 5) wy1 = y1;
+      if (wy0 > y0 + 0.1) pts.push({ x: hw, y: wy0 });
+      else pts[pts.length - 1].x = hw - wellW;
       pts.push({ x: hw - wellW, y: wy0 }, { x: hw - wellW, y: wy1 });
-      if (wy1 < y1 - 4) pts.push({ x: hw, y: wy1 }, { x: hw, y: y1 });
+      if (wy1 < y1 - 0.1) pts.push({ x: hw, y: wy1 }, { x: hw, y: y1 });
     } else {
       pts.push({ x: hw, y: y1 });
     }
-    pts.push({ x: neckHW, y: y1 }, { x: neckHW, y: y2 }, { x: barHW, y: y2 }, { x: barHW, y: y3 },
-             { x: -barHW, y: y3 }, { x: -barHW, y: y2 }, { x: -neckHW, y: y2 }, { x: -neckHW, y: y1 });
+
+    if (isCurved && curveDeg > 0 && arcRadius > 0) {
+      const neckJoinBackY = y2 + evalArcOffsetY(neckHW);
+      const thetaNeck = Math.asin(Math.min(1, neckHW / arcRadius));
+      pts.push({ x: neckHW, y: neckJoinBackY });
+      for (let i = 1; i <= 10; i++) {
+        const th = thetaNeck + (halfTheta - thetaNeck) * (i / 10);
+        pts.push({ x: arcRadius * Math.sin(th), y: arcCyBack + cDir * arcRadius * Math.cos(th) });
+      }
+      const rightTipBackY = arcCyBack + cDir * arcRadius * Math.cos(halfTheta);
+      const rightTipFrontY = arcCyFront + cDir * arcRadius * Math.cos(halfTheta);
+      pts.push({ x: barHW, y: rightTipBackY }, { x: barHW, y: rightTipFrontY });
+      for (let i = 1; i < 28; i++) {
+        const th = halfTheta - (2 * halfTheta * i) / 28;
+        pts.push({ x: arcRadius * Math.sin(th), y: arcCyFront + cDir * arcRadius * Math.cos(th) });
+      }
+      pts.push({ x: -barHW, y: rightTipFrontY }, { x: -barHW, y: rightTipBackY });
+      for (let i = 1; i <= 10; i++) {
+        const th = -halfTheta + (halfTheta - thetaNeck) * (i / 10);
+        pts.push({ x: arcRadius * Math.sin(th), y: arcCyBack + cDir * arcRadius * Math.cos(th) });
+      }
+      pts.push({ x: -neckHW, y: neckJoinBackY });
+    } else {
+      pts.push({ x: neckHW, y: y2 }, { x: barHW, y: y2 }, { x: barHW, y: y3 },
+               { x: -barHW, y: y3 }, { x: -barHW, y: y2 }, { x: -neckHW, y: y2 });
+    }
+
     if (inboard) {
       const ay = axlesY[0];
-      const wy0 = Math.max(y0, ay - wellL / 2), wy1 = Math.min(y1, ay + wellL / 2);
-      if (wy1 < y1 - 4) pts.push({ x: -hw, y: y1 }, { x: -hw, y: wy1 });
+      let wy0 = Math.max(y0, ay - wellL / 2), wy1 = Math.min(y1, ay + wellL / 2);
+      if (wy0 - y0 < 5) wy0 = y0;
+      if (y1 - wy1 < 5) wy1 = y1;
+      if (wy1 < y1 - 0.1) pts.push({ x: -hw, y: y1 }, { x: -hw, y: wy1 });
       pts.push({ x: -hw + wellW, y: wy1 }, { x: -hw + wellW, y: wy0 });
-      if (wy0 > y0 + 4) pts.push({ x: -hw, y: wy0 });
+      if (wy0 > y0 + 0.1) pts.push({ x: -hw, y: wy0 });
+      else pts[0].x = -hw + wellW;
     } else {
       pts.push({ x: -hw, y: y1 });
     }
-    return { pts, deckMinY: y0, deckMaxY: y1 };
+
+    const effectiveHeadBackCenterY = y2 + (isCurved ? evalArcOffsetY(0) : 0);
+    const casterOffsetY = Math.max(2, parseFloat(inp.lfCasterOffsetY) || 11);
+    const casterCenterY = effectiveHeadBackCenterY - casterOffsetY;
+    const totalLen = +(deckL + neckL + headD).toFixed(1);
+    return {
+      pts, deckMinY: y0, deckMaxY: y1,
+      lfMeta: { y0, y1, y2, y3, neckHW, barHW, isCurved, evalArcOffsetY, casterCenterY, totalLen }
+    };
   }
 
   const wells = [];
@@ -542,8 +600,50 @@ function buildRobot3D(payload) {
   const axlesY = driveType === '4wd' ? [baseAy + wb4wd / 2, baseAy - wb4wd / 2] : (driveType === '2wd_mid' ? [refCenterY] : [baseAy]);
 
   // 1. PLAT SASIS UTAMA (LOWER DECK)
-  const { pts: chassisPts, deckMinY, deckMaxY } = buildChassisPoints(inp, wellW, wellL, axlesY);
+  const { pts: chassisPts, deckMinY, deckMaxY, lfMeta } = buildChassisPoints(inp, wellW, wellL, axlesY);
   const holes = [];
+
+  // Lubang Leher & Ball Caster khusus Line Follower T-Bone
+  if (isLf && lfMeta) {
+    const holeCount = Math.max(0, parseInt(inp.lfNeckHoleCount) || 0);
+    const holeLen = Math.max(4, parseFloat(inp.lfNeckHoleLen) || 14);
+    const neckHoleW = Math.min(Math.max(4, parseFloat(inp.lfNeckHoleWidth) || 18), Math.max(4, lfMeta.neckHW * 2 - 8));
+    const holeGap = Math.max(2, parseFloat(inp.lfNeckHoleGap) || 4);
+    const neckJoinY = lfMeta.isCurved ? (lfMeta.y2 + lfMeta.evalArcOffsetY(lfMeta.neckHW)) : lfMeta.y2;
+    const neckTopLimit = inp.lfBallCaster !== false ? Math.min(neckJoinY - 4, lfMeta.casterCenterY - 8) : (neckJoinY - 5);
+    if (holeCount > 0 && lfMeta.neckHW >= 8) {
+      let curY = lfMeta.y1 + Math.max(0, parseFloat(inp.lfNeckHoleOffsetY) || 5);
+      for (let i = 0; i < holeCount; i++) {
+        if (curY + holeLen <= neckTopLimit) {
+          holes.push({
+            type: 'poly',
+            pts: [
+              { x: -neckHoleW / 2, y: curY },
+              { x: neckHoleW / 2, y: curY },
+              { x: neckHoleW / 2, y: curY + holeLen },
+              { x: -neckHoleW / 2, y: curY + holeLen }
+            ]
+          });
+        }
+        curY += holeLen + holeGap;
+      }
+    }
+    if (inp.lfBallCaster !== false) {
+      const cCenterD = parseFloat(inp.lfCasterCenterDia) || 8;
+      const cBoltD = parseFloat(inp.lfCasterBoltDia) || 3;
+      const pX = (parseFloat(inp.lfCasterPitchX) || 15) / 2;
+      const pY = (parseFloat(inp.lfCasterPitchY) || 15) / 2;
+      const pat = inp.lfCasterPattern || 'rect_4';
+      const cy = lfMeta.casterCenterY;
+      if (cCenterD > 1) holes.push({ type: 'circle', x: 0, y: cy, r: cCenterD / 2 });
+      const bPts = pat === 'side_2' ? [[-pX, cy], [pX, cy]] :
+                   pat === 'front_2' ? [[0, cy + pY], [0, cy - pY]] :
+                   pat === 'tri_3' ? [[0, cy + pY], [-pX, cy - pY], [pX, cy - pY]] :
+                   [[-pX, cy + pY], [pX, cy + pY], [pX, cy - pY], [-pX, cy - pY]];
+      bPts.forEach(([bx, by]) => holes.push({ type: 'circle', x: bx, y: by, r: cBoltD / 2 }));
+    }
+  }
+
   if (inp.weightPattern !== 'none') {
     const rows = Math.min(5, parseInt(inp.weightRows) || 3);
     const cols = Math.min(4, parseInt(inp.weightCols) || 2);
@@ -662,24 +762,24 @@ function buildRobot3D(payload) {
           mGrp.add(bodyMesh);
         }
 
-        // Shaft Penghubung ke Roda
-        const shLen = Math.abs(wExpX - mountEdge) + 4;
-        const shGeo = new THREE.CylinderGeometry(motor.shaftD / 2, motor.shaftD / 2, shLen, 12);
-        shGeo.rotateZ(Math.PI / 2);
-        const shMesh = new THREE.Mesh(shGeo, shaftMat);
-        shMesh.position.set((wExpX + mountEdge) / 2, axleY3D, -ay);
-        mGrp.add(shMesh);
+  // Ball Caster & Array Sensor IR untuk Line Follower
+  if ((isLf || inp.robotRole === 'line_follower') && opts.parts) {
+    const ch = parseInt(inp.sensorChannels) || 8;
+    const barW = lfMeta ? lfMeta.barHW * 2 : (parseFloat(inp.sensorBarWidth) || 96);
+    const yBase = lfMeta ? (lfMeta.y2 + (lfMeta.y3 - lfMeta.y2) * 0.55) : (L / 2 + (parseFloat(inp.sensorOverhang) || 62) - 8);
+    const ledMat = new THREE.MeshStandardMaterial({ color: 0xf43f5e, emissive: 0xe11d48, emissiveIntensity: 0.75 });
+    const ledGeo = new THREE.CylinderGeometry(1.8, 1.8, 2.2, 10);
+    for (let i = 0; i < ch; i++) {
+      const sx = ch === 1 ? 0 : -barW * 0.42 + (barW * 0.84 * i) / (ch - 1);
+      const sy = yBase + (lfMeta && lfMeta.isCurved ? lfMeta.evalArcOffsetY(sx) : 0);
+      const led = new THREE.Mesh(ledGeo, ledMat);
+      led.position.set(sx, deckBotY - 0.8, -sy);
+      robotGroup.add(led);
+    }
+  }
 
-        robotGroup.add(mGrp);
-      }
-    });
-  });
-
-  // Ball Caster untuk Line Follower T-Bone
   if (isLf && inp.lfBallCaster !== false && opts.wheels) {
-    const deckL = Math.max(36, parseFloat(inp.lfDeckLength) || 68);
-    const neckL = Math.max(20, parseFloat(inp.sensorOverhang) || 62);
-    const casterY2D = -L / 2 + deckL + neckL - (parseFloat(inp.lfCasterOffsetY) || 11);
+    const casterY2D = lfMeta ? lfMeta.casterCenterY : (-L / 2 + lfDeckL + (parseFloat(inp.sensorOverhang) || 62) - 11);
     const ballR = Math.max(4, groundClearance * 0.85);
     const casterBall = new THREE.Mesh(
       new THREE.SphereGeometry(ballR, 16, 16),
@@ -738,8 +838,9 @@ function buildRobot3D(payload) {
   }
 
   // Update Kartu Spesifikasi Bawah
+  const displayL = lfMeta ? lfMeta.totalLen : L;
   document.getElementById('specsCard').innerHTML =
-    `Sasis: <strong>${L}×${W}×${thick}mm</strong> (${inp.chassisShape || 'chamfer'}) • ` +
+    `Sasis: <strong>${displayL}×${W}×${thick}mm</strong> (${inp.chassisShape || 'chamfer'}) • ` +
     `Penggerak: <strong>${driveType.toUpperCase()}</strong> (${motor.name}) • ` +
     `Ban: <strong>Ø${wheelDia}×${wheelW}mm</strong> • ` +
     `Ground Clearance: <strong>${groundClearance.toFixed(1)}mm</strong>`;
@@ -786,6 +887,7 @@ window.handleJsonUpload = function(event) {
     try {
       const data = JSON.parse(e.target.result);
       if (data && data.inputs) {
+        try { localStorage.setItem(STORAGE_LAST_KEY, JSON.stringify(data)); } catch (err) {}
         buildRobot3D(data);
         showToast(`📂 File "${file.name}" dimuat ke 3D!`);
       } else showToast("⚠️ Format JSON tidak valid.");
@@ -795,7 +897,15 @@ window.handleJsonUpload = function(event) {
   reader.readAsText(file);
 };
 
-// Auto-sync jika user mengedit tab 2D secara bersamaan
+// Auto-sync jika user mengedit tab 2D secara bersamaan atau membuka lewat tombol 3D
+window.addEventListener("message", e => {
+  if (e.data && e.data.type === "ROBOCAD_SYNC_DESIGN" && e.data.payload) {
+    try { localStorage.setItem(STORAGE_LAST_KEY, JSON.stringify(e.data.payload)); } catch (err) {}
+    buildRobot3D(e.data.payload);
+    showToast("🔄 Desain 3D tersinkronisasi dari Editor 2D!");
+  }
+});
+
 window.addEventListener("storage", e => {
   if (e.key === STORAGE_LAST_KEY && e.newValue) {
     try { buildRobot3D(JSON.parse(e.newValue)); } catch (err) {}
