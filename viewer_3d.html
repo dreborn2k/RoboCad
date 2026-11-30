@@ -1315,11 +1315,9 @@ function createDefaultFallbackPayload() {
 
 function resolveComponentDeckLevel(k, tf, eb, stacked) {
   if (!stacked) return "lower";
-  if (tf && (tf.deck === "lower" || tf.deck === "upper" || tf.deckLevel === "lower" || tf.deckLevel === "upper")) {
-    return tf.deck || tf.deckLevel;
-  }
-  if (eb && (eb.deckLevel === "lower" || eb.deckLevel === "upper" || eb.deck === "lower" || eb.deck === "upper")) {
-    return eb.deckLevel || eb.deck;
+  const rawDeck = tf?.deck ?? tf?.deckLevel ?? eb?.deckLevel ?? eb?.deck;
+  if (rawDeck === "lower" || rawDeck === "upper") {
+    return rawDeck;
   }
   return k === "battery" ? "lower" : "upper";
 }
