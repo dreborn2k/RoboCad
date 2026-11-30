@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>RoboCAD Engineering Analysis</title>
+<style>
+:root{--bg:#0B0F19;--panel:#111827;--card:#162032;--border:#253248;--text:#f1f5f9;--muted:#94a3b8;--accent:#38bdf8;--ok:#10b981;--warn:#f59e0b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,sans-serif}header{height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;border-bottom:1px solid var(--border);background:var(--panel)}main{max-width:1100px;margin:auto;padding:16px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px}.field{display:flex;flex-direction:column;gap:5px;margin:8px 0}.row{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}label{font-size:12px;color:var(--muted)}input,select{width:100%;height:38px;border:1px solid var(--border);border-radius:6px;background:#090d16;color:var(--text);padding:0 9px}button,a.btn{height:36px;border:1px solid var(--border);border-radius:6px;background:#1e293b;color:var(--text);padding:0 10px;font-weight:700;text-decoration:none;display:inline-flex;align-items:center;cursor:pointer}.primary{background:#0284c7;border-color:#0369a1}.ok{border-left:4px solid var(--ok)}.warn{border-left:4px solid var(--warn)}.box{margin-top:10px;padding:10px;background:#090d16;border-radius:8px;border:1px solid var(--border);line-height:1.6}.muted{color:var(--muted);font-size:12px}.actions{display:flex;gap:8px;flex-wrap:wrap}@media(max-width:760px){.grid{grid-template-columns:1fr}.row{grid-template-columns:1fr}}
+</style>
+</header>
+<body>
+<header><strong>RoboCAD Engineering Analysis</strong><a class="btn" href="../index.html">← Editor 2D</a></header>
+<main>
+<h2>Analisis Motor, Roda &amp; Ban</h2>
+<p class="muted">Modul standalone. Hasil berupa estimasi teknik dan bukan pengganti pengujian fisik.</p>
+<div class="grid">
+<section class="card">
+<h3>Konfigurasi aktif</h3>
+<div class="row">
+<div class="field"><label>Motor</label><select id="motorProfile"><option value="">Pilih profil motor</option></select></div>
+<div class="field"><label>Jumlah motor penggerak</label><input id="motorCount" type="number" min="1" max="6" value="4"></div>
+<div class="field"><label>RPM motor</label><input id="motorRpm" type="number" min="1" value="800"></div>
+<div class="field"><label>Gear ratio eksternal</label><input id="extRatio" type="number" min="0.1" step="0.1" value="1"></div>
+<div class="field"><label>Efisiensi drivetrain</label><input id="efficiency" type="number" min="0.1" max="1" step="0.05" value="0.75"></div>
+<div class="field"><label>Diameter roda (mm)</label><input id="wheelDia" type="number" min="18" max="95" value="48"></div>
+<div class="field"><label>Jenis ban</label><select id="tireType"><option value="silicone">Silikon</option><option value="foam">Foam</option><option value="rubber">Karet</option><option value="omni" selected>Omni</option></select></div>
+<div class="field"><label>Massa robot (g)</label><input id="massG" type="number" min="1" value="512"></div>
+</div>
+<div class="actions"><button class="primary" id="analyze">Analisa &amp; Rekomendasi</button><button id="reset">Reset</button></div>
+</section>
+<section class="card">
+<h3>Hasil estimasi</h3>
+<div id="results" class="box warn">Belum ada analisis.</div>
+</section>
+</div>
+</main>
+<script>
+const PROFILE_KEY='robocad_motor_profiles_user_v1';
+const handoffKey='robocad_engineering_handoff_v1';
+let profiles=[];
+const $=id=>document.getElementById(id);
+async function load(){
+  try{const db=await fetch('./motor-profiles.json').then(r=>r.json());profiles=db.profiles||[];}catch(e){profiles=[]}
+  try{profiles=[...profiles,...JSON.parse(localStorage.getItem(PROFILE_KEY)||'[]')]}catch(e){}
+  $('motorProfile').innerHTML='<option value="">Pilih profil motor</option>'+profiles.map(p=>`<option value="${p.id}">${p.name}</option>`).join('');
+  try{const h=JSON.parse(localStorage.getItem(handoffKey)||'null');if(h){if(h.motorPreset)setSelectFromCategory(h.motorPreset);if(h.motorRpm)$('motorRpm').value=h.motorRpm;if(h.extGearRatio)$('extRatio').value=h.extGearRatio;if(h.wheelDia)$('wheelDia').value=h.wheelDia;if(h.tireType)$('tireType').value=h.tireType;if(h.robotWeight_g)$('massG').value=h.robotWeight_g;if(h.driveType){const n={2wd_rear:2,'2wd_mid':2,4wd:4}[h.driveType];if(n)$('motorCount').value=n}}}catch(e){}
+}
+function setSelectFromCategory(category){const p=profiles.find(x=>x.category===category);if(p)$('motorProfile').value=p.id}
+function num(id){const n=Number($(id).value);return Number.isFinite(n)?n:null}
+$('reset').onclick=()=>{location.reload()};
+$('analyze').onclick=()=>{
+  const profile=profiles.find(p=>p.id===$('motorProfile').value);if(!profile){$('results').className='box warn';$('results').textContent='Pilih profil motor terlebih dahulu.';return}
+  const v=profile.values||{};const motorRpm=num('motorRpm')||0;const ext=num('extRatio')||1;const eff=num('efficiency')||0.75;const dia=num('wheelDia')||48;const massKg=(num('massG')||512)/1000;const count=num('motorCount')||1;
+  const ratio=(v.gearRatio&&v.gearRatio>0?v.gearRatio:1)*ext;
+  const wheelR=dia/2000;
+  const rpmOut=motorRpm*ext/ratio;
+  const speedMps=rpmOut*(2*Math.PI*wheelR)/60;
+  const mu={silicone:.92,foam:.68,rubber:.82,omni:.65}[$('tireType').value]||.65;
+  const stallTorque=v.stallTorque_kgf_cm!=null?v.stallTorque_kgf_cm*9.80665/100:null;
+  let force=null;if(stallTorque!=null)force=(stallTorque*ratio*eff*count)/wheelR;
+  const tractionMass=Math.max(.1,massKg)*9.80665*mu;
+  let slip='Tidak dapat dihitung: torsi stall belum tersedia.';if(force!=null)slip=force>tractionMass?'BERISIKO SLIP: gaya motor melebihi traksi estimasi.':'Dalam estimasi tidak ada slip pada permukaan dan koefisien gesek yang dipilih.';
+  const missing=[];if(v.gearRatio==null)missing.push('rasio gearbox motor');if(v.stallTorque_kgf_cm==null)missing.push('torsi stall');if(v.stallCurrent_A==null)missing.push('arus stall');if(v.noLoadCurrent_A==null)missing.push('arus tanpa beban');
+  let rec='';if(dia<34)rec+='Gunakan roda lebih besar bila kecepatan utama; ';if(dia>58)rec+='Pertimbangkan roda lebih kecil bila akselerasi/kemiringan menjadi kendala; ';if($('tireType').value==='foam')rec+='Foam cocok untuk line follower ringan; ';if($('tireType').value==='silicone'||$('tireType').value==='rubber')rec+='Silikon/karet cocok untuk traksi tinggi dan robot sumo/soccer; ';if($('tireType').value==='omni')rec+='Omni cocok untuk gerak omnidirectional; ';if(speedMps>2.5)rec+='Tambah gear ratio atau turunkan RPM target jika kendaraan terlalu cepat; ';else rec+='Konfigurasi saat ini berada pada rentang kecepatan moderat untuk kategori robot mini.';
+  $('results').className='box '+(force!=null&&!force>tractionMass?'ok':'warn');
+  $('results').innerHTML=`<b>Profil:</b> ${profile.name}<br><b>Sumber:</b> ${profile.sourceType||'unknown'} (${profile.confidence||'unknown'})<br><b>Kecepatan perkiraan:</b> ${speedMps.toFixed(2)} m/s<br><b>Gaya dorong perkiraan:</b> ${force!=null?force.toFixed(2)+' N':'tidak diketahui'}<br><b>Traksi maksimum perkiraan:</b> ${tractionMass.toFixed(2)} N<br><b>Status traksi:</b> ${slip}<br><b>Rekomendasi:</b> ${rec}${missing.length?'<br><b>Data belum diketahui:</b> '+missing.join(', ')+'.':''}<br><span class="muted">RPM dinamo dan rasio eksternal digunakan sebagai perkiraan; hasil perlu diverifikasi dengan pengukuran fisik.</span>`;
+};
+load();
+</script>
+</body>
+</html>
