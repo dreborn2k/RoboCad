@@ -287,6 +287,12 @@
       <button type="button" class="pill" id="matAlu" onclick="setMaterial('alu')">Aluminium</button>
       <button type="button" class="pill" id="matPcb" onclick="setMaterial('pcb')">FR4 PCB</button>
     </div>
+    <div class="pill-bar" title="Pilih Warna Latar Belakang 3D">
+      <button type="button" class="pill active" id="bgDark" onclick="setBgTheme('dark')">🌑 Gelap</button>
+      <button type="button" class="pill" id="bgStudio" onclick="setBgTheme('studio')">☀️ Terang</button>
+      <button type="button" class="pill" id="bgBlueprint" onclick="setBgTheme('blueprint')">📐 Blueprint</button>
+      <input type="color" id="bgCustomPicker" value="#0B0F19" oninput="setCustomBgColor(this.value)" title="Warna Background Kustom" style="width:26px;height:24px;border:1px solid var(--border);border-radius:5px;background:transparent;cursor:pointer;padding:0 1px;">
+    </div>
   </div>
 
   <div class="deck-popup" id="ctxDeckPopup">
@@ -1122,8 +1128,58 @@ const fillLight = new THREE.DirectionalLight(0x38bdf8, 0.48);
 fillLight.position.set(-160, 110, -140);
 scene.add(fillLight);
 
-const gridHelper = new THREE.GridHelper(460, 46, 0x1e3a5f, 0x131c31);
+let gridHelper = new THREE.GridHelper(460, 46, 0x1e3a5f, 0x131c31);
 scene.add(gridHelper);
+
+const BG_THEMES = {
+  dark: { bg: 0x0B0F19, hex: "#0B0F19", grid1: 0x1e3a5f, grid2: 0x131c31, isLight: false },
+  studio: { bg: 0xf1f5f9, hex: "#f1f5f9", grid1: 0x94a3b8, grid2: 0xcbd5e1, isLight: true },
+  blueprint: { bg: 0x0c2d57, hex: "#0c2d57", grid1: 0x38bdf8, grid2: 0x1d4ed8, isLight: false }
+};
+
+function applySceneBackground(hexStr, gridMain, gridSub, isLight) {
+  const col = new THREE.Color(hexStr);
+  scene.background = col;
+  scene.fog = new THREE.FogExp2(col.getHex(), 0.0014);
+  viewportEl.style.backgroundColor = hexStr;
+
+  scene.remove(gridHelper);
+  gridHelper.geometry.dispose();
+  gridHelper.material.dispose();
+  gridHelper = new THREE.GridHelper(460, 46, gridMain, gridSub);
+  gridHelper.visible = opts.grid;
+  scene.add(gridHelper);
+
+  const hintEl = document.querySelector(".hint-bot");
+  if (hintEl) {
+    hintEl.style.background = isLight ? "rgba(255,255,255,0.85)" : "rgba(17,24,39,0.78)";
+    hintEl.style.color = isLight ? "#334155" : "#94a3b8";
+  }
+}
+
+window.setBgTheme = key => {
+  const cfg = BG_THEMES[key] || BG_THEMES.dark;
+  ["dark", "studio", "blueprint"].forEach(k => {
+    const cap = k.charAt(0).toUpperCase() + k.slice(1);
+    const el = document.getElementById("bg" + cap);
+    if (el) el.classList.toggle("active", k === key);
+  });
+  const picker = document.getElementById("bgCustomPicker");
+  if (picker) picker.value = cfg.hex;
+  applySceneBackground(cfg.hex, cfg.grid1, cfg.grid2, cfg.isLight);
+};
+
+window.setCustomBgColor = hexVal => {
+  ["dark", "studio", "blueprint"].forEach(k => {
+    const cap = k.charAt(0).toUpperCase() + k.slice(1);
+    const el = document.getElementById("bg" + cap);
+    if (el) el.classList.remove("active");
+  });
+  const c = new THREE.Color(hexVal);
+  const lum = 0.299 * c.r + 0.587 * c.g + 0.114 * c.b;
+  const isLight = lum > 0.55;
+  applySceneBackground(hexVal, isLight ? 0x64748b : 0x334155, isLight ? 0xcbd5e1 : 0x1e293b, isLight);
+};
 
 const robotGroup = new THREE.Group();
 scene.add(robotGroup);
