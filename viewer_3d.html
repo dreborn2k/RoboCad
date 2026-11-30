@@ -716,100 +716,147 @@ function buildRobot3D(payload) {
   const wb4wd = parseFloat(inp.wheelbase4wd) || 90;
   const axlesY = driveType === '4wd' ? [baseAy + wb4wd / 2, baseAy - wb4wd / 2] : (driveType === '2wd_mid' ? [refCenterY] : [baseAy]);
 
-  // 1. PLAT SASIS UTAMA (LOWER DECK)
-  const { pts: chassisPts, deckMinY, deckMaxY, lfMeta } = buildChassisPoints(inp, wellW, wellL, axlesY);
+  // 1. PLAT SASIS UTAMA (LOWER DECK) — PRIORITAS EKSTRUSI LANGSUNG DARI POLYGON CAD 2D
+  const poly2D = payload.cadPolygons;
+  let chassisPts, deckMinY, deckMaxY, lfMeta;
   const holes = [];
 
-  // Lubang Leher & Ball Caster khusus Line Follower T-Bone
-  if (isLf && lfMeta) {
-    const holeCount = Math.max(0, parseInt(inp.lfNeckHoleCount) || 0);
-    const holeLen = Math.max(4, parseFloat(inp.lfNeckHoleLen) || 14);
-    const neckHoleW = Math.min(Math.max(4, parseFloat(inp.lfNeckHoleWidth) || 18), Math.max(4, lfMeta.neckHW * 2 - 8));
-    const holeGap = Math.max(2, parseFloat(inp.lfNeckHoleGap) || 4);
-    const neckJoinY = lfMeta.isCurved ? (lfMeta.y2 + lfMeta.evalArcOffsetY(lfMeta.neckHW)) : lfMeta.y2;
-    const neckTopLimit = inp.lfBallCaster !== false ? Math.min(neckJoinY - 4, lfMeta.casterCenterY - 8) : (neckJoinY - 5);
-    if (holeCount > 0 && lfMeta.neckHW >= 8) {
-      let curY = lfMeta.y1 + Math.max(0, parseFloat(inp.lfNeckHoleOffsetY) || 5);
-      for (let i = 0; i < holeCount; i++) {
-        if (curY + holeLen <= neckTopLimit) {
-          holes.push({
-            type: 'poly',
-            pts: [
-              { x: -neckHoleW / 2, y: curY },
-              { x: neckHoleW / 2, y: curY },
-              { x: neckHoleW / 2, y: curY + holeLen },
-              { x: -neckHoleW / 2, y: curY + holeLen }
-            ]
-          });
+  if (poly2D && Array.isArray(poly2D.outer) && poly2D.outer.length >= 3) {
+    chassisPts = poly2D.outer.map(p => ({ x: p.x, y: p.y }));
+    (poly2D.inner || []).forEach(pts => {
+      if (Array.isArray(pts) && pts.length >= 3) {
+        holes.push({ type: 'poly', pts: pts.map(p => ({ x: p.x, y: p.y })) });
+      }
+    });
+    (poly2D.holes || []).forEach(h => {
+      if (h && h.d > 0.2) {
+        holes.push({ type: 'circle', x: h.x, y: h.y, r: h.d / 2 });
+      }
+    });
+
+    if (isLf && poly2D.lfMetrics) {
+      const m = poly2D.lfMetrics;
+      deckMinY = m.deckBottomY;
+      deckMaxY = m.deckTopY;
+      const barHW = (m.sensorBarW || 96) / 2;
+      const frontApexOffset = (m.isCurved && m.curveDeg > 0) ? Math.max(0, m.arcRadius * (1 - Math.cos(m.halfTheta)) * m.cDir) : 0;
+      lfMeta = {
+        y0: m.deckBottomY,
+        y1: m.deckTopY,
+        y2: m.headBackY,
+        y3: m.headFrontY,
+        barHW,
+        isCurved: m.isCurved,
+        evalArcOffsetY: xPos => {
+          if (!m.isCurved || m.curveDeg <= 0 || !m.arcRadius) return 0;
+          const cx = Math.max(-barHW, Math.min(barHW, xPos));
+          return (Math.sqrt(Math.max(0, m.arcRadius * m.arcRadius - cx * cx)) - m.arcRadius * Math.cos(m.halfTheta)) * m.cDir - frontApexOffset;
+        },
+        casterCenterY: m.casterCenterY,
+        totalLen: m.totalLength
+      };
+    } else {
+      deckMinY = -L / 2;
+      deckMaxY = L / 2;
+    }
+  } else {
+    const built = buildChassisPoints(inp, wellW, wellL, axlesY);
+    chassisPts = built.pts;
+    deckMinY = built.deckMinY;
+    deckMaxY = built.deckMaxY;
+    lfMeta = built.lfMeta;
+
+    // Lubang Leher & Ball Caster khusus Line Follower T-Bone (Fallback jika JSON lama)
+    if (isLf && lfMeta) {
+      const holeCount = Math.max(0, parseInt(inp.lfNeckHoleCount) || 0);
+      const holeLen = Math.max(4, parseFloat(inp.lfNeckHoleLen) || 14);
+      const neckHoleW = Math.min(Math.max(4, parseFloat(inp.lfNeckHoleWidth) || 18), Math.max(4, lfMeta.neckHW * 2 - 8));
+      const holeGap = Math.max(2, parseFloat(inp.lfNeckHoleGap) || 4);
+      const neckJoinY = lfMeta.isCurved ? (lfMeta.y2 + lfMeta.evalArcOffsetY(lfMeta.neckHW)) : lfMeta.y2;
+      const neckTopLimit = inp.lfBallCaster !== false ? Math.min(neckJoinY - 4, lfMeta.casterCenterY - 8) : (neckJoinY - 5);
+      if (holeCount > 0 && lfMeta.neckHW >= 8) {
+        let curY = lfMeta.y1 + Math.max(0, parseFloat(inp.lfNeckHoleOffsetY) || 5);
+        for (let i = 0; i < holeCount; i++) {
+          if (curY + holeLen <= neckTopLimit) {
+            holes.push({
+              type: 'poly',
+              pts: [
+                { x: -neckHoleW / 2, y: curY },
+                { x: neckHoleW / 2, y: curY },
+                { x: neckHoleW / 2, y: curY + holeLen },
+                { x: -neckHoleW / 2, y: curY + holeLen }
+              ]
+            });
+          }
+          curY += holeLen + holeGap;
         }
-        curY += holeLen + holeGap;
+      }
+      if (inp.lfBallCaster !== false) {
+        const cCenterD = parseFloat(inp.lfCasterCenterDia) || 8;
+        const cBoltD = parseFloat(inp.lfCasterBoltDia) || 3;
+        const pX = (parseFloat(inp.lfCasterPitchX) || 15) / 2;
+        const pY = (parseFloat(inp.lfCasterPitchY) || 15) / 2;
+        const pat = inp.lfCasterPattern || 'rect_4';
+        const cy = lfMeta.casterCenterY;
+        if (cCenterD > 1) holes.push({ type: 'circle', x: 0, y: cy, r: cCenterD / 2 });
+        const bPts = pat === 'side_2' ? [[-pX, cy], [pX, cy]] :
+                     pat === 'front_2' ? [[0, cy + pY], [0, cy - pY]] :
+                     pat === 'tri_3' ? [[0, cy + pY], [-pX, cy - pY], [pX, cy - pY]] :
+                     [[-pX, cy + pY], [pX, cy + pY], [pX, cy - pY], [-pX, cy - pY]];
+        bPts.forEach(([bx, by]) => holes.push({ type: 'circle', x: bx, y: by, r: cBoltD / 2 }));
       }
     }
-    if (inp.lfBallCaster !== false) {
-      const cCenterD = parseFloat(inp.lfCasterCenterDia) || 8;
-      const cBoltD = parseFloat(inp.lfCasterBoltDia) || 3;
-      const pX = (parseFloat(inp.lfCasterPitchX) || 15) / 2;
-      const pY = (parseFloat(inp.lfCasterPitchY) || 15) / 2;
-      const pat = inp.lfCasterPattern || 'rect_4';
-      const cy = lfMeta.casterCenterY;
-      if (cCenterD > 1) holes.push({ type: 'circle', x: 0, y: cy, r: cCenterD / 2 });
-      const bPts = pat === 'side_2' ? [[-pX, cy], [pX, cy]] :
-                   pat === 'front_2' ? [[0, cy + pY], [0, cy - pY]] :
-                   pat === 'tri_3' ? [[0, cy + pY], [-pX, cy - pY], [pX, cy - pY]] :
-                   [[-pX, cy + pY], [pX, cy + pY], [pX, cy - pY], [-pX, cy - pY]];
-      bPts.forEach(([bx, by]) => holes.push({ type: 'circle', x: bx, y: by, r: cBoltD / 2 }));
-    }
-  }
 
-  if (inp.weightPattern !== 'none') {
-    const rows = Math.min(8, parseInt(inp.weightRows) || 3);
-    const cols = Math.min(6, parseInt(inp.weightCols) || 2);
-    const safeW = W - (inboard ? wellW * 2 + (isLf ? 12 : 16) : (isLf ? 18 : 24));
-    const topLim = isLf ? (deckMaxY - 8) : (deckMaxY - (inp.robotRole === 'soccer' ? (parseFloat(inp.pocketDepth) || 18) + 14 : 16));
-    const botLim = deckMinY + (isLf ? 8 : 16);
-    const effRows = isLf ? Math.min(rows, 3) : rows;
-    const effCols = isLf ? Math.min(cols, 3) : cols;
-    if (safeW >= 14 && topLim - botLim >= 14) {
-      const cw = safeW / effCols, ch = (topLim - botLim) / effRows;
-      const rad = Math.min(cw, ch) * 0.34;
-      if (rad >= (isLf ? 2.8 : 3.5)) {
-        for (let r = 0; r < effRows; r++) {
-          for (let c = 0; c < effCols; c++) {
-            const hx = -safeW / 2 + cw * (c + 0.5);
-            const hy = botLim + ch * (r + 0.5);
-            const hitMotor = axlesY.some(ay => {
-              const mountEdge = W / 2 - (inboard ? wellW : 0);
-              return Math.abs(hx) + rad + 2 > mountEdge - motor.l && Math.abs(hy - ay) < motor.w / 2 + rad + 2;
-            });
-            if (hitMotor) continue;
-            if (inp.weightPattern === 'hexagon' || inp.weightPattern === 'octagon') {
-              const sides = inp.weightPattern === 'hexagon' ? 6 : 8, pts = [];
-              for (let s = 0; s < sides; s++) {
-                const ang = (Math.PI * 2 * s) / sides + (sides === 6 ? Math.PI / 6 : Math.PI / 8);
-                pts.push({ x: hx + Math.cos(ang) * rad, y: hy + Math.sin(ang) * rad });
-              }
-              holes.push({ type: 'poly', pts });
-            } else {
-              const sw = Math.min(isLf ? 10 : 12, cw * 0.55);
-              const sh = isLf ? rad * 1.8 : Math.min(20, ch * 0.65);
-              holes.push({
-                type: 'poly',
-                pts: [{ x: hx - sw / 2, y: hy - sh / 2 }, { x: hx + sw / 2, y: hy - sh / 2 }, { x: hx + sw / 2, y: hy + sh / 2 }, { x: hx - sw / 2, y: hy + sh / 2 }]
+    if (inp.weightPattern !== 'none') {
+      const rows = Math.min(8, parseInt(inp.weightRows) || 3);
+      const cols = Math.min(6, parseInt(inp.weightCols) || 2);
+      const safeW = W - (inboard ? wellW * 2 + (isLf ? 12 : 16) : (isLf ? 18 : 24));
+      const topLim = isLf ? (deckMaxY - 8) : (deckMaxY - (inp.robotRole === 'soccer' ? (parseFloat(inp.pocketDepth) || 18) + 14 : 16));
+      const botLim = deckMinY + (isLf ? 8 : 16);
+      const effRows = isLf ? Math.min(rows, 3) : rows;
+      const effCols = isLf ? Math.min(cols, 3) : cols;
+      if (safeW >= 14 && topLim - botLim >= 14) {
+        const cw = safeW / effCols, ch = (topLim - botLim) / effRows;
+        const rad = Math.min(cw, ch) * 0.34;
+        if (rad >= (isLf ? 2.8 : 3.5)) {
+          for (let r = 0; r < effRows; r++) {
+            for (let c = 0; c < effCols; c++) {
+              const hx = -safeW / 2 + cw * (c + 0.5);
+              const hy = botLim + ch * (r + 0.5);
+              const hitMotor = axlesY.some(ay => {
+                const mountEdge = W / 2 - (inboard ? wellW : 0);
+                return Math.abs(hx) + rad + 2 > mountEdge - motor.l && Math.abs(hy - ay) < motor.w / 2 + rad + 2;
               });
+              if (hitMotor) continue;
+              if (inp.weightPattern === 'hexagon' || inp.weightPattern === 'octagon') {
+                const sides = inp.weightPattern === 'hexagon' ? 6 : 8, pts = [];
+                for (let s = 0; s < sides; s++) {
+                  const ang = (Math.PI * 2 * s) / sides + (sides === 6 ? Math.PI / 6 : Math.PI / 8);
+                  pts.push({ x: hx + Math.cos(ang) * rad, y: hy + Math.sin(ang) * rad });
+                }
+                holes.push({ type: 'poly', pts });
+              } else {
+                const sw = Math.min(isLf ? 10 : 12, cw * 0.55);
+                const sh = isLf ? rad * 1.8 : Math.min(20, ch * 0.65);
+                holes.push({
+                  type: 'poly',
+                  pts: [{ x: hx - sw / 2, y: hy - sh / 2 }, { x: hx + sw / 2, y: hy - sh / 2 }, { x: hx + sw / 2, y: hy + sh / 2 }, { x: hx - sw / 2, y: hy + sh / 2 }]
+                });
+              }
             }
           }
         }
       }
     }
-  }
-  if (inp.zipTieSlots !== false) {
-    const mkSlot = (sx, sy) => ({ type: 'poly', pts: [{ x: sx - 1.5, y: sy - 4 }, { x: sx + 1.5, y: sy - 4 }, { x: sx + 1.5, y: sy + 4 }, { x: sx - 1.5, y: sy + 4 }] });
-    if (isLf) {
-      const midY = (deckMinY + deckMaxY) / 2, xOff = Math.max(10, W * 0.24);
-      holes.push(mkSlot(-xOff, midY), mkSlot(xOff, midY));
-    } else {
-      const xOff = Math.max(12, W * 0.22);
-      [-L * 0.22, L * 0.22].forEach(sy => [-xOff, xOff].forEach(sx => holes.push(mkSlot(sx, sy))));
+    if (inp.zipTieSlots !== false) {
+      const mkSlot = (sx, sy) => ({ type: 'poly', pts: [{ x: sx - 1.5, y: sy - 4 }, { x: sx + 1.5, y: sy - 4 }, { x: sx + 1.5, y: sy + 4 }, { x: sx - 1.5, y: sy + 4 }] });
+      if (isLf) {
+        const midY = (deckMinY + deckMaxY) / 2, xOff = Math.max(10, W * 0.24);
+        holes.push(mkSlot(-xOff, midY), mkSlot(xOff, midY));
+      } else {
+        const xOff = Math.max(12, W * 0.22);
+        [-L * 0.22, L * 0.22].forEach(sy => [-xOff, xOff].forEach(sx => holes.push(mkSlot(sx, sy))));
+      }
     }
   }
 
@@ -824,19 +871,38 @@ function buildRobot3D(payload) {
   const explodeLift = opts.explode ? 32 : 0;
 
   if (stacked) {
-    const upperPts = [
-      { x: -W / 2 + 6, y: deckMinY }, { x: W / 2 - 6, y: deckMinY },
-      { x: W / 2, y: deckMinY + 6 }, { x: W / 2, y: deckMaxY - 6 },
-      { x: W / 2 - 6, y: deckMaxY }, { x: -W / 2 + 6, y: deckMaxY },
-      { x: -W / 2, y: deckMaxY - 6 }, { x: -W / 2, y: deckMinY + 6 }
-    ];
-    const upperPlate = createExtrudedPlate(upperPts, [], thick, chassisMat, deckTopY + spacerH + explodeLift, 0x10b981);
+    let upperPts, upperHoles = [], spacerCoords = [];
+    if (poly2D && poly2D.upper && Array.isArray(poly2D.upper.outer) && poly2D.upper.outer.length >= 3) {
+      upperPts = poly2D.upper.outer.map(p => ({ x: p.x, y: p.y }));
+      (poly2D.upper.cutouts || []).forEach(pts => {
+        if (Array.isArray(pts) && pts.length >= 3) upperHoles.push({ type: 'poly', pts: pts.map(p => ({ x: p.x, y: p.y })) });
+      });
+      (poly2D.upper.holes || []).forEach(h => {
+        if (h && h.d > 0.2) {
+          upperHoles.push({ type: 'circle', x: h.x, y: h.y, r: h.d / 2 });
+          if (h.isSpacer) spacerCoords.push([h.x, h.y]);
+        }
+      });
+    } else {
+      upperPts = [
+        { x: -W / 2 + 6, y: deckMinY }, { x: W / 2 - 6, y: deckMinY },
+        { x: W / 2, y: deckMinY + 6 }, { x: W / 2, y: deckMaxY - 6 },
+        { x: W / 2 - 6, y: deckMaxY }, { x: -W / 2 + 6, y: deckMaxY },
+        { x: -W / 2, y: deckMaxY - 6 }, { x: -W / 2, y: deckMinY + 6 }
+      ];
+    }
+
+    if (!spacerCoords.length) {
+      const ix = Math.min(W / 2 - 8, inboard ? wellW + 6 : 10);
+      spacerCoords = [[-W / 2 + ix, deckMinY + 9], [W / 2 - ix, deckMinY + 9], [W / 2 - ix, deckMaxY - 9], [-W / 2 + ix, deckMaxY - 9]];
+    }
+
+    const upperPlate = createExtrudedPlate(upperPts, upperHoles, thick, chassisMat, deckTopY + spacerH + explodeLift, 0x10b981);
     robotGroup.add(upperPlate);
 
     const standoffMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.85, roughness: 0.25 });
     const spGeo = new THREE.CylinderGeometry(2.6, 2.6, spacerH, 6);
-    const ix = Math.min(W / 2 - 8, inboard ? wellW + 6 : 10);
-    [[-W / 2 + ix, deckMinY + 9], [W / 2 - ix, deckMinY + 9], [W / 2 - ix, deckMaxY - 9], [-W / 2 + ix, deckMaxY - 9]].forEach(([sx, sy]) => {
+    spacerCoords.forEach(([sx, sy]) => {
       const sp = new THREE.Mesh(spGeo, standoffMat);
       sp.position.set(sx, deckTopY + spacerH / 2 + explodeLift * 0.5, -sy);
       sp.castShadow = true;
