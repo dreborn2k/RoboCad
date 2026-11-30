@@ -82,23 +82,66 @@
 
   .hud-top {
     position: absolute; top: 10px; left: 10px; right: 10px;
-    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-    gap: 6px; pointer-events: none; z-index: 20;
+    display: flex; align-items: center; justify-content: flex-start;
+    gap: 6px; pointer-events: none; z-index: 30;
   }
-  .pill-bar {
-    display: flex; align-items: center; gap: 4px; padding: 4px;
-    background: rgba(17, 24, 39, 0.86); backdrop-filter: blur(8px);
-    border: 1px solid var(--border); border-radius: 8px; pointer-events: auto;
-    overflow-x: auto; scrollbar-width: none;
+  .hud-drop-wrap { position: relative; pointer-events: auto; }
+  .hud-trigger {
+    height: 32px; padding: 0 10px; border-radius: 7px;
+    background: rgba(17, 24, 39, 0.88); backdrop-filter: blur(8px);
+    border: 1px solid var(--border); color: var(--text);
+    font-size: 11px; font-weight: 700; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35); transition: 0.15s;
   }
-  .pill-bar::-webkit-scrollbar { display: none; }
-  .pill {
-    height: 28px; padding: 0 9px; border-radius: 5px; border: 1px solid transparent;
-    background: transparent; color: var(--muted); font-size: 11px; font-weight: 700;
-    cursor: pointer; white-space: nowrap; transition: 0.15s;
+  .hud-trigger:hover, .hud-trigger.open {
+    border-color: var(--accent); color: var(--accent); background: rgba(22, 32, 50, 0.96);
   }
-  .pill:hover { color: var(--text); background: rgba(255,255,255,0.05); }
-  .pill.active { background: rgba(56, 189, 248, 0.16); border-color: rgba(56, 189, 248, 0.45); color: var(--accent); }
+  .hud-popover {
+    position: absolute; top: 38px; left: 0; min-width: 195px;
+    background: rgba(17, 24, 39, 0.96); backdrop-filter: blur(10px);
+    border: 1px solid var(--border); border-radius: 9px; padding: 6px;
+    display: none; flex-direction: column; gap: 4px;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.72); z-index: 50;
+  }
+  .hud-popover.open { display: flex; }
+  .hud-pop-title {
+    font-size: 9.5px; font-weight: 800; text-transform: uppercase;
+    letter-spacing: 0.4px; color: var(--muted); padding: 2px 6px 3px;
+  }
+  .hud-opt-btn {
+    width: 100%; height: 31px; padding: 0 9px; border-radius: 6px;
+    border: 1px solid transparent; background: transparent;
+    color: var(--muted); font-size: 11.5px; font-weight: 700;
+    cursor: pointer; display: flex; align-items: center; justify-content: space-between;
+    gap: 8px; text-align: left; transition: 0.15s;
+  }
+  .hud-opt-btn:hover { background: rgba(255, 255, 255, 0.06); color: var(--text); }
+  .hud-opt-btn.active {
+    background: rgba(56, 189, 248, 0.16); border-color: rgba(56, 189, 248, 0.45);
+    color: var(--accent);
+  }
+  .hud-opt-btn .chk { font-family: var(--font-mono); font-size: 10px; opacity: 0.35; }
+  .hud-opt-btn.active .chk { opacity: 1; color: #34d399; }
+  .bg-swatch-row {
+    display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px;
+    padding: 4px 6px 2px;
+  }
+  .bg-swatch {
+    width: 100%; height: 22px; border-radius: 5px;
+    border: 1px solid rgba(255, 255, 255, 0.25); cursor: pointer;
+    transition: transform 0.12s, border-color 0.12s;
+  }
+  .bg-swatch:hover { transform: scale(1.1); border-color: var(--accent); }
+  .bg-picker-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 5px 6px 3px; border-top: 1px solid var(--border); margin-top: 2px;
+    font-size: 11px; font-weight: 700; color: var(--text);
+  }
+  .bg-picker-row input[type="color"] {
+    width: 44px; height: 26px; border: 1px solid var(--border);
+    border-radius: 5px; background: transparent; cursor: pointer; padding: 0;
+  }
 
   .cam-capsule {
     position: absolute; bottom: 12px; right: 12px;
@@ -273,25 +316,57 @@
 
 <main class="viewport" id="viewport">
   <div class="hud-top">
-    <div class="pill-bar">
-      <button type="button" class="pill active" id="togParts" onclick="toggleOpt('parts')">🔋 Modul & Dinamo</button>
-      <button type="button" class="pill active" id="togWheels" onclick="toggleOpt('wheels')">🛞 Roda & Ban</button>
-      <button type="button" class="pill active" id="togWire" onclick="toggleOpt('wire')">🔲 Outline Tegas</button>
-      <button type="button" class="pill active" id="togGrid" onclick="toggleOpt('grid')">🌐 Lantai Grid</button>
-      <button type="button" class="pill" id="togExplode" onclick="toggleOpt('explode')">💥 Exploded View</button>
-      <button type="button" class="pill" id="togSpin" onclick="toggleOpt('spin')">🔄 Auto-Rotate</button>
+    <!-- DROPDOWN 1: TAMPILAN & LAYER 3D -->
+    <div class="hud-drop-wrap">
+      <button type="button" class="hud-trigger" id="trigViewMenu" onclick="toggleDropdown('popViewMenu', event)">👁️ Tampilan ▾</button>
+      <div class="hud-popover" id="popViewMenu" onclick="event.stopPropagation()">
+        <div class="hud-pop-title">Komponen & Efek 3D</div>
+        <button type="button" class="hud-opt-btn active" id="togParts" onclick="toggleOpt('parts')"><span>🔋 Modul & Dinamo</span><span class="chk">✓</span></button>
+        <button type="button" class="hud-opt-btn active" id="togWheels" onclick="toggleOpt('wheels')"><span>🛞 Roda & Ban</span><span class="chk">✓</span></button>
+        <button type="button" class="hud-opt-btn active" id="togWire" onclick="toggleOpt('wire')"><span>🔲 Outline Tegas</span><span class="chk">✓</span></button>
+        <button type="button" class="hud-opt-btn active" id="togGrid" onclick="toggleOpt('grid')"><span>🌐 Lantai Grid</span><span class="chk">✓</span></button>
+        <button type="button" class="hud-opt-btn" id="togExplode" onclick="toggleOpt('explode')"><span>💥 Exploded View</span><span class="chk">✓</span></button>
+        <button type="button" class="hud-opt-btn" id="togSpin" onclick="toggleOpt('spin')"><span>🔄 Auto-Rotate</span><span class="chk">✓</span></button>
+      </div>
     </div>
-    <div class="pill-bar">
-      <button type="button" class="pill active" id="matAcrylic" onclick="setMaterial('acrylic')">Akrilik</button>
-      <button type="button" class="pill" id="matCarbon" onclick="setMaterial('carbon')">Carbon/G10</button>
-      <button type="button" class="pill" id="matAlu" onclick="setMaterial('alu')">Aluminium</button>
-      <button type="button" class="pill" id="matPcb" onclick="setMaterial('pcb')">FR4 PCB</button>
+
+    <!-- DROPDOWN 2: MATERIAL PLAT SASIS -->
+    <div class="hud-drop-wrap">
+      <button type="button" class="hud-trigger" id="trigMatMenu" onclick="toggleDropdown('popMatMenu', event)">🧱 <span id="lblActiveMat">Akrilik</span> ▾</button>
+      <div class="hud-popover" id="popMatMenu" style="min-width:165px;">
+        <div class="hud-pop-title">Material Sasis</div>
+        <button type="button" class="hud-opt-btn active" id="matAcrylic" onclick="closeDropdowns();setMaterial('acrylic')"><span>💎 Akrilik Bening</span><span class="chk">✓</span></button>
+        <button type="button" class="hud-opt-btn" id="matCarbon" onclick="closeDropdowns();setMaterial('carbon')"><span>🖤 Carbon / G10</span><span class="chk">✓</span></button>
+        <button type="button" class="hud-opt-btn" id="matAlu" onclick="closeDropdowns();setMaterial('alu')"><span>⚙️ Aluminium</span><span class="chk">✓</span></button>
+        <button type="button" class="hud-opt-btn" id="matPcb" onclick="closeDropdowns();setMaterial('pcb')"><span>🟩 FR4 PCB</span><span class="chk">✓</span></button>
+      </div>
     </div>
-    <div class="pill-bar" title="Pilih Warna Latar Belakang 3D">
-      <button type="button" class="pill active" id="bgDark" onclick="setBgTheme('dark')">🌑 Gelap</button>
-      <button type="button" class="pill" id="bgStudio" onclick="setBgTheme('studio')">☀️ Terang</button>
-      <button type="button" class="pill" id="bgBlueprint" onclick="setBgTheme('blueprint')">📐 Blueprint</button>
-      <input type="color" id="bgCustomPicker" value="#0B0F19" oninput="setCustomBgColor(this.value)" title="Warna Background Kustom" style="width:26px;height:24px;border:1px solid var(--border);border-radius:5px;background:transparent;cursor:pointer;padding:0 1px;">
+
+    <!-- DROPDOWN 3: BACKGROUND & COLOR PICKER -->
+    <div class="hud-drop-wrap">
+      <button type="button" class="hud-trigger" id="trigBgMenu" onclick="toggleDropdown('popBgMenu', event)">
+        <span id="bgDotPreview" style="width:11px;height:11px;border-radius:3px;background:#0B0F19;border:1px solid rgba(255,255,255,0.45);display:inline-block;"></span>
+        <span>Latar</span> ▾
+      </button>
+      <div class="hud-popover" id="popBgMenu" style="min-width:205px;" onclick="event.stopPropagation()">
+        <div class="hud-pop-title">Tema Latar Belakang</div>
+        <button type="button" class="hud-opt-btn active" id="bgDark" onclick="setBgTheme('dark')"><span>🌑 Gelap (Default)</span><span class="chk">✓</span></button>
+        <button type="button" class="hud-opt-btn" id="bgStudio" onclick="setBgTheme('studio')"><span>☀️ Terang (Studio)</span><span class="chk">✓</span></button>
+        <button type="button" class="hud-opt-btn" id="bgBlueprint" onclick="setBgTheme('blueprint')"><span>📐 Blueprint CAD</span><span class="chk">✓</span></button>
+        <div class="hud-pop-title" style="margin-top:2px;">Palet Cepat</div>
+        <div class="bg-swatch-row">
+          <button type="button" class="bg-swatch" style="background:#0B0F19;" onclick="setCustomBgColor('#0B0F19')" title="Midnight"></button>
+          <button type="button" class="bg-swatch" style="background:#1e293b;" onclick="setCustomBgColor('#1e293b')" title="Slate"></button>
+          <button type="button" class="bg-swatch" style="background:#0c2d57;" onclick="setCustomBgColor('#0c2d57')" title="Blueprint"></button>
+          <button type="button" class="bg-swatch" style="background:#064e3b;" onclick="setCustomBgColor('#064e3b')" title="Emerald Dark"></button>
+          <button type="button" class="bg-swatch" style="background:#e2e8f0;" onclick="setCustomBgColor('#e2e8f0')" title="Soft Gray"></button>
+          <button type="button" class="bg-swatch" style="background:#ffffff;" onclick="setCustomBgColor('#ffffff')" title="Pure White"></button>
+        </div>
+        <label class="bg-picker-row" for="bgCustomPicker">
+          <span>🎨 Pick Color Kustom</span>
+          <input type="color" id="bgCustomPicker" value="#0B0F19" oninput="setCustomBgColor(this.value)" title="Pilih Warna Latar Kustom">
+        </label>
+      </div>
     </div>
   </div>
 
@@ -1143,6 +1218,11 @@ function applySceneBackground(hexStr, gridMain, gridSub, isLight) {
   scene.fog = new THREE.FogExp2(col.getHex(), 0.0014);
   viewportEl.style.backgroundColor = hexStr;
 
+  const dot = document.getElementById("bgDotPreview");
+  if (dot) dot.style.backgroundColor = hexStr;
+  const picker = document.getElementById("bgCustomPicker");
+  if (picker && picker.value.toLowerCase() !== hexStr.toLowerCase()) picker.value = hexStr;
+
   scene.remove(gridHelper);
   gridHelper.geometry.dispose();
   gridHelper.material.dispose();
@@ -1917,11 +1997,15 @@ window.toggleDropdown = (menuId, ev) => {
   const el = document.getElementById(menuId);
   const wasOpen = el.classList.contains("open");
   window.closeDropdowns();
-  if (!wasOpen) el.classList.add("open");
+  if (!wasOpen) {
+    el.classList.add("open");
+    const trigMap = { popViewMenu: "trigViewMenu", popMatMenu: "trigMatMenu", popBgMenu: "trigBgMenu" };
+    if (trigMap[menuId]) document.getElementById(trigMap[menuId])?.classList.add("open");
+  }
 };
 
 window.closeDropdowns = () => {
-  document.querySelectorAll(".dropdown-menu").forEach(m => m.classList.remove("open"));
+  document.querySelectorAll(".dropdown-menu, .hud-popover, .hud-trigger").forEach(m => m.classList.remove("open"));
 };
 window.addEventListener("click", window.closeDropdowns);
 
@@ -1937,6 +2021,9 @@ window.toggleOpt = name => {
 
 window.setMaterial = key => {
   currentMatKey = key;
+  const matNames = { acrylic: "Akrilik", carbon: "Carbon", alu: "Aluminium", pcb: "FR4 PCB" };
+  const lbl = document.getElementById("lblActiveMat");
+  if (lbl) lbl.textContent = matNames[key] || "Akrilik";
   ["acrylic", "carbon", "alu", "pcb"].forEach(k => {
     const cap = k.charAt(0).toUpperCase() + k.slice(1);
     const el = document.getElementById("mat" + cap);
