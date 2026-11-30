@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>RoboCAD — Profil Motor (Standalone)</title>
+  <style>
+    :root{--bg:#0b0f19;--panel:#111827;--card:#162032;--border:#253248;--text:#f1f5f9;--muted:#94a3b8;--accent:#38bdf8;--ok:#10b981;--warn:#f59e0b}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,sans-serif}header{height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;border-bottom:1px solid var(--border);background:var(--panel)}main{max-width:1100px;margin:auto;padding:16px}.grid{display:grid;grid-template-columns:360px 1fr;gap:14px}.card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px}.field{display:flex;flex-direction:column;gap:5px;margin:8px 0}.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}label{font-size:12px;color:var(--muted)}input,select{width:100%;height:38px;border:1px solid var(--border);border-radius:6px;background:#090d16;color:var(--text);padding:0 9px}button,a.btn{height:36px;border:1px solid var(--border);border-radius:6px;background:#1e293b;color:var(--text);padding:0 10px;font-weight:700;text-decoration:none;display:inline-flex;align-items:center;cursor:pointer}.primary{background:#0284c7;border-color:#0369a1}.warn{border-left:4px solid var(--warn);padding:9px;background:rgba(245,158,11,.08);font-size:12px;line-height:1.5}.source{font-size:12px;color:var(--muted)}.actions{display:flex;gap:7px;flex-wrap:wrap}.status{margin-top:10px;color:#7dd3fc;font-size:12px}@media(max-width:760px){.grid{grid-template-columns:1fr}.row{grid-template-columns:1fr 1fr}}
+  </style>
+</head>
+<body>
+<header><strong>RoboCAD Engineering</strong><a class="btn" href="../index.html">Editor 2D</a></header>
+<main>
+  <h2>Profil Motor &amp; Data Pengguna</h2>
+  <p class="source">Modul standalone. Tidak mengubah file CAD utama.</p>
+  <div class="grid">
+    <section class="card">
+      <div class="field"><label>Kategori motor</label><select id="category"></select></div>
+      <div class="field"><label>Profil populer</label><select id="profile"></select></div>
+      <div class="warn" id="sourceWarning"></div>
+      <div class="actions" style="margin-top:10px">
+        <button class="primary" id="saveProfile">Simpan profil saya</button>
+        <button id="resetProfile">Reset default</button>
+        <button id="exportProfile">Export JSON</button>
+        <button id="importProfile">Import JSON</button>
+      </div>
+      <input type="file" id="importFile" accept=".json,application/json" hidden>
+      <div class="status" id="status"></div>
+    </section>
+    <section class="card">
+      <div class="row">
+        <div class="field"><label>Tegangan nominal (V)</label><input id="voltage_V" type="number" step="0.1"></div>
+        <div class="field"><label>Rasio gearbox (:1)</label><input id="gearRatio" type="number" step="0.1" placeholder="Kosong jika tidak diketahui"></div>
+        <div class="field"><label>RPM tanpa beban</label><input id="noLoadSpeed_rpm" type="number" step="1"></div>
+        <div class="field"><label>Arus tanpa beban (A)</label><input id="noLoadCurrent_A" type="number" step="0.01"></div>
+        <div class="field"><label>Arus stall (A)</label><input id="stallCurrent_A" type="number" step="0.01"></div>
+        <div class="field"><label>Torsi rated (kgf·cm)</label><input id="ratedTorque_kgf_cm" type="number" step="0.01"></div>
+        <div class="field"><label>Torsi stall (kgf·cm)</label><input id="stallTorque_kgf_cm" type="number" step="0.01"></div>
+        <div class="field"><label>Massa (g)</label><input id="mass_g" type="number" step="1"></div>
+      </div>
+      <div class="source" id="sourceInfo"></div>
+    </section>
+  </div>
+</main>
+<script>
+const DATABASE_URL='./motor-profiles.json';
+const USER_KEY='robocad_motor_profiles_user_v1';
+let db=null,profile=null,userProfiles=[];
+const $=id=>document.getElementById(id);
+function loadUser(){try{userProfiles=JSON.parse(localStorage.getItem(USER_KEY)||'[]');}catch(e){userProfiles=[]}}
+function saveUser(){localStorage.setItem(USER_KEY,JSON.stringify(userProfiles))}
+async function init(){loadUser();const r=await fetch(DATABASE_URL);db=await r.json();populateCategories();selectCategory();}
+function populateCategories(){$('category').innerHTML=db.categories.map(c=>`<option value="${c.id}">${c.name}</option>`).join('')}
+function selectCategory(){const c=$('category').value;const built=db.profiles.filter(p=>p.category===c);const custom=userProfiles.filter(p=>p.category===c);const all=[...built,...custom];$('profile').innerHTML=all.map(p=>`<option value="${p.id}">${p.name}${p.sourceType==='user_input'?' — profil pengguna':''}</option>`).join('');loadProfile(all[0]?.id)}
+function loadProfile(id){profile=[...db.profiles,...userProfiles].find(p=>p.id===id);if(!profile)return;const v=profile.values||{};['voltage_V','gearRatio','noLoadSpeed_rpm','noLoadCurrent_A','stallCurrent_A','ratedTorque_kgf_cm','stallTorque_kgf_cm','mass_g'].forEach(k=>$(k).value=v[k]??'');renderSource()}
+function renderSource(){if(!profile)return;const sourceLabels={marketplace_reference:'Referensi marketplace — belum tervalidasi untuk SKU Anda',datasheet_reference:'Referensi datasheet — cocokkan SKU, tegangan dan rasio gearbox',user_input:'Data pengguna',user_measurement:'Pengukuran pengguna'}; $('sourceWarning').textContent=sourceLabels[profile.sourceType]||'Sumber tidak diketahui'; $('sourceInfo').innerHTML=profile.sourceUrl?`Sumber: <a href="${profile.sourceUrl}" target="_blank" rel="noopener noreferrer">${profile.sourceUrl}</a>`:'Sumber: tidak tersedia'; $('status').textContent=`Profil aktif: ${profile.name} | confidence: ${profile.confidence||'unknown'}`}
+['voltage_V','gearRatio','noLoadSpeed_rpm','noLoadCurrent_A','stallCurrent_A','ratedTorque_kgf_cm','stallTorque_kgf_cm','mass_g'].forEach(k=>$(k).addEventListener('input',()=>{if(!profile)return;if(profile.sourceType!=='user_input'){profile={...structuredClone(profile),id:profile.id+'_override',name:profile.name+' — override',sourceType:'user_input',confidence:'user_input',sourceUrl:null,values:{...profile.values}}}profile.values[k]=$(k).value===''?null:Number($(k).value);renderSource()}));
+$('category').addEventListener('change',selectCategory);$('profile').addEventListener('change',e=>loadProfile(e.target.value));
+$('resetProfile').addEventListener('click',()=>loadProfile($('profile').value));
+$('saveProfile').addEventListener('click',()=>{if(!profile)return;const copy=structuredClone(profile);copy.id='user_'+Date.now();copy.name=(copy.name||'Profil motor')+' — pengguna';copy.sourceType='user_input';copy.confidence='user_input';copy.sourceUrl=null;copy.values=Object.fromEntries(['voltage_V','gearRatio','noLoadSpeed_rpm','noLoadCurrent_A','stallCurrent_A','ratedTorque_kgf_cm','stallTorque_kgf_cm','mass_g'].map(k=>[k,$(k).value===''?null:Number($(k).value)]));userProfiles.push(copy);saveUser();selectCategory();$('status').textContent='Profil pengguna disimpan di browser.'});
+$('exportProfile').addEventListener('click',()=>{if(!profile)return;const data={...structuredClone(profile),values:Object.fromEntries(['voltage_V','gearRatio','noLoadSpeed_rpm','noLoadCurrent_A','stallCurrent_A','ratedTorque_kgf_cm','stallTorque_kgf_cm','mass_g'].map(k=>[k,$(k).value===''?null:Number($(k).value)]))};const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='robocad-motor-profile.json';a.click();URL.revokeObjectURL(a.href)});
+$('importProfile').addEventListener('click',()=>$('importFile').click());$('importFile').addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file)return;try{const imported=JSON.parse(await file.text());imported.id='user_'+Date.now();imported.sourceType='user_input';imported.confidence='user_input';userProfiles.push(imported);saveUser();$('category').value=imported.category;if($('category').value){selectCategory();loadProfile(imported.id)}$('status').textContent='Profil berhasil diimpor.'}catch(err){$('status').textContent='JSON tidak valid.'}});
+init();
+</script>
+</body>
+</html>
