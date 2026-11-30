@@ -1,0 +1,132 @@
+{
+  "schemaVersion": 1,
+  "catalogVersion": "0.3.0",
+  "title": "Editable motor profiles for standalone RoboCAD engineering analysis",
+  "language": "id",
+  "units": {
+    "voltage": "V",
+    "current": "A",
+    "speed": "rpm",
+    "torque": "kgf.cm",
+    "gearRatio": ":1"
+  },
+  "policy": {
+    "rule": "Preset values are starting points, not universal specifications. Marketplace and reseller values are reference values only. Unknown values remain null.",
+    "sourcePriority": ["user_measurement", "user_datasheet", "profile_datasheet_reference", "profile_marketplace_reference", "app_preset"]
+  },
+  "categories": [
+    {"id":"n20","name":"N20 Micro Metal"},
+    {"id":"ga12_enc","name":"GA12-N20 Encoder"},
+    {"id":"jga25_370","name":"JGA25-370"},
+    {"id":"jgb37_520","name":"JGB37-520"},
+    {"id":"tt_motor_lurus","name":"TT Kuning Lurus"},
+    {"id":"tt_motor_siku","name":"TT Kuning Siku 90°"},
+    {"id":"tt_motor_vertikal","name":"TT Kuning Vertikal"},
+    {"id":"custom_motor","name":"Motor Custom"}
+  ],
+  "profiles": [
+    {
+      "id":"n20_6v_200rpm_reference",
+      "category":"n20",
+      "name":"N20 6V — 200 RPM (referensi marketplace)",
+      "sourceType":"marketplace_reference",
+      "confidence":"reference",
+      "editable":true,
+      "sourceUrl":"https://shopee.co.id/200RPM-Mini-Metal-Gear-Motor-DC-N20-gearbox-6V-12V-DIY-Arduino-Robotic-i.2178321.5303594381",
+      "values":{"voltage_V":6,"gearRatio":null,"noLoadSpeed_rpm":200,"noLoadCurrent_A":null,"stallCurrent_A":null,"ratedTorque_kgf_cm":null,"stallTorque_kgf_cm":null,"mass_g":10}
+    },
+    {
+      "id":"ga12_n20_6v_100rpm_datasheet_reference",
+      "category":"ga12_enc",
+      "name":"GA12-N20 6V — 100 RPM (referensi datasheet)",
+      "sourceType":"datasheet_reference",
+      "confidence":"reference",
+      "editable":true,
+      "sourceUrl":"https://www.handsontec.com/dataspecs/motor_fan/GA12-N20.pdf",
+      "values":{"voltage_V":6,"gearRatio":null,"noLoadSpeed_rpm":100,"noLoadCurrent_A":0.04,"stallCurrent_A":0.67,"ratedTorque_kgf_cm":3.4,"stallTorque_kgf_cm":17,"mass_g":14},
+      "conditions":"Nilai berasal dari baris/varian 100 RPM pada dokumen Handson Technology; belum menjamin sama dengan motor dari SKU/produsen lain."
+    },
+    {
+      "id":"ga12_n20_6v_encoder_reference",
+      "category":"ga12_enc",
+      "name":"GA12-N20 Encoder 6V — 150 RPM (referensi listing)",
+      "sourceType":"marketplace_reference",
+      "confidence":"reference",
+      "editable":true,
+      "sourceUrl":"https://shopee.co.id/GA12-N20-Encoder-DC-6V-Mini-Micro-Metal-Gear-DC-Motor-Gearwheel-High-Torque-15-25-50-70-100-150-300-i.1807853388.46010619898",
+      "values":{"voltage_V":6,"gearRatio":null,"noLoadSpeed_rpm":150,"noLoadCurrent_A":0.04,"stallCurrent_A":null,"ratedTorque_kgf_cm":null,"stallTorque_kgf_cm":null,"mass_g":14}
+    },
+    {
+      "id":"jga25_370_12v_130rpm_marketplace",
+      "category":"jga25_370",
+      "name":"JGA25-370 12V — 130 RPM (referensi listing)",
+      "sourceType":"marketplace_reference",
+      "confidence":"reference",
+      "editable":true,
+      "sourceUrl":"https://shopee.co.id/JGA25-370-Geared-Motor-With-Encoder-and-Wheel-12V-Motor-Gearbox-130-RPM-i.18800073.55368711114",
+      "values":{"voltage_V":12,"gearRatio":null,"noLoadSpeed_rpm":130,"noLoadCurrent_A":null,"stallCurrent_A":null,"ratedTorque_kgf_cm":null,"stallTorque_kgf_cm":null,"mass_g":85}
+    },
+    {
+      "id":"jga25_370_12v_datasheet_baseline",
+      "category":"jga25_370",
+      "name":"JGA25-370 12V — motor tanpa gearbox (baseline datasheet)",
+      "sourceType":"datasheet_reference",
+      "confidence":"reference",
+      "editable":true,
+      "sourceUrl":"https://www.seeedstudio.com/JGA25-370-Geared-Motor-p-4119.html",
+      "values":{"voltage_V":12,"gearRatio":null,"noLoadSpeed_rpm":350,"noLoadCurrent_A":0.1,"stallCurrent_A":2.2,"ratedTorque_kgf_cm":1.4,"stallTorque_kgf_cm":5.2,"mass_g":85},
+      "conditions":"Dokumentasi yang tersedia menggambarkan motor tanpa gearbox. Nilai gearbox, RPM keluaran dan torsi untuk varian tertentu tetap memerlukan SKU datasheet."
+    },
+    {
+      "id":"jgb37_520_12v_22rpm_datasheet_reference",
+      "category":"jgb37_520",
+      "name":"JGB37-520 12V — 22 RPM rasio 270:1 (referensi datasheet)",
+      "sourceType":"datasheet_reference",
+      "confidence":"reference",
+      "editable":true,
+      "sourceUrl":"https://manuals.plus/m/1d7abd51b8cde5600ef8c45e658f07bbc789d3b88c49ea2ffdf961a3649ad398",
+      "values":{"voltage_V":12,"gearRatio":270,"noLoadSpeed_rpm":22,"noLoadCurrent_A":0.06,"stallCurrent_A":1.45,"ratedTorque_kgf_cm":4.7,"stallTorque_kgf_cm":27.5,"mass_g":155},
+      "conditions":"Contoh model JGB37-520-1260-270K. Bukan spesifikasi universal untuk semua JGB37-520."
+    },
+    {
+      "id":"jgb37_520_12v_200rpm_marketplace",
+      "category":"jgb37_520",
+      "name":"JGB37-520 12V — 200 RPM (referensi listing)",
+      "sourceType":"marketplace_reference",
+      "confidence":"reference",
+      "editable":true,
+      "sourceUrl":"https://shopee.co.id/Electric-DC-Gearbox-Motor-High-Torque-JGB37-520-12V-12RPM-66RPM-200RPM-i.27111012.16089698920",
+      "values":{"voltage_V":12,"gearRatio":null,"noLoadSpeed_rpm":200,"noLoadCurrent_A":null,"stallCurrent_A":null,"ratedTorque_kgf_cm":0.9,"stallTorque_kgf_cm":null,"mass_g":155}
+    },
+    {
+      "id":"tt_plastic_48_6v_reference",
+      "category":"tt_motor_lurus",
+      "name":"TT plastik lurus 1:48 — 6V (referensi umum)",
+      "sourceType":"marketplace_reference",
+      "confidence":"reference",
+      "editable":true,
+      "sourceUrl":"https://www.adafruit.com/product/3777",
+      "values":{"voltage_V":6,"gearRatio":48,"noLoadSpeed_rpm":200,"noLoadCurrent_A":0.15,"stallCurrent_A":1.5,"ratedTorque_kgf_cm":null,"stallTorque_kgf_cm":0.8,"mass_g":30}
+    },
+    {
+      "id":"tt_metal_90_6v_reference",
+      "category":"tt_motor_lurus",
+      "name":"TT metal lurus 1:90 — 6V (referensi listing)",
+      "sourceType":"marketplace_reference",
+      "confidence":"reference",
+      "editable":true,
+      "sourceUrl":"https://shopee.co.id/DC-TT-Motor-1-90-Metal-Gear-Smart-Car-Robot-3V-6V-DC-110-RPM-no-Wheel-i.421203311.13527410137",
+      "values":{"voltage_V":6,"gearRatio":90,"noLoadSpeed_rpm":110,"noLoadCurrent_A":0.09,"stallCurrent_A":1.0,"ratedTorque_kgf_cm":null,"stallTorque_kgf_cm":null,"mass_g":30}
+    },
+    {
+      "id":"custom_motor_blank",
+      "category":"custom_motor",
+      "name":"Motor Custom — data pengguna",
+      "sourceType":"user_input",
+      "confidence":"unknown",
+      "editable":true,
+      "sourceUrl":null,
+      "values":{"voltage_V":12,"gearRatio":null,"noLoadSpeed_rpm":null,"noLoadCurrent_A":null,"stallCurrent_A":null,"ratedTorque_kgf_cm":null,"stallTorque_kgf_cm":null,"mass_g":65}
+    }
+  ]
+}
