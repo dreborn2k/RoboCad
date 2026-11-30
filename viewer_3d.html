@@ -366,10 +366,10 @@
           </div>
           <div class="c-row-2" id="customGlbUploadRow" style="align-items:end;">
             <div class="c-field">
-              <label>Upload .GLB / .GLTF Lokal</label>
-              <input type="file" id="customGlbUpload" accept=".glb,.gltf" style="padding-top:4px;font-size:10.5px;" onchange="handleCustomGlbUpload(event)">
+              <label>Upload .GLB / .GLTF / .STP Lokal</label>
+              <input type="file" id="customGlbUpload" accept=".glb,.gltf,.stp,.step" style="padding-top:4px;font-size:10.5px;" onchange="handleCustomGlbUpload(event)">
             </div>
-            <button type="button" class="c-mini-btn" id="btnRemoveCustomGlb" style="height:32px;color:#f87171;display:none;" onclick="removeCustomGlbAsset()">🗑️ Hapus Custom GLB</button>
+            <button type="button" class="c-mini-btn" id="btnRemoveCustomGlb" style="height:32px;color:#f87171;display:none;" onclick="removeCustomGlbAsset()">🗑️ Hapus Custom 3D</button>
           </div>
           <div id="internalOnlyNote" style="display:none;font-size:10.5px;color:#38bdf8;background:rgba(56,189,248,0.1);border:1px solid rgba(56,189,248,0.3);border-radius:6px;padding:6px 8px;">
             ℹ️ <b>Render Internal Otomatis:</b> Array sensor garis dirender langsung secara prosedural mengikuti jumlah kanal (5/8/12/14/16 ch) dan bentuk lurus/lengkung dari desain 2D tanpa membutuhkan file .GLB.
@@ -576,6 +576,74 @@ function arrayBufferToBase64(buffer) {
   return btoa(binary);
 }
 
+let occtInstancePromise = null;
+async function loadOcctEngine() {
+  if (occtInstancePromise) return occtInstancePromise;
+  occtInstancePromise = new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = "https://cdn.jsdelivr.net/npm/occt-import-js@0.0.22/dist/occt-import-js.js";
+    script.onload = async () => {
+      try {
+        const occt = await window.occtimportjs({
+          locateFile: path => `https://cdn.jsdelivr.net/npm/occt-import-js@0.0.22/dist/${path}`
+        });
+        resolve(occt);
+      } catch (err) {
+        occtInstancePromise = null;
+        reject(err);
+      }
+    };
+    script.onerror = () => {
+      occtInstancePromise = null;
+      reject(new Error("Gagal memuat engine CAD (.STP/.STEP) dari CDN."));
+    };
+    document.head.appendChild(script);
+  });
+  return occtInstancePromise;
+}
+
+async function parseStepBufferToThreeGroup(arrayBuffer) {
+  const occt = await loadOcctEngine();
+  const fileBuffer = new Uint8Array(arrayBuffer);
+  const result = occt.ReadStepFile(fileBuffer, null);
+  if (!result || !result.meshes || !result.meshes.length) {
+    throw new Error("File STEP/STP tidak memiliki geometri mesh yang valid.");
+  }
+
+  const group = new THREE.Group();
+  for (const m of result.meshes) {
+    if (!m.attributes?.position?.array?.length) continue;
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(m.attributes.position.array, 3));
+    if (m.attributes.normal?.array?.length) {
+      geo.setAttribute("normal", new THREE.Float32BufferAttribute(m.attributes.normal.array, 3));
+    }
+    if (m.index?.array?.length) {
+      geo.setIndex(new THREE.BufferAttribute(new Uint32Array(m.index.array), 1));
+    }
+    if (!m.attributes.normal?.array?.length) {
+      geo.computeVertexNormals();
+    }
+
+    let colorHex = 0x94a3b8;
+    if (Array.isArray(m.color) && m.color.length >= 3) {
+      colorHex = new THREE.Color(m.color[0], m.color[1], m.color[2]).getHex();
+    }
+
+    const mat = new THREE.MeshStandardMaterial({
+      color: colorHex,
+      roughness: 0.35,
+      metalness: 0.45,
+      side: THREE.DoubleSide
+    });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    group.add(mesh);
+  }
+  return group;
+}
+
 function openAssetsDB() {
   return new Promise((resolve, reject) => {
     if (!window.indexedDB) return reject(new Error("IndexedDB tidak didukung"));
@@ -626,12 +694,21 @@ async function restoreAllCustomGlbsFromDB() {
         let done = 0;
         keys.forEach(k => {
           const reqVal = store.get(k);
-          reqVal.onsuccess = () => {
+          reqVal.onsuccess = async () => {
             const rec = reqVal.result;
             if (rec && rec.buffer) {
-              const blob = new Blob([rec.buffer], { type: "model/gltf-binary" });
-              customGlbUrls[k] = URL.createObjectURL(blob);
-              customGlbMeta[k] = rec.fileName || "custom.glb";
+              const lowerName = (rec.fileName || "").toLowerCase();
+              if (lowerName.endsWith(".stp") || lowerName.endsWith(".step")) {
+                try {
+                  const stpGroup = await parseStepBufferToThreeGroup(rec.buffer);
+                  customGlbUrls[k] = stpGroup;
+                  customGlbMeta[k] = rec.fileName || "custom.stp";
+                } catch (err) {}
+              } else {
+                const blob = new Blob([rec.buffer], { type: "model/gltf-binary" });
+                customGlbUrls[k] = URL.createObjectURL(blob);
+                customGlbMeta[k] = rec.fileName || "custom.glb";
+              }
             }
             done++;
             if (done === keys.length) resolve(keys.length);
@@ -655,6 +732,11 @@ function saveCalibOverrides() {
 function loadGlbModel(url) {
   if (!url) return Promise.resolve(null);
   if (glbCache.has(url)) return glbCache.get(url);
+  if (typeof url === "object" && url.isObject3D) {
+    const p = Promise.resolve(url);
+    glbCache.set(url, p);
+    return p;
+  }
   const p = new Promise(resolve => {
     gltfLoader.load(
       url,
@@ -1301,28 +1383,24 @@ function build3DRobot(payload) {
   }
 
   if (opts.parts) {
-    const glbMotorUrl = customGlbUrls[`motor:${mKey}`] || GLB_ASSETS[mKey] || null;
-    const motorCal = getCalib(`motor:${mKey}`);
-    const shaftMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.85, roughness: 0.2 });
+    const motorCalKey = `motor:${mKey}`;
+    const motorCal = getCalib(motorCalKey);
+    const glbMotorUrl = customGlbUrls[motorCalKey] || GLB_ASSETS[mKey] || null;
+    const bodyMat = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.35, metalness: 0.45 });
+    const shaftMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.25, metalness: 0.85 });
 
     (layout.motorBoxes || []).forEach(mb => {
       const mGrp = new THREE.Group();
-      const dir = mb.side === "L" ? -1 : 1;
-      const flipDir = mb.flipDir || 1;
+      const dir = mb.side === "R" ? 1 : -1;
       const ay = mb.ay;
+      const flipDir = mb.flipDir || 1;
       const wx = dir * wheelCenterX;
-      const mountEdge = dir === -1 ? mb.xMin : mb.xMax;
+      const mountEdge = dir * (W / 2 - (inp.wheelMountPos === "inboard" ? (layout.wellWidth || 22) : 0));
       const mCenterX = (mb.xMin + mb.xMax) / 2;
       const mCenterY2D = (mb.yMin + mb.yMax) / 2;
 
       const addProceduralMotor = () => {
         const isVert = mKey === "tt_motor_vertikal";
-        const isTT = mKey.startsWith("tt_motor");
-        const bodyMat = new THREE.MeshStandardMaterial({
-          color: isTT ? 0xfacc15 : 0x64748b,
-          metalness: isTT ? 0.15 : 0.78,
-          roughness: isTT ? 0.45 : 0.28
-        });
         const boxGeo = new THREE.BoxGeometry(motor.l, motor.h, motor.w);
         const boxMesh = new THREE.Mesh(boxGeo, bodyMat);
         const yCenter = isVert ? (deckTopY + motor.h / 2) : Math.max(deckTopY + motor.h / 2, axleY3D);
@@ -1819,20 +1897,31 @@ window.handleCustomGlbUpload = async ev => {
   const file = ev.target.files && ev.target.files[0];
   if (!file) return;
   const fullKey = document.getElementById("calibCompSelect").value;
+  const lowerName = file.name.toLowerCase();
+  const isStep = lowerName.endsWith(".stp") || lowerName.endsWith(".step");
   try {
     const buffer = await file.arrayBuffer();
+    if (typeof customGlbUrls[fullKey] === "string") URL.revokeObjectURL(customGlbUrls[fullKey]);
+
+    if (isStep) {
+      showToast("⏳ Mengonversi geometri CAD .STP/.STEP...");
+      const stpGroup = await parseStepBufferToThreeGroup(buffer);
+      customGlbUrls[fullKey] = stpGroup;
+      customGlbMeta[fullKey] = file.name;
+    } else {
+      const blob = new Blob([buffer], { type: "model/gltf-binary" });
+      customGlbUrls[fullKey] = URL.createObjectURL(blob);
+      customGlbMeta[fullKey] = file.name;
+    }
+
     const saved = await saveGlbToIndexedDB(fullKey, buffer, file.name);
-    if (customGlbUrls[fullKey]) URL.revokeObjectURL(customGlbUrls[fullKey]);
-    const blob = new Blob([buffer], { type: "model/gltf-binary" });
-    customGlbUrls[fullKey] = URL.createObjectURL(blob);
-    customGlbMeta[fullKey] = file.name;
     renderCalibPreview();
     build3DRobot(currentPayload);
     showToast(saved
-      ? `💾 "${file.name}" dimuat & siap di-Push ke GitHub!`
+      ? `💾 "${file.name}" siap di-Push sebagai .GLB ke GitHub!`
       : `📦 "${file.name}" dimuat ke 3D.`);
   } catch (err) {
-    showToast("⚠️ Gagal membaca file .GLB/.GLTF.");
+    showToast(`⚠️ Gagal memuat file 3D: ${err.message || "Format tidak didukung"}`);
   }
   ev.target.value = "";
 };
@@ -1841,14 +1930,59 @@ window.removeCustomGlbAsset = async () => {
   const fullKey = document.getElementById("calibCompSelect").value;
   await deleteGlbFromIndexedDB(fullKey);
   if (customGlbUrls[fullKey]) {
-    URL.revokeObjectURL(customGlbUrls[fullKey]);
+    if (typeof customGlbUrls[fullKey] === "string") URL.revokeObjectURL(customGlbUrls[fullKey]);
     delete customGlbUrls[fullKey];
   }
   delete customGlbMeta[fullKey];
   renderCalibPreview();
   build3DRobot(currentPayload);
-  showToast("🗑️ Custom GLB dihapus, kembali ke aset bawaan.");
+  showToast("🗑️ Custom 3D dihapus, kembali ke aset bawaan.");
 };
+
+function sanitizeGroupForGltfExport(rootObj) {
+  const cleanGroup = new THREE.Group();
+  rootObj.updateMatrixWorld(true);
+  rootObj.traverse(node => {
+    if (!node.isMesh || !node.geometry) return;
+    const srcGeo = node.geometry;
+    const posAttr = srcGeo.getAttribute("position");
+    if (!posAttr || posAttr.count === 0) return;
+
+    const cleanGeo = new THREE.BufferGeometry();
+    const posArr = new Float32Array(posAttr.array.length);
+    for (let i = 0; i < posAttr.array.length; i++) {
+      posArr[i] = Number.isFinite(posAttr.array[i]) ? posAttr.array[i] : 0;
+    }
+    cleanGeo.setAttribute("position", new THREE.BufferAttribute(posArr, posAttr.itemSize || 3));
+
+    const normAttr = srcGeo.getAttribute("normal");
+    if (normAttr && normAttr.count === posAttr.count) {
+      const normArr = new Float32Array(normAttr.array.length);
+      for (let i = 0; i < normAttr.array.length; i++) {
+        normArr[i] = Number.isFinite(normAttr.array[i]) ? normAttr.array[i] : 0;
+      }
+      cleanGeo.setAttribute("normal", new THREE.BufferAttribute(normArr, normAttr.itemSize || 3));
+    } else {
+      cleanGeo.computeVertexNormals();
+    }
+
+    if (srcGeo.index && srcGeo.index.array) {
+      cleanGeo.setIndex(new THREE.BufferAttribute(new Uint32Array(srcGeo.index.array), 1));
+    }
+
+    const srcMat = Array.isArray(node.material) ? node.material[0] : node.material;
+    const cleanMat = new THREE.MeshStandardMaterial({
+      color: srcMat?.color ? srcMat.color.getHex() : 0x94a3b8,
+      roughness: typeof srcMat?.roughness === "number" ? srcMat.roughness : 0.4,
+      metalness: typeof srcMat?.metalness === "number" ? srcMat.metalness : 0.3
+    });
+
+    const cleanMesh = new THREE.Mesh(cleanGeo, cleanMat);
+    cleanMesh.applyMatrix4(node.matrixWorld);
+    cleanGroup.add(cleanMesh);
+  });
+  return cleanGroup;
+}
 
 function buildCalibratedGlbArrayBuffer(fullKey) {
   return new Promise((resolve, reject) => {
@@ -1858,13 +1992,28 @@ function buildCalibratedGlbArrayBuffer(fullKey) {
     const targetFilename = SUGGESTED_ASSET_FILENAMES[fullKey] || `${spec.key}.glb`;
 
     const runExporter = exportTarget => {
-      const exporter = new GLTFExporter();
-      exporter.parse(
-        exportTarget,
-        result => resolve({ buffer: result, filename: targetFilename }),
-        err => reject(err || new Error("Gagal ekspor GLB")),
-        { binary: true }
-      );
+      try {
+        const sanitizedScene = sanitizeGroupForGltfExport(exportTarget);
+        if (!sanitizedScene.children.length) {
+          return reject(new Error("Mesh 3D kosong, tidak ada geometri untuk diekspor."));
+        }
+        const exporter = new GLTFExporter();
+        exporter.parse(
+          sanitizedScene,
+          result => {
+            if (result instanceof ArrayBuffer) {
+              resolve({ buffer: result, filename: targetFilename });
+            } else {
+              const jsonStr = JSON.stringify(result);
+              resolve({ buffer: new TextEncoder().encode(jsonStr).buffer, filename: targetFilename });
+            }
+          },
+          err => reject(err || new Error("Gagal mengonversi objek ke format GLB.")),
+          { binary: true }
+        );
+      } catch (e) {
+        reject(e);
+      }
     };
 
     if (glbUrl) {
@@ -1934,6 +2083,9 @@ window.pushCalibratedGlbToGithub = async () => {
 
   try {
     const { buffer, filename } = await buildCalibratedGlbArrayBuffer(fullKey);
+    if (buffer.byteLength > 24 * 1024 * 1024) {
+      throw new Error(`Ukuran GLB (${(buffer.byteLength / 1048576).toFixed(1)} MB) melebihi batas 24 MB API GitHub.`);
+    }
     const base64Content = arrayBufferToBase64(buffer);
     const repoPath = `assets/${filename}`;
     const encodedPath = repoPath.split("/").map(encodeURIComponent).join("/");
@@ -1951,9 +2103,11 @@ window.pushCalibratedGlbToGithub = async () => {
     if (getRes.ok) {
       const fileData = await getRes.json();
       existingSha = fileData.sha;
+    } else if (getRes.status === 401 || getRes.status === 403) {
+      throw new Error("Token GitHub ditolak (401/403). Pastikan PAT memiliki izin Contents: Read & Write.");
     } else if (getRes.status !== 404) {
       const errJson = await getRes.json().catch(() => ({}));
-      throw new Error(errJson.message || `HTTP ${getRes.status}`);
+      throw new Error(errJson.message || `Gagal cek repo (HTTP ${getRes.status})`);
     }
 
     statusEl.textContent = "Commit ke GitHub...";
@@ -1972,6 +2126,12 @@ window.pushCalibratedGlbToGithub = async () => {
 
     if (!putRes.ok) {
       const errJson = await putRes.json().catch(() => ({}));
+      if (putRes.status === 404) {
+        throw new Error(`Repository "${repo}" atau branch "${branch}" tidak ditemukan (404).`);
+      }
+      if (putRes.status === 403) {
+        throw new Error("Akses ditolak (403). Periksa izin 'Contents: Read & Write' pada token PAT Anda.");
+      }
       throw new Error(errJson.message || `Gagal commit (HTTP ${putRes.status})`);
     }
 
