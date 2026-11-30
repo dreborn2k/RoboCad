@@ -761,6 +761,8 @@ function serializeDesign(name) {
       const deckData = getStackedUpperDeckData();
       const innerPolys = [...getWeightReductionPolygons(), ...getZipTiePolygons()];
       const drillHoles = getAllDrillHoles().filter(h => !h.isUpper);
+      const tireElev = getTireElevationMetrics();
+      const batSpec = getBatteryPackSpec();
       cadPolygons = {
         outer: getChassisPolygon(),
         inner: innerPolys,
@@ -770,6 +772,29 @@ function serializeDesign(name) {
           cutouts: deckData.cutouts.map(poly => poly.map(p => ({ x: p.x - deckData.upperOffsetX, y: p.y }))),
           holes: deckData.upperHoles.map(h => ({ ...h, x: h.x - deckData.upperOffsetX }))
         } : null,
+        exactLayout: {
+          wheelCenterX: geom.wheelCenterX,
+          axlesY: [...geom.axlesY],
+          wellWidth: geom.wellWidth,
+          wellLength: geom.wellLength,
+          tireElev,
+          motorBoxes: geom.motorBoxes.map(mb => ({
+            id: mb.id, side: mb.side, ay: mb.ay, flipDir: mb.flipDir || 1,
+            xMin: mb.xMin, xMax: mb.xMax, yMin: mb.yMin, yMax: mb.yMax
+          })),
+          motorSpec: {
+            l: state.motor.l, w: state.motor.w, h: state.motor.h,
+            gbLen: state.motor.gbLen, shaftD: state.motor.shaftD, form: state.motor.form
+          },
+          batterySpec: {
+            w: batSpec.w, l: batSpec.l, h: batSpec.cell.h || batSpec.cell.cellW,
+            count: batSpec.count, layout: batSpec.layout, isPack: batSpec.cell.isPack,
+            cellW: batSpec.cell.cellW, cellL: batSpec.cell.cellL
+          },
+          elecBoxes: geom.elecBoxes.map(eb => ({
+            key: eb.key, cx: eb.cx, cy: eb.cy, w: eb.w, l: eb.l, deckLevel: eb.deckLevel
+          }))
+        },
         lfMetrics: state.shape === "lf_tbone" ? (() => {
           const m = getLfMetrics();
           return {
