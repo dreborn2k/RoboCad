@@ -52,15 +52,18 @@
     transition: background-color 0.15s, border-color 0.15s;
   }
   .btn:hover { background: #29364a; border-color: var(--accent); }
+  .btn:disabled { opacity: 0.55; cursor: not-allowed; }
   .btn-primary { background: #0284c7; border-color: #0369a1; color: #fff; }
   .btn-primary:hover { background: #0369a1; }
   .btn-success { background: #059669; border-color: #047857; color: #fff; }
   .btn-success:hover { background: #047857; }
+  .btn-gh { background: #238636; border-color: #2ea043; color: #fff; }
+  .btn-gh:hover { background: #2ea043; }
   .btn-wa { background-color: rgba(16, 185, 129, 0.14); border-color: rgba(16, 185, 129, 0.45); color: #34d399; text-decoration: none; }
   .btn-wa:hover { background-color: rgba(16, 185, 129, 0.25); color: #6ee7b7; }
   .dropdown-wrap { position: relative; }
   .dropdown-menu {
-    position: absolute; top: 38px; right: 0; min-width: 195px;
+    position: absolute; top: 38px; right: 0; min-width: 205px;
     background-color: var(--panel); border: 1px solid var(--border);
     border-radius: 8px; padding: 5px; display: none; flex-direction: column;
     gap: 4px; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65); z-index: 60;
@@ -135,7 +138,7 @@
   }
   .calib-backdrop.show { display: flex; }
   .calib-modal {
-    width: 100%; max-width: 820px; background: var(--panel);
+    width: 100%; max-width: 840px; background: var(--panel);
     border: 1px solid var(--border); border-radius: 12px;
     box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
     display: flex; flex-direction: column; overflow: hidden; max-height: 94vh;
@@ -146,12 +149,12 @@
     font-size: 13.5px; font-weight: 800;
   }
   .calib-body {
-    display: grid; grid-template-columns: 1.1fr 1.05fr; gap: 12px;
+    display: grid; grid-template-columns: 1.05fr 1.1fr; gap: 12px;
     padding: 12px; overflow-y: auto;
   }
   .calib-preview-wrap {
     position: relative; background: #080c14; border: 1px solid var(--border);
-    border-radius: 8px; min-height: 310px; display: flex; flex-direction: column;
+    border-radius: 8px; min-height: 320px; display: flex; flex-direction: column;
     overflow: hidden;
   }
   canvas#calibCanvas { width: 100%; height: 100%; flex: 1; display: block; cursor: grab; }
@@ -190,11 +193,11 @@
     cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 4px;
   }
   .c-mini-btn:hover { background: #334155; border-color: var(--accent); }
-  .asset-save-box {
-    background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.35);
+  .gh-sync-box {
+    background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.35);
     border-radius: 7px; padding: 8px; display: flex; flex-direction: column; gap: 6px;
   }
-  .asset-save-note { font-size: 10px; color: #a7f3d0; line-height: 1.4; }
+  .asset-save-note { font-size: 10px; color: #bae6fd; line-height: 1.4; }
   .asset-save-note code {
     background: rgba(0, 0, 0, 0.35); padding: 1px 4px; border-radius: 3px;
     font-family: var(--font-mono); color: #38bdf8;
@@ -242,13 +245,13 @@
     <span class="proj-name" id="projectTitle" title="Nama Desain Aktif">Memuat Desain...</span>
   </div>
   <div class="header-right">
-    <button type="button" class="btn" onclick="openCalibModal()" title="Cek, Putar, Upload GLB & Simpan Aset 3D"><span>🎛️</span><span class="wa-label-desktop">Cek 3D Komponen</span></button>
+    <button type="button" class="btn" onclick="openCalibModal()" title="Cek, Putar, Upload GLB & Push ke GitHub"><span>🎛️</span><span class="wa-label-desktop">Cek 3D Komponen</span></button>
     <button type="button" class="btn" onclick="syncFromLocalStorage(true)" title="Muat ulang desain terbaru dari Editor 2D"><span>🔄</span><span class="wa-label-desktop">Sync 2D</span></button>
     <a href="https://wa.me/628551291055?text=Halo%20DmarchX%20Robotic%2C%20saya%20ingin%20bertanya%20tentang%20RoboCAD%203D%20Viewer" target="_blank" rel="noopener noreferrer" class="btn btn-wa" title="Hubungi DmarchX Robotic via WhatsApp"><span>💬</span><span class="wa-label-desktop">Kontak</span></a>
     <div class="dropdown-wrap">
       <button type="button" class="btn" onclick="toggleDropdown('fileMenu3D', event)">📁 File ▾</button>
       <div class="dropdown-menu" id="fileMenu3D">
-        <button type="button" class="drop-item" onclick="closeDropdowns();openCalibModal()">🎛️ Cek & Kalibrasi Objek 3D</button>
+        <button type="button" class="drop-item" onclick="closeDropdowns();openCalibModal()">🎛️ Cek & Push GLB ke GitHub</button>
         <button type="button" class="drop-item" onclick="closeDropdowns();syncFromLocalStorage(true)">🔄 Sync Desain dari 2D</button>
         <button type="button" class="drop-item" onclick="closeDropdowns();document.getElementById('jsonFileInput').click()">📂 Open File .JSON...</button>
         <button type="button" class="drop-item" onclick="closeDropdowns();resetCamera()">🎯 Reset Posisi Kamera</button>
@@ -293,11 +296,11 @@
   <canvas id="glCanvas"></canvas>
 </main>
 
-<!-- MODAL CEK & KALIBRASI OBJEK 3D KOMPONEN -->
+<!-- MODAL CEK, KALIBRASI & PUSH GITHUB -->
 <div class="calib-backdrop" id="calibBackdrop" onclick="if(event.target===this)closeCalibModal()">
   <div class="calib-modal">
     <div class="calib-head">
-      <span>🎛️ Inspeksi, Kalibrasi Skala & Simpan Aset 3D (.GLB)</span>
+      <span>🎛️ Kalibrasi Objek 3D & Auto-Push GitHub Pages</span>
       <button type="button" class="btn" style="height:28px;padding:0 9px;" onclick="closeCalibModal()">✕</button>
     </div>
     <div class="calib-body">
@@ -312,7 +315,7 @@
         <div class="c-group">
           <div class="c-title">
             <span>1. Pilih Komponen & File 3D</span>
-            <span id="customAssetBadge" style="font-size:9.5px;color:#34d399;display:none;">💾 Tersimpan di Browser</span>
+            <span id="customAssetBadge" style="font-size:9.5px;color:#34d399;display:none;">💾 Tersimpan</span>
           </div>
           <div class="c-field">
             <select id="calibCompSelect" onchange="onSelectCalibComp()">
@@ -351,7 +354,7 @@
           </div>
           <div class="c-row-2" style="align-items:end;">
             <div class="c-field">
-              <label>Upload .GLB / .GLTF (Auto-Save Permanen)</label>
+              <label>Upload .GLB / .GLTF Lokal</label>
               <input type="file" id="customGlbUpload" accept=".glb,.gltf" style="padding-top:4px;font-size:10.5px;" onchange="handleCustomGlbUpload(event)">
             </div>
             <button type="button" class="c-mini-btn" id="btnRemoveCustomGlb" style="height:32px;color:#f87171;display:none;" onclick="removeCustomGlbAsset()">🗑️ Hapus Custom GLB</button>
@@ -359,7 +362,7 @@
         </div>
 
         <div class="c-group">
-          <div class="c-title"><span>2. Orientasi Rotasi (Derajat)</span><button type="button" class="c-mini-btn" style="height:22px;padding:0 7px;font-size:10px;" onclick="resetCurrentCalib()">↺ Reset</button></div>
+          <div class="c-title"><span>2. Orientasi Rotasi & Skala</span><button type="button" class="c-mini-btn" style="height:22px;padding:0 7px;font-size:10px;" onclick="resetCurrentCalib()">↺ Reset</button></div>
           <div class="c-row-3">
             <div class="c-field"><label>Rot X (°)</label><input type="number" id="calRotX" value="0" step="15" oninput="onCalibInput()"></div>
             <div class="c-field"><label>Rot Y (°)</label><input type="number" id="calRotY" value="0" step="15" oninput="onCalibInput()"></div>
@@ -370,36 +373,53 @@
             <button type="button" class="c-mini-btn" onclick="stepCalibRot('y', 90)">+90° Y</button>
             <button type="button" class="c-mini-btn" onclick="stepCalibRot('z', 90)">+90° Z</button>
           </div>
-        </div>
-
-        <div class="c-group">
-          <div class="c-title"><span>3. Skala Pengali & Offset Posisi</span></div>
           <div class="c-row-3">
             <div class="c-field"><label>Scale X</label><input type="number" id="calScaleX" value="1.0" step="0.05" min="0.1" max="5" oninput="onCalibInput()"></div>
-            <div class="c-field"><label>Scale Y (Tinggi)</label><input type="number" id="calScaleY" value="1.0" step="0.05" min="0.1" max="5" oninput="onCalibInput()"></div>
+            <div class="c-field"><label>Scale Y</label><input type="number" id="calScaleY" value="1.0" step="0.05" min="0.1" max="5" oninput="onCalibInput()"></div>
             <div class="c-field"><label>Scale Z</label><input type="number" id="calScaleZ" value="1.0" step="0.05" min="0.1" max="5" oninput="onCalibInput()"></div>
           </div>
           <div class="c-row-3">
-            <div class="c-field"><label>Offset X (mm)</label><input type="number" id="calOffX" value="0" step="0.5" oninput="onCalibInput()"></div>
-            <div class="c-field"><label>Offset Y (mm)</label><input type="number" id="calOffY" value="0" step="0.5" oninput="onCalibInput()"></div>
-            <div class="c-field"><label>Offset Z (mm)</label><input type="number" id="calOffZ" value="0" step="0.5" oninput="onCalibInput()"></div>
+            <div class="c-field"><label>Offset X</label><input type="number" id="calOffX" value="0" step="0.5" oninput="onCalibInput()"></div>
+            <div class="c-field"><label>Offset Y</label><input type="number" id="calOffY" value="0" step="0.5" oninput="onCalibInput()"></div>
+            <div class="c-field"><label>Offset Z</label><input type="number" id="calOffZ" value="0" step="0.5" oninput="onCalibInput()"></div>
           </div>
         </div>
 
-        <div class="asset-save-box">
-          <div class="c-title" style="color:#34d399;"><span>4. Simpan untuk Folder ./assets/</span></div>
-          <div class="asset-save-note" id="assetTargetPathNote">
-            Unduh file <code>.glb</code> yang sudah diskalakan &amp; diputar, lalu salin ke folder <code>./assets/</code> proyek Anda:
+        <!-- DIRECT GITHUB PAGES SYNC -->
+        <div class="gh-sync-box">
+          <div class="c-title">
+            <span>3. Direct Push ke GitHub Repo (./assets/)</span>
+            <span id="ghConnStatus" style="font-size:9.5px;color:#38bdf8;">GitHub API</span>
           </div>
           <div class="c-row-2">
-            <button type="button" class="btn btn-success" style="height:30px;font-size:11px;" onclick="exportCalibratedGlb()">📦 Download .GLB Terkalibrasi</button>
-            <button type="button" class="c-mini-btn" style="height:30px;" onclick="exportCalibConfigJson()">💾 Export Preset JSON</button>
+            <div class="c-field">
+              <label>Repository (owner/repo)</label>
+              <input type="text" id="ghRepoInput" placeholder="dmarchx/robocad" oninput="saveGhSettings()">
+            </div>
+            <div class="c-field">
+              <label>Branch</label>
+              <input type="text" id="ghBranchInput" value="main" placeholder="main" oninput="saveGhSettings()">
+            </div>
+          </div>
+          <div class="c-field">
+            <label>GitHub Token (PAT - Contents: Read & Write)</label>
+            <input type="password" id="ghTokenInput" placeholder="github_pat_xxxx atau ghp_xxxx" oninput="saveGhSettings()">
+          </div>
+          <div class="asset-save-note" id="assetTargetPathNote">
+            Target file di repo: <code>assets/n20.glb</code> (Otomatis commit & deploy GitHub Pages)
+          </div>
+          <div class="c-row-2">
+            <button type="button" class="btn btn-gh" id="btnPushGithub" style="height:31px;font-size:11px;" onclick="pushCalibratedGlbToGithub()">🚀 Push GLB ke GitHub</button>
+            <button type="button" class="btn btn-success" style="height:31px;font-size:11px;" onclick="exportCalibratedGlb()">📥 Download .GLB</button>
           </div>
         </div>
       </div>
     </div>
     <div class="calib-foot">
-      <button type="button" class="c-mini-btn" style="padding:0 10px;" onclick="document.getElementById('calibPresetUpload').click()">📂 Import Preset JSON</button>
+      <div style="display:flex;gap:5px;">
+        <button type="button" class="c-mini-btn" style="padding:0 8px;" onclick="exportCalibConfigJson()">💾 Export JSON</button>
+        <button type="button" class="c-mini-btn" style="padding:0 8px;" onclick="document.getElementById('calibPresetUpload').click()">📂 Import JSON</button>
+      </div>
       <button type="button" class="btn btn-primary" onclick="applyCalibAndClose()">✓ Terapkan ke Robot 3D</button>
     </div>
   </div>
@@ -424,6 +444,7 @@ import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 
 const STORAGE_LAST_KEY = "robocad2d_last_active_v1";
 const CALIB_STORAGE_KEY = "robocad3d_calib_overrides_v1";
+const GH_SETTINGS_KEY = "robocad3d_github_cfg_v1";
 const IDB_NAME = "RoboCAD_3D_Assets_DB";
 const IDB_STORE = "custom_glb_files";
 
@@ -474,6 +495,57 @@ try {
   const savedCal = localStorage.getItem(CALIB_STORAGE_KEY);
   if (savedCal) calibOverrides = JSON.parse(savedCal) || {};
 } catch (e) {}
+
+// --- DETEKSI OTOMATIS REPO GITHUB PAGES & SIMPAN TOKEN ---
+function detectGithubRepoFromUrl() {
+  try {
+    const host = window.location.hostname;
+    if (host.endsWith(".github.io")) {
+      const owner = host.split(".")[0];
+      const parts = window.location.pathname.split("/").filter(Boolean);
+      const repo = parts.length > 0 ? parts[0] : `${owner}.github.io`;
+      return `${owner}/${repo}`;
+    }
+  } catch (e) {}
+  return "";
+}
+
+function loadGhSettings() {
+  let cfg = { repo: detectGithubRepoFromUrl(), branch: "main", token: "" };
+  try {
+    const raw = localStorage.getItem(GH_SETTINGS_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      cfg = { ...cfg, ...parsed };
+      if (!cfg.repo) cfg.repo = detectGithubRepoFromUrl();
+    }
+  } catch (e) {}
+  const rEl = document.getElementById("ghRepoInput");
+  const bEl = document.getElementById("ghBranchInput");
+  const tEl = document.getElementById("ghTokenInput");
+  if (rEl) rEl.value = cfg.repo || "";
+  if (bEl) bEl.value = cfg.branch || "main";
+  if (tEl) tEl.value = cfg.token || "";
+}
+
+window.saveGhSettings = () => {
+  const cfg = {
+    repo: (document.getElementById("ghRepoInput")?.value || "").trim(),
+    branch: (document.getElementById("ghBranchInput")?.value || "main").trim() || "main",
+    token: (document.getElementById("ghTokenInput")?.value || "").trim()
+  };
+  try { localStorage.setItem(GH_SETTINGS_KEY, JSON.stringify(cfg)); } catch (e) {}
+};
+
+function arrayBufferToBase64(buffer) {
+  const bytes = new Uint8Array(buffer);
+  const chunkSize = 0x8000;
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+  }
+  return btoa(binary);
+}
 
 // --- INDEXEDDB UNTUK PENYIMPANAN PERMANEN FILE .GLB DI BROWSER ---
 function openAssetsDB() {
@@ -1161,7 +1233,7 @@ function initCalibViewport() {
   const wrap = document.getElementById("calibPreviewWrap");
   calibRenderer = new THREE.WebGLRenderer({ canvas: cCanvas, antialias: true });
   calibRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  calibRenderer.setSize(wrap.clientWidth || 360, wrap.clientHeight || 310);
+  calibRenderer.setSize(wrap.clientWidth || 360, wrap.clientHeight || 320);
 
   calibScene = new THREE.Scene();
   calibScene.background = new THREE.Color(0x080c14);
@@ -1176,7 +1248,7 @@ function initCalibViewport() {
   l2.position.set(-60, 40, -60);
   calibScene.add(l2);
 
-  calibCamera = new THREE.PerspectiveCamera(40, (wrap.clientWidth || 360) / Math.max(1, wrap.clientHeight || 310), 0.5, 800);
+  calibCamera = new THREE.PerspectiveCamera(40, (wrap.clientWidth || 360) / Math.max(1, wrap.clientHeight || 320), 0.5, 800);
   calibCamera.position.set(55, 48, 65);
 
   calibControls = new OrbitControls(calibCamera, cCanvas);
@@ -1200,7 +1272,7 @@ function updateCalibAssetStatusUI(fullKey) {
   }
   if (btnDel) btnDel.style.display = hasCustom ? "inline-flex" : "none";
   if (noteEl) {
-    noteEl.innerHTML = `Unduh file <code>${targetFile}</code> yang sudah diskalakan &amp; diputar, lalu salin ke folder <code>./assets/${targetFile}</code>:`;
+    noteEl.innerHTML = `Target file di repo: <code>assets/${targetFile}</code> (Langsung commit & deploy GitHub Pages)`;
   }
 }
 
@@ -1230,7 +1302,7 @@ function renderCalibPreview() {
     m.rotation.set(THREE.MathUtils.degToRad(cal.rx), THREE.MathUtils.degToRad(cal.ry), THREE.MathUtils.degToRad(cal.rz));
     m.position.set(cal.ox, (spec.y * cal.sy) / 2 + cal.oy, -cal.oz);
     calibStageGroup.add(m);
-    infoEl.innerHTML = `Target CAD 2D: <b>${spec.x}×${spec.z}×${spec.y} mm</b> (Mode Box 3D)<br>Kotak Cyan = Batas CAD 2D | Bisa upload file .GLB custom di atas`;
+    infoEl.innerHTML = `Target CAD 2D: <b>${spec.x}×${spec.z}×${spec.y} mm</b> (Mode Box 3D)<br>Kotak Cyan = Batas CAD 2D | Upload .GLB lalu klik Push ke GitHub`;
   };
 
   if (glbUrl) {
@@ -1262,6 +1334,7 @@ window.openCalibModal = () => {
   closeDropdowns();
   document.getElementById("calibBackdrop").classList.add("show");
   initCalibViewport();
+  loadGhSettings();
 
   if (currentPayload && currentPayload.inputs) {
     const inp = currentPayload.inputs;
@@ -1271,8 +1344,8 @@ window.openCalibModal = () => {
   }
 
   const wrap = document.getElementById("calibPreviewWrap");
-  calibRenderer.setSize(wrap.clientWidth || 360, wrap.clientHeight || 310);
-  calibCamera.aspect = (wrap.clientWidth || 360) / Math.max(1, wrap.clientHeight || 310);
+  calibRenderer.setSize(wrap.clientWidth || 360, wrap.clientHeight || 320);
+  calibCamera.aspect = (wrap.clientWidth || 360) / Math.max(1, wrap.clientHeight || 320);
   calibCamera.updateProjectionMatrix();
 
   window.onSelectCalibComp();
@@ -1355,8 +1428,8 @@ window.handleCustomGlbUpload = async ev => {
     renderCalibPreview();
     build3DRobot(currentPayload);
     showToast(saved
-      ? `💾 "${file.name}" tersimpan permanen di browser untuk ${fullKey}!`
-      : `📦 "${file.name}" dimuat sementara ke 3D.`);
+      ? `💾 "${file.name}" dimuat & siap di-Push ke GitHub!`
+      : `📦 "${file.name}" dimuat ke 3D.`);
   } catch (err) {
     showToast("⚠️ Gagal membaca file .GLB/.GLTF.");
   }
@@ -1376,67 +1449,151 @@ window.removeCustomGlbAsset = async () => {
   showToast("🗑️ Custom GLB dihapus, kembali ke aset bawaan.");
 };
 
-// --- EXPORT MODEL .GLB TERSKALAKAN & TERKALIBRASI UNTUK FOLDER ./assets/ ---
-window.exportCalibratedGlb = () => {
-  const fullKey = document.getElementById("calibCompSelect").value;
-  const spec = getCalibTargetSpec(fullKey);
-  const cal = getCalib(fullKey);
-  const glbUrl = customGlbUrls[fullKey] || GLB_ASSETS[spec.key] || null;
-  const targetFilename = SUGGESTED_ASSET_FILENAMES[fullKey] || `${spec.key}.glb`;
+// --- BUILD BINARY GLB BUFFER DARI OBJEK TERKALIBRASI ---
+function buildCalibratedGlbArrayBuffer(fullKey) {
+  return new Promise((resolve, reject) => {
+    const spec = getCalibTargetSpec(fullKey);
+    const cal = getCalib(fullKey);
+    const glbUrl = customGlbUrls[fullKey] || GLB_ASSETS[spec.key] || null;
+    const targetFilename = SUGGESTED_ASSET_FILENAMES[fullKey] || `${spec.key}.glb`;
 
-  const doExportScene = exportTarget => {
-    const exporter = new GLTFExporter();
-    exporter.parse(
-      exportTarget,
-      result => {
-        const blob = new Blob([result], { type: "model/gltf-binary" });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = targetFilename;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        setTimeout(() => URL.revokeObjectURL(url), 1500);
-        showToast(`📦 File "${targetFilename}" diunduh! Salin ke folder ./assets/`);
-      },
-      err => {
-        showToast("⚠️ Gagal mengekspor file .GLB.");
-      },
-      { binary: true }
-    );
-  };
-
-  if (glbUrl) {
-    loadGlbModel(glbUrl).then(rawGlb => {
-      if (!rawGlb) {
-        showToast("⚠️ Model GLB sumber tidak ditemukan.");
-        return;
-      }
-      const align = resolveAxisAlignment(rawGlb, { x: spec.x, y: spec.y, z: spec.z }, spec.isVert);
-      const fitted = fitGlbToBounds(
-        rawGlb,
-        { x: spec.x, y: spec.y, z: spec.z },
-        {
-          rx: align.rx + THREE.MathUtils.degToRad(cal.rx),
-          ry: align.ry + THREE.MathUtils.degToRad(cal.ry),
-          rz: align.rz + THREE.MathUtils.degToRad(cal.rz),
-          sx: cal.sx, sy: cal.sy, sz: cal.sz,
-          ox: cal.ox, oy: cal.oy, oz: -cal.oz,
-          uniformScale: false
-        }
+    const runExporter = exportTarget => {
+      const exporter = new GLTFExporter();
+      exporter.parse(
+        exportTarget,
+        result => resolve({ buffer: result, filename: targetFilename }),
+        err => reject(err || new Error("Gagal ekspor GLB")),
+        { binary: true }
       );
-      fitted.updateMatrixWorld(true);
-      doExportScene(fitted);
+    };
+
+    if (glbUrl) {
+      loadGlbModel(glbUrl).then(rawGlb => {
+        if (!rawGlb) return reject(new Error("Model sumber tidak ditemukan"));
+        const align = resolveAxisAlignment(rawGlb, { x: spec.x, y: spec.y, z: spec.z }, spec.isVert);
+        const fitted = fitGlbToBounds(
+          rawGlb,
+          { x: spec.x, y: spec.y, z: spec.z },
+          {
+            rx: align.rx + THREE.MathUtils.degToRad(cal.rx),
+            ry: align.ry + THREE.MathUtils.degToRad(cal.ry),
+            rz: align.rz + THREE.MathUtils.degToRad(cal.rz),
+            sx: cal.sx, sy: cal.sy, sz: cal.sz,
+            ox: cal.ox, oy: cal.oy, oz: -cal.oz,
+            uniformScale: false
+          }
+        );
+        fitted.updateMatrixWorld(true);
+        runExporter(fitted);
+      });
+    } else {
+      const geo = new THREE.BoxGeometry(spec.x * cal.sx, spec.y * cal.sy, spec.z * cal.sz);
+      const mat = new THREE.MeshStandardMaterial({ color: spec.color, roughness: 0.4, metalness: 0.25 });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.rotation.set(THREE.MathUtils.degToRad(cal.rx), THREE.MathUtils.degToRad(cal.ry), THREE.MathUtils.degToRad(cal.rz));
+      mesh.position.set(cal.ox, (spec.y * cal.sy) / 2 + cal.oy, -cal.oz);
+      mesh.updateMatrixWorld(true);
+      runExporter(mesh);
+    }
+  });
+}
+
+// --- LANGSUNG PUSH .GLB TERKALIBRASI KE REPO GITHUB VIA REST API ---
+window.pushCalibratedGlbToGithub = async () => {
+  saveGhSettings();
+  const repo = (document.getElementById("ghRepoInput").value || "").trim();
+  const branch = (document.getElementById("ghBranchInput").value || "main").trim() || "main";
+  const token = (document.getElementById("ghTokenInput").value || "").trim();
+
+  if (!repo || !repo.includes("/")) {
+    return showToast("⚠️ Isi Repository GitHub dengan format: username/nama-repo");
+  }
+  if (!token) {
+    return showToast("⚠️ Masukkan GitHub Personal Access Token (PAT) terlebih dahulu!");
+  }
+
+  const fullKey = document.getElementById("calibCompSelect").value;
+  const btn = document.getElementById("btnPushGithub");
+  const statusEl = document.getElementById("ghConnStatus");
+  btn.disabled = true;
+  btn.textContent = "⏳ Uploading...";
+  statusEl.textContent = "Memproses GLB...";
+
+  try {
+    const { buffer, filename } = await buildCalibratedGlbArrayBuffer(fullKey);
+    const base64Content = arrayBufferToBase64(buffer);
+    const repoPath = `assets/${filename}`;
+    const encodedPath = repoPath.split("/").map(encodeURIComponent).join("/");
+    const apiUrl = `https://api.github.com/repos/${repo}/contents/${encodedPath}`;
+
+    const headers = {
+      "Authorization": `Bearer ${token}`,
+      "Accept": "application/vnd.github+json",
+      "X-GitHub-Api-Version": "2022-11-28",
+      "Content-Type": "application/json"
+    };
+
+    // 1. Cek apakah file sudah ada di repo untuk mengambil SHA terbaru
+    statusEl.textContent = "Cek SHA file...";
+    let existingSha = null;
+    const getRes = await fetch(`${apiUrl}?ref=${encodeURIComponent(branch)}`, { headers });
+    if (getRes.ok) {
+      const fileData = await getRes.json();
+      existingSha = fileData.sha;
+    } else if (getRes.status !== 404) {
+      const errJson = await getRes.json().catch(() => ({}));
+      throw new Error(errJson.message || `HTTP ${getRes.status}`);
+    }
+
+    // 2. Commit (Create atau Update) file binary GLB ke repo
+    statusEl.textContent = "Commit ke GitHub...";
+    const bodyPayload = {
+      message: `Update 3D asset ${repoPath} via RoboCAD 3D Calibrator`,
+      content: base64Content,
+      branch
+    };
+    if (existingSha) bodyPayload.sha = existingSha;
+
+    const putRes = await fetch(apiUrl, {
+      method: "PUT",
+      headers,
+      body: JSON.stringify(bodyPayload)
     });
-  } else {
-    const geo = new THREE.BoxGeometry(spec.x * cal.sx, spec.y * cal.sy, spec.z * cal.sz);
-    const mat = new THREE.MeshStandardMaterial({ color: spec.color, roughness: 0.4, metalness: 0.25 });
-    const mesh = new THREE.Mesh(geo, mat);
-    mesh.rotation.set(THREE.MathUtils.degToRad(cal.rx), THREE.MathUtils.degToRad(cal.ry), THREE.MathUtils.degToRad(cal.rz));
-    mesh.position.set(cal.ox, (spec.y * cal.sy) / 2 + cal.oy, -cal.oz);
-    mesh.updateMatrixWorld(true);
-    doExportScene(mesh);
+
+    if (!putRes.ok) {
+      const errJson = await putRes.json().catch(() => ({}));
+      throw new Error(errJson.message || `Gagal commit (HTTP ${putRes.status})`);
+    }
+
+    statusEl.textContent = "✓ Berhasil Push!";
+    statusEl.style.color = "#34d399";
+    showToast(`🚀 "${repoPath}" berhasil di-push ke GitHub! Pages akan update ±1 menit.`);
+  } catch (err) {
+    statusEl.textContent = "⚠️ Gagal Push";
+    statusEl.style.color = "#f87171";
+    showToast(`⚠️ GitHub Error: ${err.message}`);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "🚀 Push GLB ke GitHub";
+  }
+};
+
+window.exportCalibratedGlb = async () => {
+  const fullKey = document.getElementById("calibCompSelect").value;
+  try {
+    const { buffer, filename } = await buildCalibratedGlbArrayBuffer(fullKey);
+    const blob = new Blob([buffer], { type: "model/gltf-binary" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+    showToast(`📦 File "${filename}" diunduh!`);
+  } catch (err) {
+    showToast(`⚠️ ${err.message}`);
   }
 };
 
@@ -1495,7 +1652,7 @@ function showToast(msg) {
   el.textContent = msg;
   el.classList.add("show");
   clearTimeout(window._t3d);
-  window._t3d = setTimeout(() => el.classList.remove("show"), 2800);
+  window._t3d = setTimeout(() => el.classList.remove("show"), 3200);
 }
 
 window.toggleDropdown = (id, ev) => {
