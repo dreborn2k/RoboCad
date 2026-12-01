@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -63,7 +64,7 @@
   .btn-wa:hover { background-color: rgba(16, 185, 129, 0.25); color: #6ee7b7; }
   .dropdown-wrap { position: relative; }
   .dropdown-menu {
-    position: absolute; top: 38px; right: 0; min-width: 205px;
+    position: absolute; top: 38px; right: 0; min-width: 215px;
     background-color: var(--panel); border: 1px solid var(--border);
     border-radius: 8px; padding: 5px; display: none; flex-direction: column;
     gap: 4px; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65); z-index: 60;
@@ -158,7 +159,7 @@
   /* NOTIF PROGRESS LOADING NON-BLOCKING */
   .load-progress-pill {
     position: absolute; top: 50px; left: 50%; transform: translateX(-50%);
-    min-width: 230px; max-width: calc(100vw - 24px);
+    min-width: 245px; max-width: calc(100vw - 24px);
     background: rgba(17, 24, 39, 0.94); backdrop-filter: blur(10px);
     border: 1px solid rgba(56, 189, 248, 0.45); border-radius: 10px;
     padding: 8px 12px; display: flex; flex-direction: column; gap: 5px;
@@ -440,6 +441,7 @@
         <button type="button" class="drop-item" onclick="closeDropdowns();syncFromLocalStorage(true)">🔄 Sync Desain dari 2D</button>
         <button type="button" class="drop-item" onclick="closeDropdowns();document.getElementById('jsonFileInput').click()">📂 Open File .JSON...</button>
         <button type="button" class="drop-item" onclick="closeDropdowns();resetCamera()">🎯 Reset Posisi Kamera</button>
+        <button type="button" class="drop-item" style="color:#f87171;" onclick="closeDropdowns();clearAllCachedCustomAssets()">🗑️ Reset Cache 3D Lokal</button>
         <a href="https://wa.me/628551291055?text=Halo%20DmarchX%20Robotic%2C%20saya%20ingin%20bertanya%20tentang%20RoboCAD%20Design" target="_blank" rel="noopener noreferrer" class="drop-item" style="color:#34d399;">💬 WhatsApp DmarchX</a>
       </div>
     </div>
@@ -844,7 +846,6 @@ function processNextMountTask() {
   try {
     task();
   } catch (e) {}
-  // Beri jeda 1 frame antar pemasangan mesh berat agar klik & orbit selalu responsif
   requestAnimationFrame(processNextMountTask);
 }
 
@@ -990,7 +991,6 @@ async function loadOcctEngine() {
 
 async function parseStepBufferToThreeGroup(arrayBuffer) {
   const occt = await loadOcctEngine();
-  // Beri jeda 1 frame sebelum parsing CPU-intensif
   await new Promise(r => requestAnimationFrame(r));
   const fileBuffer = new Uint8Array(arrayBuffer);
   const result = occt.ReadStepFile(fileBuffer, null);
@@ -1069,6 +1069,24 @@ async function deleteGlbFromIndexedDB(fullKey) {
   } catch (e) { return false; }
 }
 
+window.clearAllCachedCustomAssets = async () => {
+  try {
+    const db = await openAssetsDB();
+    await new Promise(resolve => {
+      const tx = db.transaction(IDB_STORE, "readwrite");
+      tx.objectStore(IDB_STORE).clear();
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => resolve(false);
+    });
+    Object.keys(customGlbUrls).forEach(k => delete customGlbUrls[k]);
+    Object.keys(customGlbMeta).forEach(k => delete customGlbMeta[k]);
+    if (currentPayload) build3DRobot(currentPayload);
+    showToast("🗑️ Semua cache 3D lokal dibersihkan!");
+  } catch (e) {
+    showToast("⚠️ Gagal membersihkan cache lokal.");
+  }
+};
+
 async function restoreAllCustomGlbsFromDB() {
   try {
     const db = await openAssetsDB();
@@ -1089,10 +1107,15 @@ async function restoreAllCustomGlbsFromDB() {
               const lowerName = (rec.fileName || "").toLowerCase();
               if (lowerName.endsWith(".stp") || lowerName.endsWith(".step")) {
                 try {
-                  loadTracker.updateUI(`Konversi CAD ${rec.fileName}...`, Math.round((loadTracker.done / loadTracker.total) * 100));
+                  loadTracker.updateUI(`Optimasi ${rec.fileName} -> GLB...`, Math.round((loadTracker.done / loadTracker.total) * 100));
                   const stpGroup = await parseStepBufferToThreeGroup(rec.buffer);
-                  customGlbUrls[k] = stpGroup;
-                  customGlbMeta[k] = rec.fileName || "custom.stp";
+                  // Auto-convert ke binary .GLB dan timpa di IndexedDB agar reload berikutnya instan!
+                  const cachedGlbName = rec.fileName.replace(/\.(step|stp)$/i, ".glb");
+                  const glbBuf = await exportObjectToGlbBuffer(stpGroup);
+                  await saveGlbToIndexedDB(k, glbBuf, cachedGlbName);
+                  const blob = new Blob([glbBuf], { type: "model/gltf-binary" });
+                  customGlbUrls[k] = URL.createObjectURL(blob);
+                  customGlbMeta[k] = cachedGlbName;
                 } catch (err) {}
               } else {
                 const blob = new Blob([rec.buffer], { type: "model/gltf-binary" });
@@ -1101,7 +1124,7 @@ async function restoreAllCustomGlbsFromDB() {
               }
             }
             done++;
-            loadTracker.step(`Aset lokal: ${rec?.fileName || k}`);
+            loadTracker.step(`Aset lokal: ${customGlbMeta[k] || k}`);
             if (done === keys.length) resolve(keys.length);
           };
           reqVal.onerror = () => {
@@ -1136,7 +1159,6 @@ function loadGlbModel(url) {
     gltfLoader.load(
       url,
       gltf => {
-        // Pre-warm bounding box cache begitu model selesai di-parse
         getCachedRawBounds(gltf.scene);
         resolve(gltf.scene);
       },
@@ -1957,7 +1979,6 @@ function build3DRobot(payload) {
   if (!payload || !payload.inputs) return;
   currentPayload = payload;
   const myGen = ++buildGeneration;
-  // Kosongkan antrian mount lama agar tidak bentrok dengan build baru
   mountTaskQueue.length = 0;
   clearGroup(robotGroup);
 
@@ -1975,7 +1996,6 @@ function build3DRobot(payload) {
   const spacerH = parseFloat(inp.spacerHeight) || 25;
   const explodeGap = opts.explode ? 26 : 0;
 
-  // Hitung total langkah loading untuk progress indicator
   const mBoxes = opts.parts ? (layout.motorBoxes || []) : [];
   const eBoxes = opts.parts ? (layout.elecBoxes || []) : [];
   const totalStepCount = 2 + mBoxes.length + eBoxes.length;
@@ -2049,7 +2069,7 @@ function build3DRobot(payload) {
   }
   loadTracker.step("Roda & penggerak siap");
 
-  // 4. Dinamo, Elektronik, Ball Caster & Sensor Array (Bertahap per-frame agar UI non-blocking)
+  // 4. Dinamo, Elektronik, Ball Caster & Sensor Array
   if (opts.parts) {
     const mKey = inp.motorPreset || "jga25_370";
     const motor = layout.motorSpec || MOTOR_SPECS[mKey] || MOTOR_SPECS.jga25_370;
@@ -2770,18 +2790,23 @@ window.handleCustomGlbUpload = async event => {
   try {
     const arrayBuffer = await file.arrayBuffer();
     if (lowerName.endsWith(".stp") || lowerName.endsWith(".step")) {
-      showToast("⏳ Mengonversi CAD .STEP/.STP ke 3D...");
+      showToast("⏳ Mengonversi CAD .STEP/.STP ke .GLB...");
       const stpGroup = await parseStepBufferToThreeGroup(arrayBuffer);
-      customGlbUrls[fullKey] = stpGroup;
+      const glbBuf = await exportObjectToGlbBuffer(stpGroup);
+      const glbName = file.name.replace(/\.(step|stp)$/i, ".glb");
+      const blob = new Blob([glbBuf], { type: "model/gltf-binary" });
+      customGlbUrls[fullKey] = URL.createObjectURL(blob);
+      customGlbMeta[fullKey] = glbName;
+      await saveGlbToIndexedDB(fullKey, glbBuf, glbName);
     } else {
       const blob = new Blob([arrayBuffer], { type: "model/gltf-binary" });
       customGlbUrls[fullKey] = URL.createObjectURL(blob);
+      customGlbMeta[fullKey] = file.name;
+      await saveGlbToIndexedDB(fullKey, arrayBuffer, file.name);
     }
-    customGlbMeta[fullKey] = file.name;
-    await saveGlbToIndexedDB(fullKey, arrayBuffer, file.name);
     window.onSelectCalibComp();
     if (currentPayload) build3DRobot(currentPayload);
-    showToast(`✓ File "${file.name}" berhasil dimuat!`);
+    showToast(`✓ File "${customGlbMeta[fullKey]}" siap & ter-cache!`);
   } catch (err) {
     showToast("⚠️ Gagal memuat file 3D: " + (err.message || err));
   }
@@ -3239,7 +3264,6 @@ function animate() {
 
 (function init3D() {
   animate();
-  // Tunda 1 frame agar kanvas & header ter-paint dulu sebelum build dimulai
   requestAnimationFrame(() => {
     window.syncFromLocalStorage(false);
     restoreAllCustomGlbsFromDB().then(loadedCount => {
@@ -3252,3 +3276,4 @@ function animate() {
 </script>
 </body>
 </html>
+```
