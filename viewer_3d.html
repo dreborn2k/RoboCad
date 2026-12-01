@@ -155,6 +155,42 @@
     border-radius: 5px; background: transparent; cursor: pointer; padding: 0;
   }
 
+  /* NOTIF PROGRESS LOADING NON-BLOCKING */
+  .load-progress-pill {
+    position: absolute; top: 50px; left: 50%; transform: translateX(-50%);
+    min-width: 230px; max-width: calc(100vw - 24px);
+    background: rgba(17, 24, 39, 0.94); backdrop-filter: blur(10px);
+    border: 1px solid rgba(56, 189, 248, 0.45); border-radius: 10px;
+    padding: 8px 12px; display: flex; flex-direction: column; gap: 5px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65); z-index: 35;
+    pointer-events: none; opacity: 0; transform: translate(-50%, -8px);
+    transition: opacity 0.22s ease, transform 0.22s ease;
+  }
+  .load-progress-pill.show {
+    opacity: 1; transform: translate(-50%, 0);
+  }
+  .lp-top {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    font-size: 11px; font-weight: 700; color: var(--text);
+  }
+  .lp-title { display: flex; align-items: center; gap: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lp-spinner {
+    width: 12px; height: 12px; border-radius: 50%;
+    border: 2px solid rgba(56, 189, 248, 0.25); border-top-color: var(--accent);
+    animation: lpSpin 0.7s linear infinite; flex-shrink: 0;
+  }
+  @keyframes lpSpin { to { transform: rotate(360deg); } }
+  .lp-pct { font-family: var(--font-mono); font-size: 10.5px; color: var(--accent); font-weight: 800; }
+  .lp-bar-bg {
+    width: 100%; height: 5px; background: rgba(30, 41, 59, 0.9);
+    border-radius: 99px; overflow: hidden;
+  }
+  .lp-bar-fill {
+    height: 100%; width: 0%;
+    background: linear-gradient(90deg, #0284c7, #38bdf8, #34d399);
+    border-radius: 99px; transition: width 0.16s ease-out;
+  }
+
   .cam-capsule {
     position: absolute; bottom: 12px; right: 12px;
     display: flex; flex-direction: column; align-items: flex-end; gap: 6px;
@@ -488,6 +524,20 @@
     </div>
   </div>
 
+  <!-- NOTIFIKASI PROGRESS LOADING NON-BLOCKING -->
+  <div class="load-progress-pill" id="loadProgressPill">
+    <div class="lp-top">
+      <div class="lp-title">
+        <span class="lp-spinner" id="lpSpinner"></span>
+        <span id="lpStatusText">Memuat komponen 3D...</span>
+      </div>
+      <span class="lp-pct" id="lpPctText">0%</span>
+    </div>
+    <div class="lp-bar-bg">
+      <div class="lp-bar-fill" id="lpBarFill"></div>
+    </div>
+  </div>
+
   <div class="deck-popup" id="ctxDeckPopup">
     <span id="ctxDeckObjName">🔋 Baterai</span>
     <button type="button" class="btn" id="btnPickDeck1" style="height:26px;padding:0 8px;" onclick="setPickedObjDeck('lower')">Deck 1 (Bawah)</button>
@@ -719,6 +769,85 @@ const GH_SETTINGS_KEY = "robocad3d_github_cfg_v1";
 const IDB_NAME = "RoboCAD_3D_Assets_DB";
 const IDB_STORE = "custom_glb_files";
 
+// --- PROGRESS NOTIFICATION MANAGER ---
+const loadTracker = {
+  total: 0,
+  done: 0,
+  hideTimer: null,
+  start(totalTasks, label = "Menyiapkan sasis 3D...") {
+    if (this.hideTimer) {
+      clearTimeout(this.hideTimer);
+      this.hideTimer = null;
+    }
+    this.total = Math.max(1, totalTasks);
+    this.done = 0;
+    this.updateUI(label, 8);
+  },
+  addTasks(count) {
+    this.total += count;
+    this.refresh();
+  },
+  step(label) {
+    this.done = Math.min(this.total, this.done + 1);
+    this.refresh(label);
+  },
+  refresh(label) {
+    const pct = this.total > 0 ? Math.min(100, Math.round((this.done / this.total) * 100)) : 100;
+    this.updateUI(label, pct);
+    if (this.done >= this.total) {
+      this.finish();
+    }
+  },
+  updateUI(label, pct) {
+    const pill = document.getElementById("loadProgressPill");
+    const txt = document.getElementById("lpStatusText");
+    const pctEl = document.getElementById("lpPctText");
+    const fill = document.getElementById("lpBarFill");
+    if (!pill) return;
+    if (label && txt) txt.textContent = label;
+    if (pctEl) pctEl.textContent = `${pct}%`;
+    if (fill) fill.style.width = `${pct}%`;
+    pill.classList.add("show");
+  },
+  finish() {
+    const txt = document.getElementById("lpStatusText");
+    const pctEl = document.getElementById("lpPctText");
+    const fill = document.getElementById("lpBarFill");
+    if (txt) txt.textContent = "✓ Semua komponen 3D siap";
+    if (pctEl) pctEl.textContent = "100%";
+    if (fill) fill.style.width = "100%";
+    if (this.hideTimer) clearTimeout(this.hideTimer);
+    this.hideTimer = setTimeout(() => {
+      document.getElementById("loadProgressPill")?.classList.remove("show");
+    }, 950);
+  }
+};
+
+// --- NON-BLOCKING FRAME YIELD QUEUE ---
+const mountTaskQueue = [];
+let isProcessingQueue = false;
+
+function enqueueMountTask(fn) {
+  mountTaskQueue.push(fn);
+  if (!isProcessingQueue) {
+    isProcessingQueue = true;
+    requestAnimationFrame(processNextMountTask);
+  }
+}
+
+function processNextMountTask() {
+  if (mountTaskQueue.length === 0) {
+    isProcessingQueue = false;
+    return;
+  }
+  const task = mountTaskQueue.shift();
+  try {
+    task();
+  } catch (e) {}
+  // Beri jeda 1 frame antar pemasangan mesh berat agar klik & orbit selalu responsif
+  requestAnimationFrame(processNextMountTask);
+}
+
 const GLB_ASSETS = {
   n20: './assets/n20.glb',
   ga12_enc: './assets/n20.glb',
@@ -861,6 +990,8 @@ async function loadOcctEngine() {
 
 async function parseStepBufferToThreeGroup(arrayBuffer) {
   const occt = await loadOcctEngine();
+  // Beri jeda 1 frame sebelum parsing CPU-intensif
+  await new Promise(r => requestAnimationFrame(r));
   const fileBuffer = new Uint8Array(arrayBuffer);
   const result = occt.ReadStepFile(fileBuffer, null);
   if (!result || !result.meshes || !result.meshes.length) {
@@ -948,6 +1079,7 @@ async function restoreAllCustomGlbsFromDB() {
       reqKeys.onsuccess = () => {
         const keys = reqKeys.result || [];
         if (!keys.length) return resolve(0);
+        loadTracker.addTasks(keys.length);
         let done = 0;
         keys.forEach(k => {
           const reqVal = store.get(k);
@@ -957,6 +1089,7 @@ async function restoreAllCustomGlbsFromDB() {
               const lowerName = (rec.fileName || "").toLowerCase();
               if (lowerName.endsWith(".stp") || lowerName.endsWith(".step")) {
                 try {
+                  loadTracker.updateUI(`Konversi CAD ${rec.fileName}...`, Math.round((loadTracker.done / loadTracker.total) * 100));
                   const stpGroup = await parseStepBufferToThreeGroup(rec.buffer);
                   customGlbUrls[k] = stpGroup;
                   customGlbMeta[k] = rec.fileName || "custom.stp";
@@ -968,9 +1101,14 @@ async function restoreAllCustomGlbsFromDB() {
               }
             }
             done++;
+            loadTracker.step(`Aset lokal: ${rec?.fileName || k}`);
             if (done === keys.length) resolve(keys.length);
           };
-          reqVal.onerror = () => { done++; if (done === keys.length) resolve(keys.length); };
+          reqVal.onerror = () => {
+            done++;
+            loadTracker.step();
+            if (done === keys.length) resolve(keys.length);
+          };
         });
       };
       reqKeys.onerror = () => resolve(0);
@@ -997,7 +1135,11 @@ function loadGlbModel(url) {
   const p = new Promise(resolve => {
     gltfLoader.load(
       url,
-      gltf => resolve(gltf.scene),
+      gltf => {
+        // Pre-warm bounding box cache begitu model selesai di-parse
+        getCachedRawBounds(gltf.scene);
+        resolve(gltf.scene);
+      },
       undefined,
       () => resolve(null)
     );
@@ -1815,6 +1957,8 @@ function build3DRobot(payload) {
   if (!payload || !payload.inputs) return;
   currentPayload = payload;
   const myGen = ++buildGeneration;
+  // Kosongkan antrian mount lama agar tidak bentrok dengan build baru
+  mountTaskQueue.length = 0;
   clearGroup(robotGroup);
 
   const inp = payload.inputs;
@@ -1830,6 +1974,12 @@ function build3DRobot(payload) {
   const stacked = Boolean(inp.stackedChassis);
   const spacerH = parseFloat(inp.spacerHeight) || 25;
   const explodeGap = opts.explode ? 26 : 0;
+
+  // Hitung total langkah loading untuk progress indicator
+  const mBoxes = opts.parts ? (layout.motorBoxes || []) : [];
+  const eBoxes = opts.parts ? (layout.elecBoxes || []) : [];
+  const totalStepCount = 2 + mBoxes.length + eBoxes.length;
+  loadTracker.start(totalStepCount, "Merakit plat sasis 3D...");
 
   const tireElev = layout.tireElev || {
     tireR: wheelDia / 2,
@@ -1882,6 +2032,7 @@ function build3DRobot(payload) {
       robotGroup.add(spMesh);
     });
   }
+  loadTracker.step("Plat sasis selesai");
 
   // 3. Roda & Ban (Kiri & Kanan)
   const wheelCenterX = layout.wheelCenterX || (W / 2 - 12);
@@ -1896,8 +2047,9 @@ function build3DRobot(payload) {
       });
     });
   }
+  loadTracker.step("Roda & penggerak siap");
 
-  // 4. Dinamo, Elektronik, Ball Caster & Sensor Array
+  // 4. Dinamo, Elektronik, Ball Caster & Sensor Array (Bertahap per-frame agar UI non-blocking)
   if (opts.parts) {
     const mKey = inp.motorPreset || "jga25_370";
     const motor = layout.motorSpec || MOTOR_SPECS[mKey] || MOTOR_SPECS.jga25_370;
@@ -1911,7 +2063,7 @@ function build3DRobot(payload) {
     const bodyMat = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.35, metalness: 0.45 });
     const shaftMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.25, metalness: 0.88 });
 
-    (layout.motorBoxes || []).forEach(mb => {
+    mBoxes.forEach((mb, idx) => {
       const mGrp = new THREE.Group();
       const dir = mb.side === "R" ? 1 : -1;
       const ay = mb.ay;
@@ -1936,60 +2088,69 @@ function build3DRobot(payload) {
         const shaftMesh = new THREE.Mesh(shaftGeo, shaftMat);
         shaftMesh.position.set((mountEdge + wx) / 2, axleY3D, -ay);
         mGrp.add(shaftMesh);
+        loadTracker.step(`Motor ${slotCode} siap`);
       };
 
       if (glbMotorUrl) {
         loadGlbModel(glbMotorUrl).then(rawGlb => {
-          if (buildGeneration !== myGen || !opts.parts) return;
-          if (!rawGlb) {
-            addProceduralMotor();
-            return;
-          }
-          const isVert = mKey === 'tt_motor_vertikal';
-          const targetBounds = { x: motor.l, y: motor.h, z: motor.w };
-          const align = resolveAxisAlignment(rawGlb, targetBounds, isVert);
-
-          const sideYaw = dir === -1 ? Math.PI : 0;
-          const flipYaw = flipDir === -1 ? Math.PI : 0;
-          const baseRx = align.rx + THREE.MathUtils.degToRad((motorCal.rx || 0) + (slotCal.rx || 0));
-          const baseRy = align.ry + sideYaw + flipYaw + THREE.MathUtils.degToRad((motorCal.ry || 0) + (slotCal.ry || 0));
-          const baseRz = align.rz + THREE.MathUtils.degToRad((motorCal.rz || 0) + (slotCal.rz || 0));
-
-          const fitted = fitGlbToBounds(
-            rawGlb,
-            targetBounds,
-            {
-              rx: baseRx,
-              ry: baseRy,
-              rz: baseRz,
-              sx: (motorCal.sx || 1) * (slotCal.sx || 1),
-              sy: (motorCal.sy || 1) * (slotCal.sy || 1),
-              sz: (motorCal.sz || 1) * (slotCal.sz || 1),
-              ox: ((motorCal.ox || 0) * dir) + (slotCal.ox || 0),
-              oy: (motorCal.oy || 0) + (slotCal.oy || 0),
-              oz: (-(motorCal.oz || 0) * flipDir) - (slotCal.oz || 0),
-              uniformScale: false
+          enqueueMountTask(() => {
+            if (buildGeneration !== myGen || !opts.parts) return;
+            if (!rawGlb) {
+              addProceduralMotor();
+              return;
             }
-          );
-          fitted.position.set(mCenterX, motorBaseY, -mCenterY2D);
-          mGrp.add(fitted);
+            const isVert = mKey === 'tt_motor_vertikal';
+            const targetBounds = { x: motor.l, y: motor.h, z: motor.w };
+            const align = resolveAxisAlignment(rawGlb, targetBounds, isVert);
 
-          const shaftLen = Math.abs(wx - mountEdge);
-          if (shaftLen > 1.0) {
-            const shaftGeo = new THREE.CylinderGeometry(motor.shaftD / 2, motor.shaftD / 2, shaftLen, 10);
-            shaftGeo.rotateZ(Math.PI / 2);
-            const shaftMesh = new THREE.Mesh(shaftGeo, shaftMat);
-            shaftMesh.position.set((mountEdge + wx) / 2, axleY3D, -ay);
-            mGrp.add(shaftMesh);
-          }
+            const sideYaw = dir === -1 ? Math.PI : 0;
+            const flipYaw = flipDir === -1 ? Math.PI : 0;
+            const baseRx = align.rx + THREE.MathUtils.degToRad((motorCal.rx || 0) + (slotCal.rx || 0));
+            const baseRy = align.ry + sideYaw + flipYaw + THREE.MathUtils.degToRad((motorCal.ry || 0) + (slotCal.ry || 0));
+            const baseRz = align.rz + THREE.MathUtils.degToRad((motorCal.rz || 0) + (slotCal.rz || 0));
+
+            const fitted = fitGlbToBounds(
+              rawGlb,
+              targetBounds,
+              {
+                rx: baseRx,
+                ry: baseRy,
+                rz: baseRz,
+                sx: (motorCal.sx || 1) * (slotCal.sx || 1),
+                sy: (motorCal.sy || 1) * (slotCal.sy || 1),
+                sz: (motorCal.sz || 1) * (slotCal.sz || 1),
+                ox: ((motorCal.ox || 0) * dir) + (slotCal.ox || 0),
+                oy: (motorCal.oy || 0) + (slotCal.oy || 0),
+                oz: (-(motorCal.oz || 0) * flipDir) - (slotCal.oz || 0),
+                uniformScale: false
+              }
+            );
+            fitted.position.set(mCenterX, motorBaseY, -mCenterY2D);
+            mGrp.add(fitted);
+
+            const shaftLen = Math.abs(wx - mountEdge);
+            if (shaftLen > 1.0) {
+              const shaftGeo = new THREE.CylinderGeometry(motor.shaftD / 2, motor.shaftD / 2, shaftLen, 10);
+              shaftGeo.rotateZ(Math.PI / 2);
+              const shaftMesh = new THREE.Mesh(shaftGeo, shaftMat);
+              shaftMesh.position.set((mountEdge + wx) / 2, axleY3D, -ay);
+              mGrp.add(shaftMesh);
+            }
+            loadTracker.step(`Motor ${slotCode} (${idx + 1}/${mBoxes.length})`);
+          });
         });
       } else {
-        addProceduralMotor();
+        enqueueMountTask(() => {
+          if (buildGeneration !== myGen || !opts.parts) return;
+          addProceduralMotor();
+        });
       }
       robotGroup.add(mGrp);
     });
 
-    (layout.elecBoxes || []).forEach(eb => {
+    const elecLabels = { battery: "Baterai", mcu: "MCU", driver: "Driver 1", driver2: "Driver 2", reg: "Regulator" };
+
+    eBoxes.forEach(eb => {
       const k = eb.key;
       const tf = (payload.compTransform && payload.compTransform[k]) || { x: eb.cx, y: eb.cy, rot: 0 };
       const x2d = tf.x;
@@ -2031,6 +2192,7 @@ function build3DRobot(payload) {
       const mw = isRot90 ? l : w;
       const ml = isRot90 ? w : l;
       const compCal = calKey ? getCalib(calKey) : getCalib("none");
+      const labelText = elecLabels[k] || k;
 
       const addBoxFallback = () => {
         if (k === "battery") {
@@ -2041,6 +2203,7 @@ function build3DRobot(payload) {
           batGrp.position.set(x2d + (compCal.ox || 0), baseY + (compCal.oy || 0), -y2d - (compCal.oz || 0));
           tagObjectWithCompKey(batGrp, k);
           robotGroup.add(batGrp);
+          loadTracker.step(`Modul ${labelText} siap`);
           return;
         }
         const geo = new THREE.BoxGeometry(mw * (compCal.sx || 1), h * (compCal.sy || 1), ml * (compCal.sz || 1));
@@ -2054,36 +2217,43 @@ function build3DRobot(payload) {
         }
         tagObjectWithCompKey(mesh, k);
         robotGroup.add(mesh);
+        loadTracker.step(`Modul ${labelText} siap`);
       };
 
       if (glbUrl) {
         loadGlbModel(glbUrl).then(rawGlb => {
-          if (buildGeneration !== myGen || !opts.parts) return;
-          if (!rawGlb) {
-            addBoxFallback();
-            return;
-          }
-          const baseAlign = resolveAxisAlignment(rawGlb, { x: w, y: h, z: l }, false);
-          const totalRotY = baseAlign.ry + THREE.MathUtils.degToRad((compCal.ry || 0) - (rotDeg || 0));
-
-          const fitted = fitGlbToBounds(
-            rawGlb,
-            { x: mw, y: h, z: ml },
-            {
-              rx: baseAlign.rx + THREE.MathUtils.degToRad(compCal.rx || 0),
-              ry: totalRotY,
-              rz: baseAlign.rz + THREE.MathUtils.degToRad(compCal.rz || 0),
-              sx: compCal.sx, sy: compCal.sy, sz: compCal.sz,
-              ox: compCal.ox || 0, oy: compCal.oy || 0, oz: -(compCal.oz || 0),
-              uniformScale: false
+          enqueueMountTask(() => {
+            if (buildGeneration !== myGen || !opts.parts) return;
+            if (!rawGlb) {
+              addBoxFallback();
+              return;
             }
-          );
-          fitted.position.set(x2d, baseY, -y2d);
-          tagObjectWithCompKey(fitted, k);
-          robotGroup.add(fitted);
+            const baseAlign = resolveAxisAlignment(rawGlb, { x: w, y: h, z: l }, false);
+            const totalRotY = baseAlign.ry + THREE.MathUtils.degToRad((compCal.ry || 0) - (rotDeg || 0));
+
+            const fitted = fitGlbToBounds(
+              rawGlb,
+              { x: mw, y: h, z: ml },
+              {
+                rx: baseAlign.rx + THREE.MathUtils.degToRad(compCal.rx || 0),
+                ry: totalRotY,
+                rz: baseAlign.rz + THREE.MathUtils.degToRad(compCal.rz || 0),
+                sx: compCal.sx, sy: compCal.sy, sz: compCal.sz,
+                ox: compCal.ox || 0, oy: compCal.oy || 0, oz: -(compCal.oz || 0),
+                uniformScale: false
+              }
+            );
+            fitted.position.set(x2d, baseY, -y2d);
+            tagObjectWithCompKey(fitted, k);
+            robotGroup.add(fitted);
+            loadTracker.step(`Modul ${labelText} siap`);
+          });
         });
       } else {
-        addBoxFallback();
+        enqueueMountTask(() => {
+          if (buildGeneration !== myGen || !opts.parts) return;
+          addBoxFallback();
+        });
       }
     });
 
@@ -2116,42 +2286,50 @@ function build3DRobot(payload) {
 
       if (casterGlbUrl) {
         loadGlbModel(casterGlbUrl).then(rawGlb => {
-          if (buildGeneration !== myGen || !opts.parts) return;
-          if (!rawGlb) { addCasterProcedural(); return; }
-          const targetB = { x: pX + 6, y: Math.max(8, deckBotY), z: pY + 6 };
-          const align = resolveAxisAlignment(rawGlb, targetB, false);
-          const fitted = fitGlbToBounds(rawGlb, targetB, {
-            rx: align.rx + THREE.MathUtils.degToRad(casterCal.rx || 0),
-            ry: align.ry + THREE.MathUtils.degToRad(casterCal.ry || 0),
-            rz: align.rz + THREE.MathUtils.degToRad(casterCal.rz || 0),
-            sx: casterCal.sx, sy: casterCal.sy, sz: casterCal.sz,
-            ox: casterCal.ox || 0, oy: (casterCal.oy || 0) - targetB.y, oz: -(casterCal.oz || 0),
-            uniformScale: false
+          enqueueMountTask(() => {
+            if (buildGeneration !== myGen || !opts.parts) return;
+            if (!rawGlb) { addCasterProcedural(); return; }
+            const targetB = { x: pX + 6, y: Math.max(8, deckBotY), z: pY + 6 };
+            const align = resolveAxisAlignment(rawGlb, targetB, false);
+            const fitted = fitGlbToBounds(rawGlb, targetB, {
+              rx: align.rx + THREE.MathUtils.degToRad(casterCal.rx || 0),
+              ry: align.ry + THREE.MathUtils.degToRad(casterCal.ry || 0),
+              rz: align.rz + THREE.MathUtils.degToRad(casterCal.rz || 0),
+              sx: casterCal.sx, sy: casterCal.sy, sz: casterCal.sz,
+              ox: casterCal.ox || 0, oy: (casterCal.oy || 0) - targetB.y, oz: -(casterCal.oz || 0),
+              uniformScale: false
+            });
+            fitted.position.set(0, deckBotY - explodeGap * 0.4, -cCenterY2D);
+            robotGroup.add(fitted);
           });
-          fitted.position.set(0, deckBotY - explodeGap * 0.4, -cCenterY2D);
-          robotGroup.add(fitted);
         });
       } else {
-        addCasterProcedural();
+        enqueueMountTask(() => {
+          if (buildGeneration !== myGen || !opts.parts) return;
+          addCasterProcedural();
+        });
       }
     }
 
     if (isLf) {
-      const sensorCal = getCalib("sensor:ir_array");
-      const headDepth = parseFloat(inp.lfHeadDepth) || 18;
-      const headCenterY2D = lfM
-        ? (lfM.headFrontY - headDepth / 2)
-        : (L / 2 + (parseFloat(inp.sensorOverhang) || 62) - 8);
+      enqueueMountTask(() => {
+        if (buildGeneration !== myGen || !opts.parts) return;
+        const sensorCal = getCalib("sensor:ir_array");
+        const headDepth = parseFloat(inp.lfHeadDepth) || 18;
+        const headCenterY2D = lfM
+          ? (lfM.headFrontY - headDepth / 2)
+          : (L / 2 + (parseFloat(inp.sensorOverhang) || 62) - 8);
 
-      const sGrp = createProceduralSensorArray3D(inp, lfM);
-      sGrp.rotation.set(
-        THREE.MathUtils.degToRad(sensorCal.rx || 0),
-        THREE.MathUtils.degToRad(sensorCal.ry || 0),
-        THREE.MathUtils.degToRad(sensorCal.rz || 0)
-      );
-      sGrp.scale.set(sensorCal.sx || 1, sensorCal.sy || 1, sensorCal.sz || 1);
-      sGrp.position.set(sensorCal.ox || 0, deckBotY - explodeGap * 0.35 + (sensorCal.oy || 0), -headCenterY2D - (sensorCal.oz || 0));
-      robotGroup.add(sGrp);
+        const sGrp = createProceduralSensorArray3D(inp, lfM);
+        sGrp.rotation.set(
+          THREE.MathUtils.degToRad(sensorCal.rx || 0),
+          THREE.MathUtils.degToRad(sensorCal.ry || 0),
+          THREE.MathUtils.degToRad(sensorCal.rz || 0)
+        );
+        sGrp.scale.set(sensorCal.sx || 1, sensorCal.sy || 1, sensorCal.sz || 1);
+        sGrp.position.set(sensorCal.ox || 0, deckBotY - explodeGap * 0.35 + (sensorCal.oy || 0), -headCenterY2D - (sensorCal.oz || 0));
+        robotGroup.add(sGrp);
+      });
     }
   }
 }
@@ -3060,15 +3238,15 @@ function animate() {
 }
 
 (function init3D() {
-  // 1. Render sasis & roda seketika tanpa menunggu IndexedDB / WASM
-  window.syncFromLocalStorage(false);
   animate();
-
-  // 2. Muat custom GLB/STEP dari IndexedDB di latar belakang
-  restoreAllCustomGlbsFromDB().then(loadedCount => {
-    if (loadedCount > 0 && currentPayload) {
-      build3DRobot(currentPayload);
-    }
+  // Tunda 1 frame agar kanvas & header ter-paint dulu sebelum build dimulai
+  requestAnimationFrame(() => {
+    window.syncFromLocalStorage(false);
+    restoreAllCustomGlbsFromDB().then(loadedCount => {
+      if (loadedCount > 0 && currentPayload) {
+        build3DRobot(currentPayload);
+      }
+    });
   });
 })();
 </script>
