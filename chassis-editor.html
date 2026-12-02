@@ -2,91 +2,61 @@
 <html lang="id">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Chassis Editor — RoboCAD</title>
 <script src="https://cdn.jsdelivr.net/npm/paper@0.12.17/dist/paper-full.min.js"></script>
-<link rel="stylesheet" href="chassis-editor.css">
+<link rel="stylesheet" href="chassis-editor.css?v=3">
 </head>
 <body>
 
-<!-- ============================================================
-     HEADER
-     ============================================================ -->
+<!-- HEADER TOOLBAR -->
 <header class="editor-header">
   <div class="editor-logo">
     <span>✏️</span>
     <span>Chassis Editor</span>
-    <span class="badge">CAD 2D</span>
   </div>
   <div class="editor-toolbar" id="mainToolbar">
-    <!-- File -->
     <div class="toolbar-group">
-      <button class="tb-btn" data-action="new" title="New (Ctrl+N)">📄 New</button>
-      <button class="tb-btn" data-action="save" title="Save to RoboCAD (Ctrl+S)">💾 Save</button>
-      <button class="tb-btn" data-action="export-dxf" title="Export DXF">📐 DXF</button>
-      <button class="tb-btn" data-action="export-svg" title="Export SVG">🖨️ SVG</button>
+      <button class="tb-btn" data-tool="select" title="Select">🖱️</button>
+      <button class="tb-btn" data-tool="line" title="Line">📏</button>
+      <button class="tb-btn" data-tool="polyline" title="Polyline">📐</button>
+      <button class="tb-btn" data-tool="rect" title="Rectangle">▭</button>
+      <button class="tb-btn" data-tool="circle" title="Circle">⭕</button>
+      <button class="tb-btn" data-tool="arc3p" title="Arc 3P">⌒</button>
     </div>
-    <!-- Draw -->
     <div class="toolbar-group">
-      <span class="tb-label">Draw:</span>
-      <button class="tb-btn" data-tool="line" title="Line (L)">📏 Line</button>
-      <button class="tb-btn" data-tool="polyline" title="Polyline (P)">📐 Polyline</button>
-      <button class="tb-btn" data-tool="rect" title="Rectangle (R)">▭ Rect</button>
-      <button class="tb-btn" data-tool="circle" title="Circle (C)">⭕ Circle</button>
-      <button class="tb-btn" data-tool="arc3p" title="Arc 3-Point (A)">⌒ Arc 3P</button>
+      <button class="tb-btn" data-tool="delete" title="Delete">🗑️</button>
+      <button class="tb-btn" data-tool="wheel-place" title="Place Wheel">🛞</button>
+      <button class="tb-btn" data-action="wheel-mirror" title="Mirror Wheels">⇋</button>
     </div>
-    <!-- Edit -->
     <div class="toolbar-group">
-      <span class="tb-label">Edit:</span>
-      <button class="tb-btn" data-tool="select" title="Select (S)">🖱️ Select</button>
-      <button class="tb-btn" data-tool="delete" title="Delete (Del)">🗑️ Delete</button>
-      <button class="tb-btn" data-tool="trim" title="Trim (T)">✂️ Trim</button>
-      <button class="tb-btn" data-tool="extend" title="Extend (E)">↔️ Extend</button>
-      <button class="tb-btn" data-tool="fillet" title="Fillet (F)">⤴️ Fillet</button>
-      <button class="tb-btn" data-tool="join" title="Join (J)">🔗 Join</button>
-      <button class="tb-btn" data-tool="mirror" title="Mirror (M)">⇋ Mirror</button>
+      <button class="tb-btn" data-action="undo" title="Undo">↩️</button>
+      <button class="tb-btn" data-action="redo" title="Redo">↪️</button>
+      <button class="tb-btn" data-action="new" title="New">📄</button>
     </div>
-    <!-- Snap -->
     <div class="toolbar-group">
-      <span class="tb-label">Snap:</span>
+      <button class="tb-btn" data-action="zoom-in" title="Zoom In">🔍+</button>
+      <button class="tb-btn" data-action="zoom-out" title="Zoom Out">🔍−</button>
+      <button class="tb-btn" data-action="zoom-fit" title="Zoom Fit">⌖</button>
+    </div>
+    <div class="toolbar-group">
       <label class="tb-chk"><input type="checkbox" id="snapGrid" checked> Grid</label>
-      <label class="tb-chk"><input type="checkbox" id="snapObject"> Object</label>
-      <label class="tb-chk"><input type="checkbox" id="snapEndpoint" checked> Endpoint</label>
-      <label class="tb-chk"><input type="checkbox" id="snapMiddle"> Middle</label>
-      <label class="tb-chk"><input type="checkbox" id="snapPerpendicular"> Perp</label>
+      <label class="tb-chk"><input type="checkbox" id="snapEndpoint" checked> End</label>
       <label class="tb-chk"><input type="checkbox" id="orthoLock"> Ortho</label>
-    </div>
-    <!-- View -->
-    <div class="toolbar-group">
-      <span class="tb-label">View:</span>
-      <button class="tb-btn" data-action="zoom-in" title="Zoom In (+)">🔍+</button>
-      <button class="tb-btn" data-action="zoom-out" title="Zoom Out (-)">🔍−</button>
-      <button class="tb-btn" data-action="zoom-fit" title="Zoom Fit (F)">⌖ Fit</button>
-      <button class="tb-btn" data-action="toggle-grid" title="Toggle Grid (G)">📊 Grid</button>
-    </div>
-    <!-- Wheel -->
-    <div class="toolbar-group">
-      <span class="tb-label">Wheel:</span>
-      <button class="tb-btn" data-tool="wheel-place" title="Place Wheel">🛞 Place</button>
-      <button class="tb-btn" data-tool="wheel-move" title="Move Wheel">🛞↔️ Move</button>
-      <button class="tb-btn" data-action="wheel-mirror" title="Mirror Wheels">⇋ Mirror</button>
     </div>
   </div>
   <div class="editor-actions">
-    <button class="btn-primary" id="btnApplyToRoboCAD">✓ Apply to RoboCAD</button>
-    <button class="btn-secondary" id="btnClose">✕ Close</button>
+    <button class="btn-primary" id="btnApplyToRoboCAD">✓ Apply</button>
   </div>
 </header>
 
-<!-- ============================================================
-     MAIN LAYOUT
-     ============================================================ -->
+<!-- MAIN LAYOUT -->
 <div class="editor-main">
   
-  <!-- LEFT SIDEBAR: Properties -->
-  <aside class="sidebar-left">
+  <!-- LEFT SIDEBAR (Collapsible) -->
+  <aside class="sidebar-left" id="sidebarLeft">
     <div class="panel">
-      <div class="panel-header">📐 Properties</div>
+      <div class="panel-header" onclick="togglePanel(this)">📐 Properties <span class="chev">▼</span></div>
       <div class="panel-body">
         <div class="prop-row">
           <label>Tool:</label>
@@ -112,40 +82,24 @@
     </div>
 
     <div class="panel">
-      <div class="panel-header">⚙️ Settings</div>
+      <div class="panel-header" onclick="togglePanel(this)">⚙️ Settings <span class="chev">▼</span></div>
       <div class="panel-body">
         <div class="field-row">
-          <label>Fillet Radius:</label>
-          <input type="number" id="filletRadius" value="5" min="0.5" step="0.5">
-          <span>mm</span>
-        </div>
-        <div class="field-row">
-          <label>Grid Size:</label>
+          <label>Grid:</label>
           <select id="gridSize">
-            <option value="1">1 mm</option>
-            <option value="2">2 mm</option>
-            <option value="5" selected>5 mm</option>
-            <option value="10">10 mm</option>
+            <option value="1">1mm</option>
+            <option value="2">2mm</option>
+            <option value="5" selected>5mm</option>
+            <option value="10">10mm</option>
           </select>
         </div>
         <div class="field-row">
-          <label>Wheel Dia:</label>
+          <label>Wheel Ø:</label>
           <input type="number" id="wheelDia" value="65" min="10" step="1">
-          <span>mm</span>
         </div>
         <div class="field-row">
-          <label>Wheel Width:</label>
+          <label>Width:</label>
           <input type="number" id="wheelWidth" value="26" min="5" step="1">
-          <span>mm</span>
-        </div>
-      </div>
-    </div>
-
-    <div class="panel">
-      <div class="panel-header">📋 Objects</div>
-      <div class="panel-body">
-        <div id="objectList" class="object-list">
-          <div class="obj-empty">No objects yet</div>
         </div>
       </div>
     </div>
@@ -159,65 +113,17 @@
     <div class="status-bar">
       <div class="stat">Tool: <b id="statusTool">Select</b></div>
       <div class="stat">Grid: <b id="statusGrid">5mm</b></div>
-      <div class="stat">Snap: <b id="statusSnap">Grid, Endpoint</b></div>
       <span class="spacer"></span>
       <div class="stat">Objects: <b id="statusObjects">0</b></div>
       <div class="stat">Wheels: <b id="statusWheels">0</b></div>
-      <span class="spacer"></span>
-      <div class="stat ok" id="statusInfo">Ready</div>
     </div>
   </main>
 
-  <!-- RIGHT SIDEBAR: Command Line -->
-  <aside class="sidebar-right">
-    <div class="panel">
-      <div class="panel-header">⌨️ Command Line</div>
-      <div class="panel-body">
-        <div class="cmd-input-wrap">
-          <input type="text" id="cmdInput" placeholder="Type command or coordinate..." autocomplete="off">
-          <button id="cmdExec">↵</button>
-        </div>
-        <div class="cmd-history" id="cmdHistory"></div>
-        <div class="cmd-help">
-          <small>
-            <b>Examples:</b><br>
-            <code>0,0</code> — absolute point<br>
-            <code>@30&lt;0</code> — relative polar<br>
-            <code>@40,20</code> — relative cartesian<br>
-            <code>L</code> — Line tool<br>
-            <code>C</code> — Circle tool<br>
-            <code>ESC</code> — cancel
-          </small>
-        </div>
-      </div>
-    </div>
-
-    <div class="panel">
-      <div class="panel-header">💡 Tips</div>
-      <div class="panel-body">
-        <small>
-          <b>Keyboard Shortcuts:</b><br>
-          <code>L</code> Line<br>
-          <code>P</code> Polyline<br>
-          <code>R</code> Rectangle<br>
-          <code>C</code> Circle<br>
-          <code>A</code> Arc 3-Point<br>
-          <code>S</code> Select<br>
-          <code>Del</code> Delete<br>
-          <code>Esc</code> Cancel<br>
-          <code>Ctrl+Z</code> Undo<br>
-          <code>Ctrl+Y</code> Redo<br>
-          <code>Ctrl+S</code> Save<br>
-          <code>G</code> Toggle Grid<br>
-          <code>F</code> Zoom Fit<br>
-          <code>+/-</code> Zoom In/Out
-        </small>
-      </div>
-    </div>
-  </aside>
+  <!-- MOBILE TOGGLE BUTTON -->
+  <button class="mobile-toggle" id="mobileToggle">⚙️</button>
 
 </div>
 
-<script src="chassis-editor.js"></script>
+<script src="chassis-editor.js?v=3"></script>
 </body>
 </html>
