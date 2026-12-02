@@ -103,6 +103,7 @@
     border: 1px solid var(--border); border-radius: 9px; padding: 6px;
     display: none; flex-direction: column; gap: 4px;
     box-shadow: 0 14px 36px rgba(0, 0, 0, 0.72); z-index: 50;
+    max-height: calc(100vh - 110px); overflow-y: auto;
   }
   .hud-popover.open { display: flex; }
   .hud-pop-title {
@@ -110,7 +111,7 @@
     letter-spacing: 0.4px; color: var(--muted); padding: 2px 6px 3px;
   }
   .hud-opt-btn {
-    width: 100%; height: 31px; padding: 0 9px; border-radius: 6px;
+    width: 100%; height: 30px; min-height: 30px; padding: 0 9px; border-radius: 6px;
     border: 1px solid transparent; background: transparent;
     color: var(--muted); font-size: 11.5px; font-weight: 700;
     cursor: pointer; display: flex; align-items: center; justify-content: space-between;
@@ -124,8 +125,8 @@
   .hud-opt-btn .chk { font-family: var(--font-mono); font-size: 10px; opacity: 0.35; }
   .hud-opt-btn.active .chk { opacity: 1; color: #34d399; }
   .hud-slider-row {
-    display: flex; flex-direction: column; gap: 4px;
-    padding: 5px 7px 4px; border-top: 1px solid var(--border); margin-top: 2px;
+    display: flex; flex-direction: column; gap: 3px;
+    padding: 4px 7px 3px; border-top: 1px solid var(--border); margin-top: 2px;
   }
   .hud-slider-head {
     display: flex; justify-content: space-between; align-items: center;
@@ -133,7 +134,7 @@
   }
   .hud-slider-head span:last-child { font-family: var(--font-mono); color: var(--accent); }
   .hud-slider-row input[type="range"] {
-    width: 100%; accent-color: var(--accent); cursor: pointer; height: 18px;
+    width: 100%; accent-color: var(--accent); cursor: pointer; height: 16px;
   }
   .bg-swatch-row {
     display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px;
@@ -476,17 +477,31 @@
       </div>
     </div>
 
-    <!-- DROPDOWN 3: LIGHTING & BAYANGAN -->
+    <!-- DROPDOWN 3: LIGHTING, TIPE SOROT & BAYANGAN -->
     <div class="hud-drop-wrap">
-      <button type="button" class="hud-trigger" id="trigLightMenu" onclick="toggleDropdown('popLightMenu', event)">💡 <span id="lblActiveLight">Studio</span> ▾</button>
-      <div class="hud-popover" id="popLightMenu" style="min-width:210px;" onclick="event.stopPropagation()">
-        <div class="hud-pop-title">Preset Pencahayaan</div>
-        <button type="button" class="hud-opt-btn active" id="lightStudio" onclick="setLightingPreset('studio')"><span>☀️ Studio Terang</span><span class="chk">✓</span></button>
+      <button type="button" class="hud-trigger" id="trigLightMenu" onclick="toggleDropdown('popLightMenu', event)">💡 <span id="lblActiveLight">Studio • Dir</span> ▾</button>
+      <div class="hud-popover" id="popLightMenu" style="min-width:225px;" onclick="event.stopPropagation()">
+        <div class="hud-pop-title">Tipe Sorot Lampu</div>
+        <button type="button" class="hud-opt-btn active" id="beamDirectional" onclick="setBeamType('directional')"><span>☀️ Directional (Sejajar)</span><span class="chk">✓</span></button>
+        <button type="button" class="hud-opt-btn" id="beamSpot" onclick="setBeamType('spot')"><span>🔦 Spot Light (Sorot Fokus)</span><span class="chk">✓</span></button>
+        <button type="button" class="hud-opt-btn" id="beamPoint" onclick="setBeamType('point')"><span>💡 Point Light (Bohlam)</span><span class="chk">✓</span></button>
+        <button type="button" class="hud-opt-btn" id="beamThreePoint" onclick="setBeamType('threepoint')"><span>🎬 3-Point Studio + Rim</span><span class="chk">✓</span></button>
+
+        <div class="hud-pop-title" style="margin-top:2px;">Suasana Cahaya</div>
+        <button type="button" class="hud-opt-btn active" id="lightStudio" onclick="setLightingPreset('studio')"><span>🌤️ Studio Terang</span><span class="chk">✓</span></button>
         <button type="button" class="hud-opt-btn" id="lightDramatic" onclick="setLightingPreset('dramatic')"><span>🎭 Dramatis (Kontras)</span><span class="chk">✓</span></button>
         <button type="button" class="hud-opt-btn" id="lightWarm" onclick="setLightingPreset('warm')"><span>🌅 Hangat (Warm LED)</span><span class="chk">✓</span></button>
         <button type="button" class="hud-opt-btn" id="lightFlat" onclick="setLightingPreset('flat')"><span>⚡ Soft / Ringan (FPS+)</span><span class="chk">✓</span></button>
-        <div class="hud-pop-title" style="margin-top:2px;">Kontrol Cahaya</div>
+
+        <div class="hud-pop-title" style="margin-top:2px;">Kontrol Sorot & Bayangan</div>
         <button type="button" class="hud-opt-btn active" id="togShadow" onclick="toggleShadow()"><span>🌗 Bayangan (Shadow)</span><span class="chk">✓</span></button>
+        <div class="hud-slider-row">
+          <div class="hud-slider-head">
+            <span>🧭 Sudut Arah Sorot</span>
+            <span id="lblLightAzimuth">48°</span>
+          </div>
+          <input type="range" id="lightAzimuthSlider" min="0" max="360" step="5" value="48" oninput="setLightAzimuth(this.value)">
+        </div>
         <div class="hud-slider-row">
           <div class="hud-slider-head">
             <span>🔆 Intensitas</span>
@@ -1108,7 +1123,6 @@ async function restoreAllCustomGlbsFromDB() {
                 try {
                   loadTracker.updateUI(`Optimasi ${rec.fileName} -> GLB...`, Math.round((loadTracker.done / loadTracker.total) * 100));
                   const stpGroup = await parseStepBufferToThreeGroup(rec.buffer);
-                  // Auto-convert ke binary .GLB dan timpa di IndexedDB agar reload berikutnya instan!
                   const cachedGlbName = rec.fileName.replace(/\.(step|stp)$/i, ".glb");
                   const glbBuf = await exportObjectToGlbBuffer(stpGroup);
                   await saveGlbToIndexedDB(k, glbBuf, cachedGlbName);
@@ -1502,6 +1516,7 @@ controls.minDistance = 40;
 controls.maxDistance = 950;
 controls.target.set(0, 22, 0);
 
+// --- SISTEM PENCAHAYAAN MULTI-TIPE SOROT ---
 const ambientLight = new THREE.AmbientLight(0xffffff, 0.42);
 scene.add(ambientLight);
 const hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x0f172a, 0.35);
@@ -1520,49 +1535,144 @@ dirLight.shadow.camera.top = dShadow;
 dirLight.shadow.camera.bottom = -dShadow;
 scene.add(dirLight);
 
+const spotLight = new THREE.SpotLight(0xffffff, 2.8);
+spotLight.position.set(130, 235, 150);
+spotLight.angle = Math.PI / 5.2;
+spotLight.penumbra = 0.48;
+spotLight.decay = 0.25;
+spotLight.distance = 850;
+spotLight.castShadow = true;
+spotLight.shadow.mapSize.set(1024, 1024);
+spotLight.shadow.camera.near = 25;
+spotLight.shadow.camera.far = 650;
+spotLight.target.position.set(0, 18, 0);
+spotLight.visible = false;
+scene.add(spotLight);
+scene.add(spotLight.target);
+
+const pointLight = new THREE.PointLight(0xffffff, 2.6, 750, 0.28);
+pointLight.position.set(110, 185, 130);
+pointLight.castShadow = true;
+pointLight.shadow.mapSize.set(1024, 1024);
+pointLight.visible = false;
+scene.add(pointLight);
+
 const fillLight = new THREE.DirectionalLight(0x7dd3fc, 0.55);
 fillLight.position.set(-160, 110, -140);
 scene.add(fillLight);
 
-// --- OPSI LIGHTING ---
+const rimLight = new THREE.DirectionalLight(0x38bdf8, 1.15);
+rimLight.position.set(-150, 175, -185);
+rimLight.visible = false;
+scene.add(rimLight);
+
 const LIGHTING_PRESETS = {
   studio: {
     label: "Studio",
     ambColor: 0xffffff, ambInt: 0.42,
     hemiSky: 0xe0f2fe, hemiGround: 0x0f172a, hemiInt: 0.35,
-    dirColor: 0xffffff, dirInt: 1.55, dirPos: [140, 260, 160],
-    fillColor: 0x7dd3fc, fillInt: 0.55, fillPos: [-160, 110, -140],
+    mainColor: 0xffffff, mainInt: 1.55,
+    fillColor: 0x7dd3fc, fillInt: 0.55,
+    rimColor: 0x38bdf8, rimInt: 1.15,
     shadow: true, exposure: 1.08
   },
   dramatic: {
     label: "Dramatis",
     ambColor: 0xdbeafe, ambInt: 0.16,
     hemiSky: 0x38bdf8, hemiGround: 0x020617, hemiInt: 0.2,
-    dirColor: 0xffffff, dirInt: 2.35, dirPos: [190, 220, 110],
-    fillColor: 0x38bdf8, fillInt: 0.45, fillPos: [-180, 75, -170],
+    mainColor: 0xffffff, mainInt: 2.35,
+    fillColor: 0x38bdf8, fillInt: 0.45,
+    rimColor: 0x7dd3fc, rimInt: 1.65,
     shadow: true, exposure: 1.15
   },
   warm: {
     label: "Warm LED",
     ambColor: 0xffedd5, ambInt: 0.4,
     hemiSky: 0xfef3c7, hemiGround: 0x1c1917, hemiInt: 0.32,
-    dirColor: 0xffedd5, dirInt: 1.65, dirPos: [130, 250, 175],
-    fillColor: 0x93c5fd, fillInt: 0.42, fillPos: [-150, 120, -130],
+    mainColor: 0xffedd5, mainInt: 1.65,
+    fillColor: 0x93c5fd, fillInt: 0.42,
+    rimColor: 0xfdba74, rimInt: 1.25,
     shadow: true, exposure: 1.08
   },
   flat: {
     label: "Soft FPS+",
     ambColor: 0xffffff, ambInt: 0.85,
     hemiSky: 0xf8fafc, hemiGround: 0x334155, hemiInt: 0.65,
-    dirColor: 0xffffff, dirInt: 0.85, dirPos: [100, 260, 140],
-    fillColor: 0xe0f2fe, fillInt: 0.45, fillPos: [-120, 140, -120],
+    mainColor: 0xffffff, mainInt: 0.85,
+    fillColor: 0xe0f2fe, fillInt: 0.45,
+    rimColor: 0xe2e8f0, rimInt: 0.55,
     shadow: false, exposure: 1.02
   }
 };
 
+const BEAM_TYPES = {
+  directional: { short: "Dir" },
+  spot: { short: "Spot" },
+  point: { short: "Point" },
+  threepoint: { short: "3-Pt" }
+};
+
+let currentLightPresetKey = "studio";
+let currentBeamTypeKey = "directional";
+let currentLightAzimuthDeg = 48;
+
+function updateLightBadgeLabel() {
+  const pName = (LIGHTING_PRESETS[currentLightPresetKey] || LIGHTING_PRESETS.studio).label;
+  const bName = (BEAM_TYPES[currentBeamTypeKey] || BEAM_TYPES.directional).short;
+  const lbl = document.getElementById("lblActiveLight");
+  if (lbl) lbl.textContent = `${pName} • ${bName}`;
+}
+
+function applyLightRig() {
+  const cfg = LIGHTING_PRESETS[currentLightPresetKey] || LIGHTING_PRESETS.studio;
+  const rad = THREE.MathUtils.degToRad(currentLightAzimuthDeg);
+  const radius = 215;
+  const lx = Math.sin(rad) * radius;
+  const lz = Math.cos(rad) * radius;
+  const ly = 250;
+
+  ambientLight.color.setHex(cfg.ambColor);
+  ambientLight.intensity = cfg.ambInt;
+  hemiLight.color.setHex(cfg.hemiSky);
+  hemiLight.groundColor.setHex(cfg.hemiGround);
+  hemiLight.intensity = cfg.hemiInt;
+
+  dirLight.color.setHex(cfg.mainColor);
+  spotLight.color.setHex(cfg.mainColor);
+  pointLight.color.setHex(cfg.mainColor);
+  fillLight.color.setHex(cfg.fillColor);
+  rimLight.color.setHex(cfg.rimColor);
+
+  dirLight.position.set(lx, ly, lz);
+  spotLight.position.set(lx * 0.92, ly * 0.92, lz * 0.92);
+  pointLight.position.set(lx * 0.78, 175, lz * 0.78);
+  fillLight.position.set(-lx * 0.85, 115, -lz * 0.75);
+  rimLight.position.set(-lx * 0.9, 170, -lz * 0.95);
+
+  dirLight.visible = currentBeamTypeKey === "directional" || currentBeamTypeKey === "threepoint";
+  spotLight.visible = currentBeamTypeKey === "spot";
+  pointLight.visible = currentBeamTypeKey === "point";
+  rimLight.visible = currentBeamTypeKey === "threepoint";
+
+  dirLight.intensity = cfg.mainInt;
+  spotLight.intensity = cfg.mainInt * 1.95;
+  pointLight.intensity = cfg.mainInt * 1.85;
+  fillLight.intensity = currentBeamTypeKey === "threepoint" ? cfg.fillInt * 1.25 : cfg.fillInt;
+  rimLight.intensity = cfg.rimInt;
+
+  const shEnabled = renderer.shadowMap.enabled;
+  dirLight.castShadow = shEnabled && dirLight.visible;
+  spotLight.castShadow = shEnabled && spotLight.visible;
+  pointLight.castShadow = shEnabled && pointLight.visible;
+
+  updateLightBadgeLabel();
+}
+
 function applyShadowState(enabled) {
   renderer.shadowMap.enabled = enabled;
-  dirLight.castShadow = enabled;
+  dirLight.castShadow = enabled && dirLight.visible;
+  spotLight.castShadow = enabled && spotLight.visible;
+  pointLight.castShadow = enabled && pointLight.visible;
   scene.traverse(obj => {
     if (obj.isMesh && obj.material) {
       obj.material.needsUpdate = true;
@@ -1572,28 +1682,37 @@ function applyShadowState(enabled) {
   if (btn) btn.classList.toggle("active", enabled);
 }
 
+window.setBeamType = key => {
+  currentBeamTypeKey = BEAM_TYPES[key] ? key : "directional";
+  const btnMap = {
+    directional: "beamDirectional",
+    spot: "beamSpot",
+    point: "beamPoint",
+    threepoint: "beamThreePoint"
+  };
+  Object.entries(btnMap).forEach(([k, id]) => {
+    document.getElementById(id)?.classList.toggle("active", k === currentBeamTypeKey);
+  });
+  applyLightRig();
+};
+
+window.setLightAzimuth = deg => {
+  currentLightAzimuthDeg = parseFloat(deg) || 0;
+  const lbl = document.getElementById("lblLightAzimuth");
+  if (lbl) lbl.textContent = `${Math.round(currentLightAzimuthDeg)}°`;
+  applyLightRig();
+};
+
 window.setLightingPreset = key => {
-  const cfg = LIGHTING_PRESETS[key] || LIGHTING_PRESETS.studio;
+  currentLightPresetKey = LIGHTING_PRESETS[key] ? key : "studio";
+  const cfg = LIGHTING_PRESETS[currentLightPresetKey];
   ["studio", "dramatic", "warm", "flat"].forEach(k => {
     const cap = k.charAt(0).toUpperCase() + k.slice(1);
-    document.getElementById("light" + cap)?.classList.toggle("active", k === key);
+    document.getElementById("light" + cap)?.classList.toggle("active", k === currentLightPresetKey);
   });
-  const lbl = document.getElementById("lblActiveLight");
-  if (lbl) lbl.textContent = cfg.label;
-
-  ambientLight.color.setHex(cfg.ambColor);
-  ambientLight.intensity = cfg.ambInt;
-  hemiLight.color.setHex(cfg.hemiSky);
-  hemiLight.groundColor.setHex(cfg.hemiGround);
-  hemiLight.intensity = cfg.hemiInt;
-  dirLight.color.setHex(cfg.dirColor);
-  dirLight.intensity = cfg.dirInt;
-  dirLight.position.set(...cfg.dirPos);
-  fillLight.color.setHex(cfg.fillColor);
-  fillLight.intensity = cfg.fillInt;
-  fillLight.position.set(...cfg.fillPos);
 
   applyShadowState(cfg.shadow);
+  applyLightRig();
   window.setLightExposure(cfg.exposure);
   const slider = document.getElementById("lightIntensitySlider");
   if (slider) slider.value = cfg.exposure;
@@ -3262,6 +3381,7 @@ function animate() {
 }
 
 (function init3D() {
+  applyLightRig();
   animate();
   requestAnimationFrame(() => {
     window.syncFromLocalStorage(false);
