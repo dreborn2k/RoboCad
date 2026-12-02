@@ -237,7 +237,7 @@ input[type="number"],input[type="text"],select{height:36px;font-size:12.5px}
       <option value="soccer_4wd" selected>⚽ Soccer 4WD</option>
       <option value="soccer_2wd">⚽ Soccer 2WD</option>
       <option value="lf_pid">〰️ Line Follower PID</option>
-      <option value="custom">✏️ Custom / Tersimpan</option>
+      <option value="custom_editor">✏️ Custom (dari Editor)</option>
     </select>
     <span class="project-tag" id="projectNameBadge" title="Nama Desain Aktif">Soccer_4WD_Default</span>
   </div>
@@ -540,6 +540,7 @@ input[type="number"],input[type="text"],select{height:36px;font-size:12.5px}
         <button type="button" class="ctx-btn" onclick="nudgeComp(0,1)">▲</button>
         <button type="button" class="ctx-btn" onclick="nudgeComp(0,-1)">▼</button>
         <button type="button" class="ctx-btn" onclick="rotateSelectedComp()">🔄 90°</button>
+        <button id="btnChassisEditor" title="Chassis Editor (CAD)">✏️ Editor</button> 
         <button type="button" class="ctx-btn" onclick="hideCtxBar()">✓</button>
       </div>
       <div class="cursor-badge" id="cursorBadge">X: <b>0.0</b> Y: <b>0.0</b> mm</div>
@@ -2917,6 +2918,49 @@ function triggerPWAInstall() {
     new ResizeObserver(() => syncViewport(false)).observe($("canvasContainer"));
   }
   window.addEventListener("load", () => syncViewport(false));
+})();
+
+   //tambahan custom chasis
+   /* ============================================================
+   PATCH: Chassis Editor Integration
+   ============================================================ */
+(function() {
+  const btnEditor = document.getElementById('btnChassisEditor');
+  if (!btnEditor) return;
+  
+  btnEditor.addEventListener('click', function() {
+    // Buka editor di tab baru
+    const editorWindow = window.open('chassis-editor.html', '_blank', 'width=1400,height=900');
+    
+    // Listen untuk pesan dari editor
+    window.addEventListener('message', function(event) {
+      if (event.data.type === 'chassis-update') {
+        // Update state dengan data dari editor
+        if (event.data.chassisPolyline) {
+          if (typeof cadPolygons !== 'undefined') {
+            cadPolygons.outer = event.data.chassisPolyline;
+          } else {
+            window.cadPolygons = { outer: event.data.chassisPolyline };
+          }
+        }
+        if (event.data.wheelPositions) {
+          if (typeof customWheelLayout !== 'undefined') {
+            customWheelLayout.positions = event.data.wheelPositions;
+          } else {
+            window.customWheelLayout = { positions: event.data.wheelPositions };
+          }
+        }
+        // Trigger redraw
+        if (typeof redraw === 'function') redraw();
+        if (typeof updateAll === 'function') updateAll();
+        if (typeof render2D === 'function') render2D();
+        // Toast notifikasi
+        if (typeof showToast === 'function') {
+          showToast('✓ Chassis diperbarui dari Editor', 'success');
+        }
+      }
+    });
+  });
 })();
 </script>
 <script src="engineering-check-datasheet.js"></script>   
