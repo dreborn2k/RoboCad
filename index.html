@@ -2,19 +2,17 @@
 <html lang="id">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>RoboCAD Design — By DmarchX Robotic</title>
 <meta name="description" content="CAD 2D/3D untuk robot Sumo, Soccer, Line Follower — siap laser cut & CNC">
 
-<!-- ============================================================
-     EXTERNAL LIBRARIES
-     ============================================================ -->
+<!-- External Libraries -->
 <script src="https://cdn.jsdelivr.net/npm/paper@0.12.17/dist/paper-full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/maker.js@0.7.8/dist/maker.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/js/controls/OrbitControls.js"></script>
 
-<!-- Polygon Builder (modul eksternal — 1 root folder) -->
+<!-- Polygon Builder (modul eksternal) -->
 <link rel="stylesheet" href="polygon-builder.css">
 <script src="polygon-builder.js"></script>
 
@@ -40,9 +38,11 @@
   --header-h: 52px;
   --toolbar-h: 38px;
   --status-h: 32px;
+  --bottom-bar-h: 54px;
+  --drawer-max-h: 75vh;
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
-html, body { height: 100%; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 13px; color: var(--text); background: var(--bg); overflow: hidden; }
+html, body { height: 100%; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 13px; color: var(--text); background: var(--bg); overflow: hidden; -webkit-tap-highlight-color: transparent; }
 button { font-family: inherit; font-size: 12px; cursor: pointer; }
 input, select, textarea { font-family: inherit; font-size: 12px; }
 label { font-size: 12px; color: var(--text); }
@@ -62,29 +62,30 @@ code { background: #eef1f5; padding: 1px 4px; border-radius: 3px; font-size: 11p
   color: #fff;
   display: flex;
   align-items: center;
-  padding: 0 16px;
+  padding: 0 12px;
   border-bottom: 1px solid #000;
   box-shadow: 0 1px 3px rgba(0,0,0,.2);
   z-index: 100;
+  flex-shrink: 0;
 }
-.app-logo { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; }
-.app-logo .badge { background: var(--primary); padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 600; }
-.app-categories { display: flex; gap: 6px; margin-left: 24px; }
+.app-logo { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px; white-space: nowrap; }
+.app-logo .badge { background: var(--primary); padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: 600; }
+.app-categories { display: flex; gap: 4px; margin-left: 16px; }
 .app-categories button {
   background: rgba(255,255,255,.08); color: #e5e7eb; border: 1px solid rgba(255,255,255,.12);
-  padding: 5px 12px; border-radius: 4px; font-size: 12px; transition: all .15s;
+  padding: 5px 10px; border-radius: 4px; font-size: 11.5px; transition: all .15s; white-space: nowrap;
 }
 .app-categories button:hover { background: rgba(255,255,255,.15); }
 .app-categories button.active { background: var(--primary); color: #fff; border-color: var(--primary); }
 .app-project-name {
-  margin-left: 16px; padding: 4px 10px; background: rgba(255,255,255,.08);
+  margin-left: 12px; padding: 4px 8px; background: rgba(255,255,255,.08);
   border: 1px solid rgba(255,255,255,.12); border-radius: 4px; color: #e5e7eb;
-  font-size: 12px; min-width: 180px;
+  font-size: 11.5px; min-width: 140px; max-width: 180px;
 }
 .app-menu { display: flex; gap: 4px; margin-left: auto; align-items: center; }
-.app-menu button {
+.app-menu button, .app-menu .wa-btn {
   background: transparent; color: #cbd5e1; border: none;
-  padding: 6px 10px; border-radius: 4px; font-size: 12px;
+  padding: 5px 8px; border-radius: 4px; font-size: 11.5px;
 }
 .app-menu button:hover { background: rgba(255,255,255,.1); color: #fff; }
 .app-menu .dropdown { position: relative; }
@@ -102,17 +103,18 @@ code { background: #eef1f5; padding: 1px 4px; border-radius: 3px; font-size: 11p
 .app-menu .dropdown-menu button:hover { background: #eef1f5; }
 .app-menu .dropdown-menu hr { border: none; border-top: 1px solid var(--border-light); margin: 4px 0; }
 .wa-btn {
-  background: #25D366 !important; color: #fff !important; padding: 5px 10px !important;
-  border-radius: 4px !important; text-decoration: none; font-size: 12px;
+  background: #25D366 !important; color: #fff !important;
+  border-radius: 4px !important; text-decoration: none; font-size: 11.5px;
   display: inline-flex; align-items: center; gap: 4px;
 }
 
 /* ============================================================
-   MAIN LAYOUT
+   MAIN LAYOUT (Desktop: 3 kolom)
    ============================================================ */
 .app-main {
   display: flex;
   height: calc(100vh - var(--header-h));
+  position: relative;
 }
 .sidebar-left {
   width: var(--sidebar-w);
@@ -139,7 +141,7 @@ code { background: #eef1f5; padding: 1px 4px; border-radius: 3px; font-size: 11p
 }
 
 /* ============================================================
-   PANELS (Sidebar)
+   PANELS
    ============================================================ */
 .panel { border-bottom: 1px solid var(--border); }
 .panel-header {
@@ -198,6 +200,7 @@ code { background: #eef1f5; padding: 1px 4px; border-radius: 3px; font-size: 11p
   align-items: center;
   padding: 0 10px;
   gap: 6px;
+  flex-shrink: 0;
 }
 .canvas-toolbar button {
   padding: 4px 10px; border: 1px solid var(--border); background: #fff;
@@ -236,6 +239,7 @@ code { background: #eef1f5; padding: 1px 4px; border-radius: 3px; font-size: 11p
   font-size: 11.5px;
   color: var(--muted);
   font-family: "SF Mono", Consolas, monospace;
+  flex-shrink: 0;
 }
 .status-bar .stat { display: flex; align-items: center; gap: 4px; }
 .status-bar .stat b { color: var(--text); font-weight: 600; }
@@ -244,7 +248,7 @@ code { background: #eef1f5; padding: 1px 4px; border-radius: 3px; font-size: 11p
 .status-bar .spacer { flex: 1; }
 
 /* ============================================================
-   SIDEBAR RIGHT (Inspector)
+   INSPECTOR (Sidebar Kanan)
    ============================================================ */
 .inspector-header {
   padding: 8px 12px; background: #f6f8fa; border-bottom: 1px solid var(--border);
@@ -259,6 +263,112 @@ code { background: #eef1f5; padding: 1px 4px; border-radius: 3px; font-size: 11p
 .inspector-item.selected { border-color: var(--primary); background: #eff6ff; }
 .inspector-item .name { font-weight: 600; }
 .inspector-item .meta { color: var(--muted); font-size: 10.5px; margin-top: 2px; }
+
+/* ============================================================
+   MOBILE BOTTOM BAR (Auto-Hide Drawer)
+   ============================================================ */
+.mobile-bottom-bar {
+  display: none;
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  height: var(--bottom-bar-h);
+  background: #fff;
+  border-top: 1px solid var(--border);
+  box-shadow: 0 -2px 8px rgba(0,0,0,.08);
+  z-index: 90;
+  align-items: center;
+  justify-content: space-around;
+  padding: 0 4px;
+}
+.mobile-bottom-bar button {
+  flex: 1;
+  background: transparent;
+  border: none;
+  padding: 6px 2px;
+  font-size: 10.5px;
+  color: var(--muted);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  border-radius: 6px;
+  transition: all .15s;
+}
+.mobile-bottom-bar button .mi { font-size: 18px; line-height: 1; }
+.mobile-bottom-bar button.active {
+  color: var(--primary);
+  background: #eff6ff;
+}
+
+/* Mobile Drawer (slide-up panel) */
+.mobile-drawer-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.4);
+  z-index: 95;
+  opacity: 0;
+  transition: opacity .25s;
+}
+.mobile-drawer-overlay.open {
+  display: block;
+  opacity: 1;
+}
+.mobile-drawer {
+  position: fixed;
+  left: 0; right: 0; bottom: 0;
+  background: #fff;
+  border-top-left-radius: 14px;
+  border-top-right-radius: 14px;
+  box-shadow: 0 -4px 20px rgba(0,0,0,.15);
+  z-index: 96;
+  max-height: var(--drawer-max-h);
+  transform: translateY(100%);
+  transition: transform .3s cubic-bezier(.22,.61,.36,1);
+  display: flex;
+  flex-direction: column;
+}
+.mobile-drawer.open {
+  transform: translateY(0);
+}
+.mobile-drawer-handle {
+  padding: 8px 0 4px;
+  text-align: center;
+  cursor: grab;
+  flex-shrink: 0;
+}
+.mobile-drawer-handle::before {
+  content: '';
+  display: inline-block;
+  width: 40px; height: 4px;
+  background: #d0d7de;
+  border-radius: 2px;
+}
+.mobile-drawer-header {
+  padding: 4px 16px 8px;
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--border-light);
+  flex-shrink: 0;
+}
+.mobile-drawer-header h3 {
+  font-size: 14px; font-weight: 600;
+}
+.mobile-drawer-header .close-btn {
+  margin-left: auto;
+  background: transparent;
+  border: none;
+  font-size: 22px;
+  color: var(--muted);
+  padding: 0 4px;
+  line-height: 1;
+}
+.mobile-drawer-body {
+  flex: 1;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 20px;
+}
 
 /* ============================================================
    MODALS
@@ -283,7 +393,7 @@ code { background: #eef1f5; padding: 1px 4px; border-radius: 3px; font-size: 11p
 .modal-body { padding: 16px; overflow-y: auto; flex: 1; }
 .modal-footer {
   padding: 12px 16px; border-top: 1px solid var(--border);
-  display: flex; gap: 8px; justify-content: flex-end;
+  display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap;
 }
 .modal-body textarea {
   width: 100%; min-height: 240px; padding: 8px; border: 1px solid var(--border);
@@ -301,29 +411,82 @@ code { background: #eef1f5; padding: 1px 4px; border-radius: 3px; font-size: 11p
 .saved-item .date { color: var(--muted); font-size: 11px; }
 
 /* ============================================================
-   NOTIFICATIONS
+   TOAST
    ============================================================ */
 .toast {
-  position: fixed; bottom: 20px; right: 20px; z-index: 2000;
+  position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%) translateY(10px);
   background: #1f2937; color: #fff; padding: 10px 16px; border-radius: 6px;
   box-shadow: 0 4px 12px rgba(0,0,0,.2); font-size: 12.5px;
-  opacity: 0; transform: translateY(10px); transition: all .25s;
-  max-width: 320px;
+  opacity: 0; transition: all .25s; z-index: 2000;
+  max-width: 90%; text-align: center;
 }
-.toast.show { opacity: 1; transform: translateY(0); }
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 .toast.success { background: var(--success); }
 .toast.error { background: var(--danger); }
 .toast.warning { background: var(--warning); }
 
 /* ============================================================
-   RESPONSIVE
+   RESPONSIVE — MOBILE LAYOUT
    ============================================================ */
-@media (max-width: 1100px) {
-  .sidebar-right { display: none; }
-}
 @media (max-width: 900px) {
-  .sidebar-left { width: 280px; }
+  .app-header { padding: 0 8px; }
+  .app-logo .badge { display: none; }
   .app-categories { display: none; }
+  .app-project-name { display: none; }
+  .app-menu .wa-btn { display: none; }
+  .app-menu button:not(.dropdown > button) { padding: 5px 6px; font-size: 11px; }
+
+  /* Sidebar kiri & kanan disembunyikan di mobile */
+  .sidebar-left, .sidebar-right {
+    display: none;
+  }
+
+  /* Bottom bar muncul */
+  .mobile-bottom-bar {
+    display: flex;
+  }
+
+  /* Canvas area menyesuaikan dengan bottom bar */
+  .app-main {
+    height: calc(100vh - var(--header-h) - var(--bottom-bar-h));
+  }
+
+  /* Status bar lebih ringkas */
+  .status-bar {
+    font-size: 10.5px;
+    gap: 8px;
+    padding: 0 8px;
+    flex-wrap: wrap;
+    height: auto;
+    min-height: var(--status-h);
+    padding-top: 4px;
+    padding-bottom: 4px;
+  }
+  .status-bar .stat { font-size: 10.5px; }
+
+  /* Canvas toolbar lebih ringkas */
+  .canvas-toolbar {
+    padding: 0 6px;
+    gap: 3px;
+    overflow-x: auto;
+  }
+  .canvas-toolbar button {
+    padding: 4px 7px;
+    font-size: 11px;
+    white-space: nowrap;
+  }
+
+  /* Modal lebih mobile-friendly */
+  .modal { max-width: 95%; }
+  .modal-footer { flex-direction: column; }
+  .modal-footer button { width: 100%; }
+}
+
+@media (max-width: 480px) {
+  .app-header { height: 46px; padding: 0 6px; }
+  .app-logo { font-size: 12px; gap: 6px; }
+  .app-menu button { padding: 4px 5px; font-size: 10.5px; }
+  :root { --bottom-bar-h: 58px; }
 }
 </style>
 </head>
@@ -346,7 +509,7 @@ code { background: #eef1f5; padding: 1px 4px; border-radius: 3px; font-size: 11p
   </div>
   <input type="text" class="app-project-name" id="projectName" value="Soccer_4WD_Default">
   <div class="app-menu">
-    <a href="https://wa.me/628551291055?text=Halo%20DmarchX%20Robotic%2C%20saya%20ingin%20bertanya%20tentang%20RoboCAD%20Design" class="wa-btn" target="_blank">💬 WhatsApp DmarchX</a>
+    <a href="https://wa.me/628551291055?text=Halo%20DmarchX%20Robotic%2C%20saya%20ingin%20bertanya%20tentang%20RoboCAD%20Design" class="wa-btn" target="_blank">💬 WhatsApp</a>
     <div class="dropdown" id="fileDropdown">
       <button>📁 File ▾</button>
       <div class="dropdown-menu">
@@ -367,7 +530,7 @@ code { background: #eef1f5; padding: 1px 4px; border-radius: 3px; font-size: 11p
         <button data-action="exportDims">📐 Dimensi & Bentuk Plat Tutup</button>
       </div>
     </div>
-    <button data-action="installPWA">📲 Install PWA</button>
+    <button data-action="installPWA">📲 PWA</button>
   </div>
 </header>
 
@@ -376,11 +539,11 @@ code { background: #eef1f5; padding: 1px 4px; border-radius: 3px; font-size: 11p
      ============================================================ -->
 <div class="app-main">
 
-  <!-- ============ SIDEBAR LEFT ============ -->
-  <aside class="sidebar-left">
+  <!-- ============ SIDEBAR LEFT (Desktop) ============ -->
+  <aside class="sidebar-left" id="sidebarLeft">
 
     <!-- PANEL: SASIS -->
-    <div class="panel" id="panelSasis">
+    <div class="panel" id="panelSasis" data-drawer="sasis">
       <div class="panel-header">
         <span class="icon">📐</span><span>Sasis</span><span class="chev">▼</span>
       </div>
@@ -436,7 +599,6 @@ code { background: #eef1f5; padding: 1px 4px; border-radius: 3px; font-size: 11p
           </div>
         </div>
 
-        <!-- Polygon Builder Container (muncul saat custom_poly dipilih) -->
         <div id="polygonBuilderContainer"></div>
 
         <div class="section-title">Sasis Tumpuk (2-Deck)</div>
@@ -502,8 +664,8 @@ code { background: #eef1f5; padding: 1px 4px; border-radius: 3px; font-size: 11p
       </div>
     </div>
 
-    <!-- PANEL: LINE FOLLOWER SPECIFICS -->
-    <div class="panel" id="panelLF" style="display:none">
+    <!-- PANEL: LINE FOLLOWER -->
+    <div class="panel" id="panelLF" style="display:none" data-drawer="lf">
       <div class="panel-header">
         <span class="icon">〰️</span><span>Sensor & Caster LF</span><span class="chev">▼</span>
       </div>
@@ -608,8 +770,8 @@ code { background: #eef1f5; padding: 1px 4px; border-radius: 3px; font-size: 11p
       </div>
     </div>
 
-    <!-- PANEL: MOTOR & WHEELS -->
-    <div class="panel" id="panelMotor">
+    <!-- PANEL: MOTOR -->
+    <div class="panel" id="panelMotor" data-drawer="motor">
       <div class="panel-header">
         <span class="icon">⚙️</span><span>Sistem Roda & Coakan</span><span class="chev">▼</span>
       </div>
@@ -710,7 +872,7 @@ code { background: #eef1f5; padding: 1px 4px; border-radius: 3px; font-size: 11p
     </div>
 
     <!-- PANEL: BATTERY -->
-    <div class="panel" id="panelBattery">
+    <div class="panel" id="panelBattery" data-drawer="battery">
       <div class="panel-header">
         <span class="icon">🔋</span><span>Paket Baterai (1:1)</span><span class="chev">▼</span>
       </div>
@@ -747,7 +909,7 @@ code { background: #eef1f5; padding: 1px 4px; border-radius: 3px; font-size: 11p
       </div>
     </div>
 
-    <!-- PANEL: MCU / DRIVER -->
+    <!-- PANEL: MCU -->
     <div class="panel" id="panelMCU">
       <div class="panel-header">
         <span class="icon">🎛️</span><span>MCU, Driver & Regulator</span><span class="chev">▼</span>
@@ -799,8 +961,8 @@ code { background: #eef1f5; padding: 1px 4px; border-radius: 3px; font-size: 11p
       </div>
     </div>
 
-    <!-- PANEL: LAYOUT / AXLE -->
-    <div class="panel" id="panelLayout">
+    <!-- PANEL: LAYOUT -->
+    <div class="panel" id="panelLayout" data-drawer="layout">
       <div class="panel-header">
         <span class="icon">📐</span><span>Layout & Wheelbase</span><span class="chev">▼</span>
       </div>
@@ -861,8 +1023,8 @@ code { background: #eef1f5; padding: 1px 4px; border-radius: 3px; font-size: 11p
     </div>
   </main>
 
-  <!-- ============ SIDEBAR RIGHT (Inspector) ============ -->
-  <aside class="sidebar-right">
+  <!-- ============ SIDEBAR RIGHT (Inspector - Desktop) ============ -->
+  <aside class="sidebar-right" id="sidebarRight">
     <div class="inspector-header">⚡ Inspector Komponen</div>
     <div style="padding:8px; display:flex; gap:4px;">
       <button class="btn btn-sm btn-block btn-primary" id="btnAutoArrange">⚡ Auto-Arrange</button>
@@ -920,10 +1082,34 @@ code { background: #eef1f5; padding: 1px 4px; border-radius: 3px; font-size: 11p
 </div>
 
 <!-- ============================================================
+     MOBILE BOTTOM BAR (Auto-Hide Drawer)
+     ============================================================ -->
+<nav class="mobile-bottom-bar" id="mobileBottomBar">
+  <button data-drawer="sasis"><span class="mi">📐</span>Sasis</button>
+  <button data-drawer="motor"><span class="mi">⚙️</span>Motor</button>
+  <button data-drawer="battery"><span class="mi">🔋</span>Daya</button>
+  <button data-drawer="layout"><span class="mi">🎛️</span>Layout</button>
+  <button data-drawer="inspector"><span class="mi">📋</span>Inspector</button>
+</nav>
+
+<!-- Mobile Drawer Overlay -->
+<div class="mobile-drawer-overlay" id="mobileDrawerOverlay"></div>
+
+<!-- Mobile Drawer -->
+<div class="mobile-drawer" id="mobileDrawer">
+  <div class="mobile-drawer-handle"></div>
+  <div class="mobile-drawer-header">
+    <h3 id="mobileDrawerTitle">Panel</h3>
+    <button class="close-btn" id="mobileDrawerClose">✕</button>
+  </div>
+  <div class="mobile-drawer-body" id="mobileDrawerBody">
+    <!-- Konten panel akan di-clone ke sini -->
+  </div>
+</div>
+
+<!-- ============================================================
      MODALS
      ============================================================ -->
-
-<!-- Save As Modal -->
 <div class="modal-overlay" id="modalSave">
   <div class="modal">
     <div class="modal-header">💾 Simpan Desain (Save As)<button class="close" data-close>✕</button></div>
@@ -941,7 +1127,6 @@ code { background: #eef1f5; padding: 1px 4px; border-radius: 3px; font-size: 11p
   </div>
 </div>
 
-<!-- Open Modal -->
 <div class="modal-overlay" id="modalOpen">
   <div class="modal">
     <div class="modal-header">📂 Buka Desain (Open Design)<button class="close" data-close>✕</button></div>
@@ -953,7 +1138,6 @@ code { background: #eef1f5; padding: 1px 4px; border-radius: 3px; font-size: 11p
   </div>
 </div>
 
-<!-- BOM Modal -->
 <div class="modal-overlay" id="modalBOM">
   <div class="modal large">
     <div class="modal-header">📋 Bill of Materials (BOM) & Manufaktur<button class="close" data-close>✕</button></div>
@@ -968,7 +1152,6 @@ code { background: #eef1f5; padding: 1px 4px; border-radius: 3px; font-size: 11p
   </div>
 </div>
 
-<!-- Guide Modal -->
 <div class="modal-overlay" id="modalGuide">
   <div class="modal large">
     <div class="modal-header">❓ Panduan Cepat & Shortcut CAD<button class="close" data-close>✕</button></div>
@@ -993,7 +1176,6 @@ code { background: #eef1f5; padding: 1px 4px; border-radius: 3px; font-size: 11p
   </div>
 </div>
 
-<!-- Check Design Modal -->
 <div class="modal-overlay" id="modalCheck">
   <div class="modal">
     <div class="modal-header">🩺 Engineering Design Check & Checklist<button class="close" data-close>✕</button></div>
@@ -1025,7 +1207,6 @@ code { background: #eef1f5; padding: 1px 4px; border-radius: 3px; font-size: 11p
   </div>
 </div>
 
-<!-- Update Notification -->
 <div class="toast" id="updateToast" style="bottom:60px">
   🔄 Versi baru RoboCAD tersedia! <button class="btn btn-sm" style="margin-left:8px" onclick="location.reload()">Muat Ulang</button>
 </div>
@@ -1035,71 +1216,22 @@ code { background: #eef1f5; padding: 1px 4px; border-radius: 3px; font-size: 11p
      ============================================================ -->
 <script>
 /* ============================================================
-   STATE MANAGEMENT
+   STATE
    ============================================================ */
 const State = {
-  project: {
-    name: 'Soccer_4WD_Default',
-    category: 'soccer',
-    version: '1.0.0'
-  },
-  chassis: {
-    shape: 'rounded',
-    length: 180,
-    width: 130,
-    thickness: 2.0,
-    cornerRadius: 8,
-    taperRatio: 50
-  },
-  upperDeck: {
-    enabled: false,
-    spacerHeight: 20,
-    spacerSize: 3.2,
-    spacerMode: 'auto',
-    spacerEdgeX: 8,
-    spacerEdgeY: 8,
-    mode: 'full',
-    frontMark: true
-  },
-  weightReduction: {
-    pattern: 'none',
-    rows: 3,
-    cols: 5,
-    zipTies: false
-  },
-  drive: {
-    mode: '4wd',
-    wheelPos: 'inboard',
-    clearance: 3.0,
-    dogbone: 1.5
-  },
-  motor: {
-    model: 'jga25',
-    orient: 'normal',
-    L: 52, W: 25, shaft: 4, rpm: 300, gr: 30,
-    bracketHoles: true
-  },
-  wheel: {
-    preset: 'tt65',
-    dia: 65, width: 26, tread: 'Foam'
-  },
-  battery: {
-    type: 'lipo2s_500',
-    count: 2,
-    layout: 'Nx1'
-  },
+  project: { name: 'Soccer_4WD_Default', category: 'soccer', version: '1.0.0' },
+  chassis: { shape: 'rounded', length: 180, width: 130, thickness: 2.0, cornerRadius: 8, taperRatio: 50 },
+  upperDeck: { enabled: false, spacerHeight: 20, spacerSize: 3.2, spacerMode: 'auto', spacerEdgeX: 8, spacerEdgeY: 8, mode: 'full', frontMark: true },
+  weightReduction: { pattern: 'none', rows: 3, cols: 5, zipTies: false },
+  drive: { mode: '4wd', wheelPos: 'inboard', clearance: 3.0, dogbone: 1.5 },
+  motor: { model: 'jga25', orient: 'normal', L: 52, W: 25, shaft: 4, rpm: 300, gr: 30, bracketHoles: true },
+  wheel: { preset: 'tt65', dia: 65, width: 26, tread: 'Foam' },
+  battery: { type: 'lipo2s_500', count: 2, layout: 'Nx1' },
   mcu: { model: 'esp32c3' },
   driver: { model: 'drv8833', count: 1 },
   regulator: { model: 'mt3608' },
-  layout: {
-    axleOffsetPct: 0,
-    wheelbase: 90
-  },
-  cog: {
-    show: true,
-    current: { x: 0, y: 2.4 },
-    target: { x: 0, y: 0 }
-  },
+  layout: { axleOffsetPct: 0, wheelbase: 90 },
+  cog: { show: true, current: { x: 0, y: 2.4 }, target: { x: 0, y: 0 } },
   components: {
     battery: { x: 0, y: 0, rot: 0, deck: 1 },
     mcu: { x: 0, y: 0, rot: 0, deck: 1 },
@@ -1108,27 +1240,18 @@ const State = {
     regulator: { x: 0, y: 0, rot: 0, deck: 1 }
   },
   lf: {
-    sensorShape: 'straight',
-    channels: 8,
+    sensorShape: 'straight', channels: 8,
     headW: 80, headL: 18, bodyL: 40, neckL: 20, neckW: 12,
     curveDeg: 65, curveDir: 'convex',
-    casterPattern: '2samping',
-    casterOffsetY: 10, casterPitchX: 18, casterPitchY: 18,
+    casterPattern: '2samping', casterOffsetY: 10, casterPitchX: 18, casterPitchY: 18,
     casterBoltD: 3, casterHoleD: 8,
-    scoopDepth: 0,
-    tofCount: 3, tofAngle: 30
+    scoopDepth: 0, tofCount: 3, tofAngle: 30
   },
-  cadPolygons: {
-    outer: null // diisi oleh polygon builder
-  },
-  history: [],
+  cadPolygons: { outer: null },
   selectedComponent: 'battery',
   view: { zoom: 1, panX: 0, panY: 0, projections: false }
 };
 
-/* ============================================================
-   PRESET DATA
-   ============================================================ */
 const MOTOR_PRESETS = {
   n20: { L: 24, W: 12, shaft: 3, info: 'Fisik: 24×12×10 mm | Shaft: Ø3mm' },
   ga12: { L: 32, W: 12, shaft: 3, info: 'Fisik: 32×12×10 mm | Shaft: Ø3mm' },
@@ -1139,7 +1262,6 @@ const MOTOR_PRESETS = {
   tt_vert: { L: 50, W: 37, shaft: 4, info: 'Fisik: Vertikal | Shaft: Ø4mm' },
   custom: { L: 52, W: 25, shaft: 4, info: 'Custom Motor' }
 };
-
 const BATTERY_PRESETS = {
   '18650': { L: 65, W: 18.4, V: 3.7, g: 48 },
   '14500': { L: 50.5, W: 14.5, V: 3.7, g: 22 },
@@ -1148,25 +1270,16 @@ const BATTERY_PRESETS = {
   'lipo3s_850': { L: 68, W: 35, V: 11.1, g: 120 },
   'nimh_aa': { L: 50.5, W: 14.5, V: 1.2, g: 26 }
 };
-
 const MCU_PRESETS = {
-  esp01: { L: 24.7, W: 14.3 },
-  esp32c3: { L: 22.5, W: 18.0 },
-  d1mini: { L: 34.2, W: 25.6 },
-  nano: { L: 45.0, W: 18.0 },
-  esp32dev: { L: 51.5, W: 28.0 },
-  esp32s3: { L: 62.7, W: 25.4 },
-  blackpill: { L: 53.0, W: 22.8 },
-  pico: { L: 51.0, W: 21.0 },
+  esp01: { L: 24.7, W: 14.3 }, esp32c3: { L: 22.5, W: 18.0 },
+  d1mini: { L: 34.2, W: 25.6 }, nano: { L: 45.0, W: 18.0 },
+  esp32dev: { L: 51.5, W: 28.0 }, esp32s3: { L: 62.7, W: 25.4 },
+  blackpill: { L: 53.0, W: 22.8 }, pico: { L: 51.0, W: 21.0 },
   uno: { L: 68.6, W: 53.4 }
 };
-
 const DRIVER_PRESETS = {
-  drv8833: { L: 18.5, W: 16 },
-  tb6612: { L: 20.5, W: 20.5 },
-  mx1508: { L: 24.7, W: 21 },
-  l298n: { L: 43, W: 43 },
-  bts7960: { L: 50, W: 50 }
+  drv8833: { L: 18.5, W: 16 }, tb6612: { L: 20.5, W: 20.5 },
+  mx1508: { L: 24.7, W: 21 }, l298n: { L: 43, W: 43 }, bts7960: { L: 50, W: 50 }
 };
 
 /* ============================================================
@@ -1191,7 +1304,7 @@ function openModal(id) { $('#' + id).classList.add('open'); }
 function closeModal(id) { $('#' + id).classList.remove('open'); }
 
 /* ============================================================
-   PANEL TOGGLE
+   PANEL TOGGLE (Desktop)
    ============================================================ */
 $$('.panel-header').forEach(h => {
   h.addEventListener('click', () => h.parentElement.classList.toggle('collapsed'));
@@ -1211,6 +1324,218 @@ $$('.app-menu .dropdown > button').forEach(btn => {
 document.addEventListener('click', () => $$('.app-menu .dropdown').forEach(d => d.classList.remove('open')));
 
 /* ============================================================
+   MOBILE DRAWER (Auto-Hide Bottom Menu)
+   ============================================================ */
+const mobileDrawer = $('#mobileDrawer');
+const mobileDrawerOverlay = $('#mobileDrawerOverlay');
+const mobileDrawerBody = $('#mobileDrawerBody');
+const mobileDrawerTitle = $('#mobileDrawerTitle');
+let currentDrawerPanel = null;
+
+const DRAWER_CONFIG = {
+  sasis: { title: '📐 Sasis', source: '#panelSasis' },
+  motor: { title: '⚙️ Sistem Roda & Coakan', source: '#panelMotor' },
+  battery: { title: '🔋 Paket Baterai', source: '#panelBattery' },
+  layout: { title: '📐 Layout & Wheelbase', source: '#panelLayout' },
+  inspector: { title: '⚡ Inspector Komponen', source: '#sidebarRight' }
+};
+
+function openMobileDrawer(panelKey) {
+  const cfg = DRAWER_CONFIG[panelKey];
+  if (!cfg) return;
+  const src = $(cfg.source);
+  if (!src) return;
+
+  // Clone konten panel ke drawer
+  mobileDrawerBody.innerHTML = '';
+  const clone = src.cloneNode(true);
+  clone.style.display = 'block';
+  clone.style.border = 'none';
+  // Hapus panel-header dari clone (karena sudah ada di drawer header)
+  const ph = clone.querySelector('.panel-header');
+  if (ph) ph.remove();
+  mobileDrawerBody.appendChild(clone);
+
+  mobileDrawerTitle.textContent = cfg.title;
+  mobileDrawer.classList.add('open');
+  mobileDrawerOverlay.classList.add('open');
+  currentDrawerPanel = panelKey;
+
+  // Update active state bottom bar
+  $$('#mobileBottomBar button').forEach(b => b.classList.toggle('active', b.dataset.drawer === panelKey));
+
+  // Re-bind event untuk input di dalam drawer
+  rebindDrawerInputs();
+}
+
+function closeMobileDrawer() {
+  mobileDrawer.classList.remove('open');
+  mobileDrawerOverlay.classList.remove('open');
+  $$('#mobileBottomBar button').forEach(b => b.classList.remove('active'));
+  currentDrawerPanel = null;
+}
+
+function rebindDrawerInputs() {
+  // Semua input/select/radio di drawer harus update State dan redraw
+  mobileDrawerBody.querySelectorAll('input[type="number"], input[type="text"], select').forEach(el => {
+    if (el.dataset.bound) return;
+    el.dataset.bound = '1';
+    el.addEventListener('input', () => {
+      syncDrawerToState();
+      redraw();
+      updateStatusBar();
+    });
+    el.addEventListener('change', () => {
+      syncDrawerToState();
+      redraw();
+      updateStatusBar();
+    });
+  });
+  mobileDrawerBody.querySelectorAll('input[type="radio"], input[type="checkbox"], input[type="range"]').forEach(el => {
+    if (el.dataset.bound) return;
+    el.dataset.bound = '1';
+    el.addEventListener('change', () => {
+      syncDrawerToState();
+      redraw();
+      updateStatusBar();
+    });
+    el.addEventListener('input', () => {
+      syncDrawerToState();
+      redraw();
+    });
+  });
+  // Tombol di drawer
+  mobileDrawerBody.querySelectorAll('button').forEach(btn => {
+    if (btn.dataset.bound) return;
+    btn.dataset.bound = '1';
+    btn.addEventListener('click', e => {
+      const id = btn.id;
+      if (id === 'btnAutoSpacer') toast('📋 Posisi spacer aman diambil', 'success');
+      else if (id === 'btnApplyRecommendation') {
+        State.wheel.dia = 48; State.wheel.width = 19;
+        toast('✨ Rekomendasi diterapkan: Ø48 × 19 mm', 'success');
+        redraw(); updateStatusBar();
+      }
+      else if (id === 'btnAutoArrange') {
+        const comps = Object.keys(State.components);
+        comps.forEach((k, i) => { State.components[k].x = -60 + i * 30; State.components[k].y = 0; });
+        toast('⚡ Auto-Arrange diterapkan', 'success');
+        redraw();
+      }
+    });
+  });
+}
+
+function syncDrawerToState() {
+  // Sinkronisasi nilai dari drawer ke State
+  const get = id => {
+    const el = mobileDrawerBody.querySelector('#' + id) || document.getElementById(id);
+    return el;
+  };
+  const v = id => { const e = get(id); return e ? e.value : null; };
+  const c = id => { const e = get(id); return e ? e.checked : null; };
+  const r = name => { const e = mobileDrawerBody.querySelector(`input[name="${name}"]:checked`) || document.querySelector(`input[name="${name}"]:checked`); return e ? e.value : null; };
+
+  if (v('chassisLength') !== null) State.chassis.length = parseFloat(v('chassisLength')) || 0;
+  if (v('chassisWidth') !== null) State.chassis.width = parseFloat(v('chassisWidth')) || 0;
+  if (v('chassisShape') !== null) State.chassis.shape = v('chassisShape');
+  if (v('plateThickness') !== null) State.chassis.thickness = parseFloat(v('plateThickness'));
+  if (v('cornerRadius') !== null) {
+    State.chassis.cornerRadius = parseFloat(v('cornerRadius'));
+    const lbl = get('cornerRadiusVal'); if (lbl) lbl.textContent = State.chassis.cornerRadius + ' mm';
+  }
+  if (v('taperRatio') !== null) {
+    State.chassis.taperRatio = parseFloat(v('taperRatio'));
+    const lbl = get('taperRatioVal'); if (lbl) lbl.textContent = State.chassis.taperRatio + '%';
+  }
+  if (r('category') !== null) State.project.category = r('category');
+  if (r('driveMode') !== null) State.drive.mode = r('driveMode');
+  if (r('wheelPos') !== null) State.drive.wheelPos = r('wheelPos');
+  if (v('wheelClearance') !== null) State.drive.clearance = parseFloat(v('wheelClearance'));
+  if (v('dogboneSize') !== null) State.drive.dogbone = parseFloat(v('dogboneSize'));
+  if (v('motorModel') !== null) {
+    State.motor.model = v('motorModel');
+    const p = MOTOR_PRESETS[State.motor.model];
+    if (p) { State.motor.L = p.L; State.motor.W = p.W; State.motor.shaft = p.shaft; }
+  }
+  if (r('motorOrient') !== null) State.motor.orient = r('motorOrient');
+  if (v('motorL') !== null) State.motor.L = parseFloat(v('motorL'));
+  if (v('motorW') !== null) State.motor.W = parseFloat(v('motorW'));
+  if (v('motorShaft') !== null) State.motor.shaft = parseFloat(v('motorShaft'));
+  if (v('motorRPM') !== null) State.motor.rpm = parseFloat(v('motorRPM'));
+  if (v('motorGR') !== null) State.motor.gr = parseFloat(v('motorGR'));
+  if (v('wheelDia') !== null) State.wheel.dia = parseFloat(v('wheelDia'));
+  if (v('wheelWidth') !== null) State.wheel.width = parseFloat(v('wheelWidth'));
+  if (v('wheelbase') !== null) State.layout.wheelbase = parseFloat(v('wheelbase'));
+  if (v('axleOffsetPct') !== null) {
+    State.layout.axleOffsetPct = parseFloat(v('axleOffsetPct'));
+    const lbl = get('axleOffsetVal'); if (lbl) lbl.textContent = State.layout.axleOffsetPct + '%';
+  }
+  if (c('upperDeckEnabled') !== null) State.upperDeck.enabled = c('upperDeckEnabled');
+  if (c('showCog') !== null) State.cog.show = c('showCog');
+
+  // Sync ke input asli di desktop (agar konsisten)
+  syncDesktopFromState();
+}
+
+function syncDesktopFromState() {
+  const setV = (id, val) => { const e = document.getElementById(id); if (e) e.value = val; };
+  const setC = (id, val) => { const e = document.getElementById(id); if (e) e.checked = val; };
+  const setR = (name, val) => { const e = document.querySelector(`input[name="${name}"][value="${val}"]`); if (e) e.checked = true; };
+
+  setV('chassisLength', State.chassis.length);
+  setV('chassisWidth', State.chassis.width);
+  setV('chassisShape', State.chassis.shape);
+  setV('plateThickness', State.chassis.thickness);
+  setV('cornerRadius', State.chassis.cornerRadius);
+  setV('taperRatio', State.chassis.taperRatio);
+  setV('wheelbase', State.layout.wheelbase);
+  setV('axleOffsetPct', State.layout.axleOffsetPct);
+  setV('motorL', State.motor.L);
+  setV('motorW', State.motor.W);
+  setV('motorShaft', State.motor.shaft);
+  setV('motorRPM', State.motor.rpm);
+  setV('motorGR', State.motor.gr);
+  setV('wheelDia', State.wheel.dia);
+  setV('wheelWidth', State.wheel.width);
+  setC('upperDeckEnabled', State.upperDeck.enabled);
+  setC('showCog', State.cog.show);
+  setR('driveMode', State.drive.mode);
+  setR('wheelPos', State.drive.wheelPos);
+  setR('motorOrient', State.motor.orient);
+  setR('category', State.project.category);
+
+  const crv = document.getElementById('cornerRadiusVal'); if (crv) crv.textContent = State.chassis.cornerRadius + ' mm';
+  const trv = document.getElementById('taperRatioVal'); if (trv) trv.textContent = State.chassis.taperRatio + '%';
+  const aov = document.getElementById('axleOffsetVal'); if (aov) aov.textContent = State.layout.axleOffsetPct + '%';
+}
+
+// Bind bottom bar buttons
+$$('#mobileBottomBar button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const key = btn.dataset.drawer;
+    if (currentDrawerPanel === key) {
+      closeMobileDrawer();
+    } else {
+      openMobileDrawer(key);
+    }
+  });
+});
+
+$('#mobileDrawerClose').addEventListener('click', closeMobileDrawer);
+mobileDrawerOverlay.addEventListener('click', closeMobileDrawer);
+
+// Swipe-down to close drawer
+let touchStartY = 0;
+mobileDrawer.addEventListener('touchstart', e => {
+  touchStartY = e.touches[0].clientY;
+}, { passive: true });
+mobileDrawer.addEventListener('touchmove', e => {
+  const dy = e.touches[0].clientY - touchStartY;
+  if (dy > 80) closeMobileDrawer();
+}, { passive: true });
+
+/* ============================================================
    CATEGORY SWITCH
    ============================================================ */
 $$('#appCategories button').forEach(btn => {
@@ -1219,9 +1544,7 @@ $$('#appCategories button').forEach(btn => {
     btn.classList.add('active');
     const cat = btn.dataset.cat;
     State.project.category = cat;
-    // Show/hide LF panel
     $('#panelLF').style.display = (cat === 'lf') ? 'block' : 'none';
-    // Set category radio
     const catMap = { sumo: 'sumo', soccer4wd: 'soccer', soccer2wd: 'soccer', lf: 'lf', custom: 'soccer' };
     const radio = document.querySelector(`input[name="category"][value="${catMap[cat]}"]`);
     if (radio) radio.checked = true;
@@ -1230,7 +1553,7 @@ $$('#appCategories button').forEach(btn => {
 });
 
 /* ============================================================
-   SHAPE SWITCH (with Polygon Builder integration)
+   SHAPE SWITCH (with Polygon Builder)
    ============================================================ */
 const chassisShapeEl = $('#chassisShape');
 const parametricControls = $('#parametricShapeControls');
@@ -1248,24 +1571,20 @@ chassisShapeEl.addEventListener('change', () => {
     pbContainer.style.display = 'none';
     State.cadPolygons.outer = null;
   }
-  // Show/hide taper ratio
   $('#taperRatioRow').style.display = (shape === 'tapered') ? 'flex' : 'none';
   redraw();
 });
 
-/* ============================================================
-   POLYGON BUILDER INIT
-   ============================================================ */
 let pbUI = null, pbBuilder = null;
 function initPolygonBuilder() {
-  if (pbUI) return; // sudah di-init
+  if (pbUI) return;
   if (typeof RoboCAD === 'undefined' || !RoboCAD.PolygonBuilder) {
     toast('⚠️ polygon-builder.js belum dimuat', 'error');
     return;
   }
   pbBuilder = new RoboCAD.PolygonBuilder();
   pbUI = new RoboCAD.PolygonUI(pbBuilder, pbContainer);
-  pbUI.onApply = function(polylinePts, stats) {
+  pbUI.onApply = function(polylinePts) {
     State.cadPolygons.outer = polylinePts;
     toast('✓ Poligon kustom diterapkan (' + polylinePts.length + ' titik)', 'success');
     redraw();
@@ -1275,25 +1594,31 @@ function initPolygonBuilder() {
 }
 
 /* ============================================================
-   CANVAS RENDERING (2D CAD)
+   CANVAS RENDERING (2D CAD) — TOP VIEW
    ============================================================ */
 const canvas = $('#cadCanvas');
 const ctx = canvas.getContext('2d');
 
 function resizeCanvas() {
   const wrap = canvas.parentElement;
-  canvas.width = wrap.clientWidth * window.devicePixelRatio;
-  canvas.height = wrap.clientHeight * window.devicePixelRatio;
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = wrap.clientWidth * dpr;
+  canvas.height = wrap.clientHeight * dpr;
   canvas.style.width = wrap.clientWidth + 'px';
   canvas.style.height = wrap.clientHeight + 'px';
-  ctx.setTransform(window.devicePixelRatio, 0, 0, window.devicePixelRatio, 0, 0);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   redraw();
 }
 window.addEventListener('resize', resizeCanvas);
 
+function getScale() {
+  const cw = canvas.clientWidth, ch = canvas.clientHeight;
+  return Math.min(cw, ch) / 250 * State.view.zoom;
+}
+
 function worldToScreen(x, y) {
   const cw = canvas.clientWidth, ch = canvas.clientHeight;
-  const scale = Math.min(cw, ch) / 250 * State.view.zoom;
+  const scale = getScale();
   return {
     x: cw / 2 + x * scale + State.view.panX,
     y: ch / 2 - y * scale + State.view.panY
@@ -1302,15 +1627,15 @@ function worldToScreen(x, y) {
 
 function drawGrid() {
   const cw = canvas.clientWidth, ch = canvas.clientHeight;
-  ctx.strokeStyle = '#eef1f5';
-  ctx.lineWidth = 1;
-  const step = 10 * State.view.zoom;
-  if (step < 3) return;
+  const scale = getScale();
+  const stepWorld = 10;
+  const stepPx = stepWorld * scale;
+  if (stepPx < 3) return;
   const cx = cw / 2 + State.view.panX;
   const cy = ch / 2 + State.view.panY;
-  const scale = Math.min(cw, ch) / 250 * State.view.zoom;
-  const stepWorld = 10; // mm
-  const stepPx = stepWorld * scale;
+
+  ctx.strokeStyle = '#eef1f5';
+  ctx.lineWidth = 1;
   ctx.beginPath();
   for (let x = cx % stepPx; x < cw; x += stepPx) {
     ctx.moveTo(x, 0); ctx.lineTo(x, ch);
@@ -1319,6 +1644,7 @@ function drawGrid() {
     ctx.moveTo(0, y); ctx.lineTo(cw, y);
   }
   ctx.stroke();
+
   // Axes
   ctx.strokeStyle = '#cbd5e1';
   ctx.lineWidth = 1;
@@ -1329,11 +1655,9 @@ function drawGrid() {
 }
 
 function getRawChassisPoints() {
-  // Jika custom_poly aktif, pakai polyline dari polygon builder
   if (State.chassis.shape === 'custom_poly' && State.cadPolygons.outer && State.cadPolygons.outer.length >= 3) {
     return State.cadPolygons.outer;
   }
-  // Parametrik
   const L = State.chassis.length / 2;
   const W = State.chassis.width / 2;
   const shape = State.chassis.shape;
@@ -1348,7 +1672,6 @@ function getRawChassisPoints() {
       { x: -L, y: W - c }, { x: -L, y: -W + c }
     );
   } else if (shape === 'rounded') {
-    // approx dengan 32 segmen per corner
     const r = State.chassis.cornerRadius;
     const corners = [[L - r, W - r, 0], [-L + r, W - r, 90], [-L + r, -W + r, 180], [L - r, -W + r, 270]];
     corners.forEach(([cx, cy, start]) => {
@@ -1399,42 +1722,139 @@ function drawChassis() {
   ctx.stroke();
 }
 
+/**
+ * TOP VIEW RODA — PERSEGI PANJANG (bukan lingkaran)
+ * Di top view, ban terlihat sebagai persegi panjang:
+ *   - Lebar = wheel width (lebar fisik ban)
+ *   - Panjang = wheel diameter (dilihat dari atas, ban berdiri)
+ * Posisi roda: kiri-kanan sasis (outboard/inboard)
+ */
 function drawWheels() {
+  const scale = getScale();
   const wb = State.layout.wheelbase / 2;
-  const trackW = State.chassis.width / 2 + 5;
-  const r = State.wheel.dia / 2;
+  const halfTrackW = State.chassis.width / 2;
+  const wheelLen = State.wheel.dia;      // panjang persegi panjang (diameter ban)
+  const wheelWid = State.wheel.width;    // lebar persegi panjang (lebar ban)
+  const clearance = State.drive.clearance;
+  const isInboard = State.drive.wheelPos === 'inboard';
+
+  // Posisi roda berdasarkan mode drive
   const positions = [];
   if (State.drive.mode === '4wd') {
-    positions.push({ x: -trackW, y: wb }, { x: trackW, y: wb }, { x: -trackW, y: -wb }, { x: trackW, y: -wb });
+    positions.push({ x: -1, y: wb }, { x: 1, y: wb }, { x: -1, y: -wb }, { x: 1, y: -wb });
   } else if (State.drive.mode === '2wd_rear') {
-    positions.push({ x: -trackW, y: -wb }, { x: trackW, y: -wb });
+    positions.push({ x: -1, y: -wb }, { x: 1, y: -wb });
   } else if (State.drive.mode === '2wd_mid') {
-    positions.push({ x: -trackW, y: 0 }, { x: trackW, y: 0 });
+    positions.push({ x: -1, y: 0 }, { x: 1, y: 0 });
   }
+
   positions.forEach(p => {
-    const s = worldToScreen(p.x, p.y);
-    const scale = Math.min(canvas.clientWidth, canvas.clientHeight) / 250 * State.view.zoom;
-    ctx.beginPath();
-    ctx.arc(s.x, s.y, r * scale, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(30, 41, 59, 0.85)';
-    ctx.fill();
+    // Hitung X posisi roda
+    let wheelCenterX;
+    if (isInboard) {
+      // Inboard: roda di dalam sasis, dengan clearance
+      wheelCenterX = (p.x > 0 ? 1 : -1) * (halfTrackW - wheelWid / 2 - clearance);
+    } else {
+      // Outboard: roda di luar sasis
+      wheelCenterX = (p.x > 0 ? 1 : -1) * (halfTrackW + wheelWid / 2 + clearance);
+    }
+
+    const s = worldToScreen(wheelCenterX, p.y);
+
+    ctx.save();
+    ctx.translate(s.x, s.y);
+
+    // Persegi panjang ban (top view)
+    const wPx = wheelWid * scale;  // lebar ban di layar
+    const lPx = wheelLen * scale;  // panjang ban di layar (diameter)
+
+    // Body ban (hitam gelap)
+    ctx.fillStyle = '#1f2937';
+    ctx.fillRect(-wPx / 2, -lPx / 2, wPx, lPx);
+
+    // Outline
     ctx.strokeStyle = '#0f172a';
-    ctx.lineWidth = 1;
+    ctx.lineWidth = 1.2;
+    ctx.strokeRect(-wPx / 2, -lPx / 2, wPx, lPx);
+
+    // Tapak ban (garis-garis horizontal untuk tekstur)
+    ctx.strokeStyle = 'rgba(255,255,255,0.15)';
+    ctx.lineWidth = 0.8;
+    const treadCount = 5;
+    for (let i = 1; i < treadCount; i++) {
+      const ty = -lPx / 2 + (lPx / treadCount) * i;
+      ctx.beginPath();
+      ctx.moveTo(-wPx / 2 + 1, ty);
+      ctx.lineTo(wPx / 2 - 1, ty);
+      ctx.stroke();
+    }
+
+    // Hub / axle di tengah (lingkaran kecil = as roda dilihat dari atas)
+    ctx.fillStyle = '#64748b';
+    ctx.beginPath();
+    ctx.arc(0, 0, Math.max(2, wPx * 0.15), 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 0.8;
     ctx.stroke();
+
+    ctx.restore();
+
+    // Coakan wheel-well (jika inboard)
+    if (isInboard) {
+      drawWheelWell(wheelCenterX, p.y, wheelLen, wheelWid, clearance, p.x > 0 ? 1 : -1);
+    }
   });
 }
 
+/**
+ * Gambar coakan wheel-well di tepi sasis (top view)
+ * Coakan = persegi panjang yang "dipotong" dari sasis
+ */
+function drawWheelWell(cx, cy, wheelLen, wheelWid, clearance, side) {
+  const scale = getScale();
+  const wellW = (wheelWid + clearance * 2) * scale;
+  const wellL = (wheelLen + clearance * 2) * scale;
+
+  // Posisi well: di tepi sasis, di sekitar roda
+  const halfTrackW = State.chassis.width / 2;
+  const wellCenterX = side * (halfTrackW);
+
+  const s = worldToScreen(wellCenterX, cy);
+
+  ctx.save();
+  ctx.translate(s.x, s.y);
+
+  // Gambar coakan sebagai area merah transparan (indikasi potongan)
+  ctx.fillStyle = 'rgba(239, 68, 68, 0.15)';
+  ctx.fillRect(-wellW / 2, -wellL / 2, wellW, wellL);
+
+  // Outline coakan (garis putus-putus)
+  ctx.strokeStyle = '#ef4444';
+  ctx.lineWidth = 1;
+  ctx.setLineDash([3, 2]);
+  ctx.strokeRect(-wellW / 2, -wellL / 2, wellW, wellL);
+  ctx.setLineDash([]);
+
+  ctx.restore();
+}
+
 function drawComponents() {
-  const scale = Math.min(canvas.clientWidth, canvas.clientHeight) / 250 * State.view.zoom;
+  const scale = getScale();
   Object.entries(State.components).forEach(([key, comp]) => {
-    if (comp.deck !== 1) return; // hanya deck 1 untuk sekarang
+    if (comp.deck !== 1) return;
     let size = { L: 20, W: 15 };
     let color = '#64748b';
     let label = key;
-    if (key === 'battery') { size = { L: 55, W: 30 }; color = '#dc2626'; label = '🔋'; }
+    if (key === 'battery') {
+      const bp = BATTERY_PRESETS[State.battery.type];
+      size = bp ? { L: bp.L, W: bp.W * State.battery.count } : { L: 55, W: 30 };
+      color = '#dc2626'; label = '🔋';
+    }
     else if (key === 'mcu') { size = MCU_PRESETS[State.mcu.model] || { L: 22, W: 18 }; color = '#16a34a'; label = '🧠'; }
     else if (key.startsWith('driver')) { size = DRIVER_PRESETS[State.driver.model] || { L: 18, W: 16 }; color = '#ca8a04'; label = '🔌'; }
     else if (key === 'regulator') { size = { L: 22, W: 22 }; color = '#9333ea'; label = '⚡'; }
+
     const s = worldToScreen(comp.x, comp.y);
     ctx.save();
     ctx.translate(s.x, s.y);
@@ -1464,14 +1884,12 @@ function drawCoG() {
   ctx.lineTo(sTgt.x, sTgt.y);
   ctx.stroke();
   ctx.setLineDash([]);
-  // current
   ctx.fillStyle = '#f59e0b';
   ctx.beginPath(); ctx.arc(sCur.x, sCur.y, 5, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = '#fff';
   ctx.font = 'bold 9px sans-serif';
   ctx.textAlign = 'center';
   ctx.fillText('CoG', sCur.x, sCur.y + 3);
-  // target
   ctx.strokeStyle = '#16a34a';
   ctx.lineWidth = 2;
   ctx.beginPath();
@@ -1503,24 +1921,21 @@ function redraw() {
 }
 
 /* ============================================================
-   STATUS BAR UPDATE
+   STATUS BAR
    ============================================================ */
 function updateStatusBar() {
-  // Speed calculation (very simplified)
   const rpm = State.motor.rpm;
   const gr = State.motor.gr || 1;
-  const wheelCirc = Math.PI * State.wheel.dia / 1000; // m
+  const wheelCirc = Math.PI * State.wheel.dia / 1000;
   const speed = (rpm / gr) * wheelCirc / 60;
   $('#statSpeed').textContent = speed.toFixed(2) + ' m/s';
 
-  // CoG delta
   const dx = State.cog.current.x - State.cog.target.x;
   const dy = State.cog.current.y - State.cog.target.y;
   const delta = Math.hypot(dx, dy);
   $('#statCog').textContent = delta.toFixed(1) + ' mm';
   $('#statCog').parentElement.className = 'stat ' + (delta < 2 ? 'ok' : delta < 5 ? '' : 'warn');
 
-  // Laser cut length (perimeter)
   const pts = getRawChassisPoints();
   let perimeter = 0;
   for (let i = 1; i < pts.length; i++) {
@@ -1529,16 +1944,15 @@ function updateStatusBar() {
   if (pts.length > 2) perimeter += Math.hypot(pts[0].x - pts[pts.length - 1].x, pts[0].y - pts[pts.length - 1].y);
   $('#statCut').textContent = Math.round(perimeter) + ' mm';
 
-  // Weight (rough estimate)
   const area = State.chassis.length * State.chassis.width;
   const density = { '1.6': 2.8, '2.0': 2.8, '3.0': 2.7, '4.0': 1.2, '5.0': 1.2 }[State.chassis.thickness] || 2.8;
   const plateWeight = area * State.chassis.thickness * density / 1000;
-  const compWeight = 100 + 50 + 30 + 30 + 20; // battery+mcu+drivers+reg+misc
+  const compWeight = 100 + 50 + 30 + 30 + 20;
   $('#statWeight').textContent = Math.round(plateWeight + compWeight) + ' g';
 }
 
 /* ============================================================
-   INPUT BINDINGS
+   INPUT BINDINGS (Desktop)
    ============================================================ */
 function bindNumberInput(id, statePath, onChange) {
   const el = $('#' + id);
@@ -1553,7 +1967,6 @@ function bindNumberInput(id, statePath, onChange) {
     updateStatusBar();
   });
 }
-
 function bindSelect(id, statePath, onChange) {
   const el = $('#' + id);
   if (!el) return;
@@ -1567,7 +1980,6 @@ function bindSelect(id, statePath, onChange) {
     updateStatusBar();
   });
 }
-
 function bindRadio(name, statePath, onChange) {
   $$(`input[name="${name}"]`).forEach(r => {
     r.addEventListener('change', () => {
@@ -1582,7 +1994,6 @@ function bindRadio(name, statePath, onChange) {
     });
   });
 }
-
 function bindCheckbox(id, statePath, onChange) {
   const el = $('#' + id);
   if (!el) return;
@@ -1597,7 +2008,7 @@ function bindCheckbox(id, statePath, onChange) {
   });
 }
 
-// Chassis
+// Bind desktop inputs
 bindNumberInput('chassisLength', 'chassis.length');
 bindNumberInput('chassisWidth', 'chassis.width');
 bindSelect('plateThickness', 'chassis.thickness');
@@ -1607,31 +2018,11 @@ bindNumberInput('cornerRadius', 'chassis.cornerRadius', () => {
 bindNumberInput('taperRatio', 'chassis.taperRatio', () => {
   $('#taperRatioVal').textContent = State.chassis.taperRatio + '%';
 });
-bindSelect('chassisShape', 'chassis.shape');
-
-// Upper deck
-bindCheckbox('upperDeckEnabled', 'upperDeck.enabled');
-bindNumberInput('spacerHeight', 'upperDeck.spacerHeight');
-bindSelect('spacerSize', 'upperDeck.spacerSize');
-bindRadio('spacerMode', 'upperDeck.spacerMode');
-bindNumberInput('spacerEdgeX', 'upperDeck.spacerEdgeX');
-bindNumberInput('spacerEdgeY', 'upperDeck.spacerEdgeY');
-bindRadio('upperDeckMode', 'upperDeck.mode');
-bindCheckbox('frontMarkEnabled', 'upperDeck.frontMark');
-
-// Weight reduction
-bindSelect('weightReductionPattern', 'weightReduction.pattern');
-bindNumberInput('wrRows', 'weightReduction.rows');
-bindNumberInput('wrCols', 'weightReduction.cols');
-bindCheckbox('zipTieSlots', 'weightReduction.zipTies');
-
-// Drive
+bindRadio('category', 'project.category');
 bindRadio('driveMode', 'drive.mode');
 bindRadio('wheelPos', 'drive.wheelPos');
 bindNumberInput('wheelClearance', 'drive.clearance');
 bindSelect('dogboneSize', 'drive.dogbone');
-
-// Motor
 bindSelect('motorModel', 'motor.model', () => {
   const p = MOTOR_PRESETS[State.motor.model];
   if (p) {
@@ -1647,14 +2038,10 @@ bindNumberInput('motorShaft', 'motor.shaft');
 bindNumberInput('motorRPM', 'motor.rpm');
 bindNumberInput('motorGR', 'motor.gr');
 bindCheckbox('motorBracketHoles', 'motor.bracketHoles');
-
-// Wheel
 bindSelect('wheelPreset', 'wheel.preset');
 bindNumberInput('wheelDia', 'wheel.dia');
 bindNumberInput('wheelWidth', 'wheel.width');
 bindSelect('wheelTread', 'wheel.tread');
-
-// Battery
 bindSelect('batteryType', 'battery.type', () => {
   const p = BATTERY_PRESETS[State.battery.type];
   if (p) {
@@ -1666,41 +2053,16 @@ bindSelect('batteryType', 'battery.type', () => {
 });
 bindSelect('batteryCount', 'battery.count');
 bindSelect('batteryLayout', 'battery.layout');
-
-// MCU/Driver/Reg
 bindSelect('mcuModel', 'mcu.model');
 bindSelect('driverModel', 'driver.model');
 bindSelect('driverCount', 'driver.count');
 bindSelect('regulatorModel', 'regulator.model');
-
-// Layout
 bindNumberInput('axleOffsetPct', 'layout.axleOffsetPct', () => {
   $('#axleOffsetVal').textContent = State.layout.axleOffsetPct + '%';
 });
 bindNumberInput('wheelbase', 'layout.wheelbase');
 bindCheckbox('showCog', 'cog.show');
-
-// LF
-bindRadio('sensorShape', 'lf.sensorShape');
-bindSelect('sensorChannels', 'lf.channels');
-bindNumberInput('sensorHeadW', 'lf.headW');
-bindNumberInput('sensorHeadL', 'lf.headL');
-bindNumberInput('sensorBodyL', 'lf.bodyL');
-bindNumberInput('sensorNeckL', 'lf.neckL');
-bindNumberInput('sensorNeckW', 'lf.neckW');
-bindNumberInput('curveDeg', 'lf.curveDeg', () => {
-  $('#curveDegVal').textContent = State.lf.curveDeg + '°';
-});
-bindRadio('curveDir', 'lf.curveDir');
-bindSelect('casterPattern', 'lf.casterPattern');
-bindNumberInput('casterOffsetY', 'lf.casterOffsetY');
-bindNumberInput('casterPitchX', 'lf.casterPitchX');
-bindNumberInput('casterPitchY', 'lf.casterPitchY');
-bindNumberInput('casterBoltD', 'lf.casterBoltD');
-bindNumberInput('casterHoleD', 'lf.casterHoleD');
-bindNumberInput('scoopDepth', 'lf.scoopDepth');
-bindSelect('tofCount', 'lf.tofCount');
-bindNumberInput('tofAngle', 'lf.tofAngle');
+bindCheckbox('upperDeckEnabled', 'upperDeck.enabled');
 
 /* ============================================================
    INSPECTOR
@@ -1717,7 +2079,6 @@ $$('#inspectorList .inspector-item').forEach(item => {
     $('#compDeck').value = c.deck;
   });
 });
-
 ['compX', 'compY', 'compRot'].forEach(id => {
   $('#' + id).addEventListener('input', () => {
     const c = State.components[State.selectedComponent];
@@ -1758,19 +2119,12 @@ $('#btnProjections').addEventListener('click', (e) => {
   toast(State.view.projections ? '📐 Proyeksi D/S/B aktif' : '📐 Proyeksi D/S/B nonaktif');
   redraw();
 });
-$('#btnView3D').addEventListener('click', () => {
-  window.open('viewer_3d.html', '_blank');
-});
+$('#btnView3D').addEventListener('click', () => window.open('viewer_3d.html', '_blank'));
 $('#btnZoomIn').addEventListener('click', () => { State.view.zoom = Math.min(5, State.view.zoom * 1.2); redraw(); });
 $('#btnZoomOut').addEventListener('click', () => { State.view.zoom = Math.max(0.2, State.view.zoom / 1.2); redraw(); });
 $('#btnAutoArrange').addEventListener('click', () => {
-  // Simple auto-arrange: place components in a row
   const comps = Object.keys(State.components);
-  const startX = -60;
-  comps.forEach((k, i) => {
-    State.components[k].x = startX + i * 30;
-    State.components[k].y = 0;
-  });
+  comps.forEach((k, i) => { State.components[k].x = -60 + i * 30; State.components[k].y = 0; });
   toast('⚡ Auto-Arrange diterapkan', 'success');
   redraw();
 });
@@ -1779,8 +2133,7 @@ $('#btnApplyRecommendation').addEventListener('click', () => {
   State.wheel.dia = 48; State.wheel.width = 19;
   $('#wheelDia').value = 48; $('#wheelWidth').value = 19;
   toast('✨ Rekomendasi diterapkan: Ø48 × 19 mm', 'success');
-  redraw();
-  updateStatusBar();
+  redraw(); updateStatusBar();
 });
 
 /* ============================================================
@@ -1802,12 +2155,11 @@ window.addEventListener('keydown', e => {
 });
 
 /* ============================================================
-   MODAL ACTIONS
+   MODALS
    ============================================================ */
 $$('[data-close]').forEach(btn => btn.addEventListener('click', () => btn.closest('.modal-overlay').classList.remove('open')));
 $$('.modal-overlay').forEach(m => m.addEventListener('click', e => { if (e.target === m) m.classList.remove('open'); }));
 
-// File menu
 $$('[data-action]').forEach(btn => {
   btn.addEventListener('click', () => {
     const act = btn.dataset.action;
@@ -1824,7 +2176,6 @@ $$('[data-action]').forEach(btn => {
   });
 });
 
-// Save
 $('#btnSaveBrowser').addEventListener('click', () => {
   const name = $('#saveName').value.trim() || 'Untitled';
   State.project.name = name;
@@ -1845,7 +2196,6 @@ $('#btnSaveJSON').addEventListener('click', () => {
   toast('📥 File JSON diunduh', 'success');
 });
 
-// Open
 function refreshSavedList() {
   const saves = JSON.parse(localStorage.getItem('robocad_saves') || '{}');
   const list = $('#savedList');
@@ -1860,7 +2210,7 @@ function refreshSavedList() {
     div.innerHTML = `<span class="name">${name}</span><span class="date">${new Date(data.date).toLocaleString('id-ID')}</span>`;
     div.addEventListener('click', () => {
       Object.assign(State, data.data);
-      syncUIFromState();
+      syncDesktopFromState();
       toast('📂 Dimuat: ' + name, 'success');
       closeModal('modalOpen');
       redraw();
@@ -1877,7 +2227,7 @@ $('#fileInput').addEventListener('change', e => {
     try {
       const data = JSON.parse(ev.target.result);
       Object.assign(State, data);
-      syncUIFromState();
+      syncDesktopFromState();
       toast('📂 File dimuat: ' + file.name, 'success');
       closeModal('modalOpen');
       redraw();
@@ -1889,18 +2239,6 @@ $('#fileInput').addEventListener('change', e => {
   reader.readAsText(file);
 });
 
-function syncUIFromState() {
-  $('#projectName').value = State.project.name;
-  chassisShapeEl.value = State.chassis.shape;
-  $('#chassisLength').value = State.chassis.length;
-  $('#chassisWidth').value = State.chassis.width;
-  $('#plateThickness').value = State.chassis.thickness;
-  $('#cornerRadius').value = State.chassis.cornerRadius;
-  $('#cornerRadiusVal').textContent = State.chassis.cornerRadius + ' mm';
-  // ... (sync lainnya mengikuti pola yang sama)
-}
-
-// BOM
 function generateBOM() {
   const lines = [
     `=== BILL OF MATERIALS: ${State.project.name} ===`,
@@ -1909,7 +2247,6 @@ function generateBOM() {
     `--- SASIS ---`,
     `Bentuk: ${State.chassis.shape}`,
     `Dimensi: ${State.chassis.length} × ${State.chassis.width} × ${State.chassis.thickness} mm`,
-    `Material: ${State.chassis.thickness}mm plate`,
     ``,
     `--- MOTOR & RODA ---`,
     `Motor: ${State.motor.model} (${State.motor.L}×${State.motor.W} mm)`,
@@ -1942,7 +2279,6 @@ $('#btnSendBOMWA').addEventListener('click', () => {
   window.open(`https://wa.me/628551291055?text=${text}`, '_blank');
 });
 
-// Design Check
 function runDesignCheck() {
   openModal('modalCheck');
   $('#checkResult').style.display = 'none';
@@ -1959,7 +2295,6 @@ function runDesignCheck() {
       setTimeout(() => {
         $('#checkProgress').style.display = 'none';
         $('#checkResult').style.display = 'block';
-        // Simple scoring
         let score = 100;
         const issues = [];
         const dx = Math.hypot(State.cog.current.x - State.cog.target.x, State.cog.current.y - State.cog.target.y);
@@ -1982,14 +2317,14 @@ $('#btnAutoFix').addEventListener('click', () => {
 });
 
 /* ============================================================
-   EXPORT DXF (via maker.js)
+   EXPORT DXF / SVG
    ============================================================ */
 function exportDXF() {
   if (typeof maker === 'undefined') { toast('⚠️ maker.js belum dimuat', 'error'); return; }
   const pts = getRawChassisPoints();
   if (!pts.length) { toast('✗ Tidak ada geometri', 'error'); return; }
   const poly = pts.map(p => [p.x, p.y]);
-  poly.push(poly[0]); // close
+  poly.push(poly[0]);
   try {
     const model = { polygons: [{ polyLine: poly }] };
     const dxf = maker.exporter.toDXF(model);
@@ -2011,7 +2346,6 @@ function exportSVG() {
   if (!pts.length) { toast('✗ Tidak ada geometri', 'error'); return; }
   const poly = pts.map(p => [p.x, p.y]);
   poly.push(poly[0]);
-  // Bounding box
   let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
   pts.forEach(p => {
     if (p.x < minX) minX = p.x; if (p.y < minY) minY = p.y;
@@ -2042,18 +2376,16 @@ function exportSVG() {
 window.addEventListener('load', () => {
   resizeCanvas();
   updateStatusBar();
-  // Auto-load last project
   const lastProject = localStorage.getItem('robocad_last');
   if (lastProject) {
     try {
       const data = JSON.parse(lastProject);
       Object.assign(State, data);
-      syncUIFromState();
+      syncDesktopFromState();
       redraw();
       updateStatusBar();
     } catch (e) {}
   }
-  // Auto-save on change
   setInterval(() => {
     localStorage.setItem('robocad_last', JSON.stringify(State));
   }, 5000);
