@@ -1,33 +1,26 @@
 /**
- * Chassis Editor — Full CAD 2D Editor
+ * Chassis Editor — Mobile & Desktop Support
  * Engine: paper.js
  */
 (function() {
   'use strict';
 
-  // ============================================================
-  // STATE
-  // ============================================================
   const state = {
     tool: 'select',
     gridSize: 5,
     showGrid: true,
-    snap: { grid: true, object: false, endpoint: true, middle: false, perpendicular: false, ortho: false },
-    filletRadius: 5,
+    snap: { grid: true, endpoint: true, ortho: false },
     wheelDia: 65,
     wheelWidth: 26,
     objects: [],
     wheels: [],
     history: [],
     redoStack: [],
-    selectedObject: null,
     drawingState: null
   };
 
-  // ============================================================
-  // INIT
-  // ============================================================
   let scope;
+  
   window.addEventListener('load', () => {
     if (typeof paper === 'undefined') {
       alert('paper.js belum dimuat');
@@ -45,23 +38,35 @@
 
   function resizeCanvas() {
     const wrap = document.querySelector('.canvas-wrap');
+    if (!wrap) return;
     scope.view.viewSize = new scope.Size(wrap.clientWidth, wrap.clientHeight);
     render();
   }
 
-  // ============================================================
-  // UI BINDINGS
-  // ============================================================
+  function togglePanel(header) {
+    header.parentElement.classList.toggle('collapsed');
+  }
+  window.togglePanel = togglePanel;
+
+  // Mobile sidebar toggle
+  document.addEventListener('DOMContentLoaded', () => {
+    const toggle = document.getElementById('mobileToggle');
+    const sidebar = document.getElementById('sidebarLeft');
+    if (toggle && sidebar) {
+      toggle.addEventListener('click', () => {
+        sidebar.classList.toggle('collapsed');
+      });
+    }
+  });
+
   function initUI() {
-    // Toolbar buttons
     document.querySelectorAll('[data-tool]').forEach(btn => {
       btn.addEventListener('click', () => setTool(btn.dataset.tool));
     });
     document.querySelectorAll('[data-action]').forEach(btn => {
       btn.addEventListener('click', () => handleAction(btn.dataset.action));
     });
-    // Snap checkboxes
-    ['snapGrid', 'snapObject', 'snapEndpoint', 'snapMiddle', 'snapPerpendicular', 'orthoLock'].forEach(id => {
+    ['snapGrid', 'snapEndpoint', 'orthoLock'].forEach(id => {
       const el = document.getElementById(id);
       if (el) {
         el.addEventListener('change', () => {
@@ -71,8 +76,6 @@
         });
       }
     });
-    // Settings
-    document.getElementById('filletRadius').addEventListener('input', e => state.filletRadius = parseFloat(e.target.value));
     document.getElementById('gridSize').addEventListener('change', e => {
       state.gridSize = parseFloat(e.target.value);
       document.getElementById('statusGrid').textContent = state.gridSize + 'mm';
@@ -80,22 +83,7 @@
     });
     document.getElementById('wheelDia').addEventListener('input', e => state.wheelDia = parseFloat(e.target.value));
     document.getElementById('wheelWidth').addEventListener('input', e => state.wheelWidth = parseFloat(e.target.value));
-    // Command line
-    document.getElementById('cmdInput').addEventListener('keydown', e => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        executeCommand(e.target.value);
-        e.target.value = '';
-      }
-    });
-    document.getElementById('cmdExec').addEventListener('click', () => {
-      const input = document.getElementById('cmdInput');
-      executeCommand(input.value);
-      input.value = '';
-    });
-    // Apply & Close
     document.getElementById('btnApplyToRoboCAD').addEventListener('click', applyToRoboCAD);
-    document.getElementById('btnClose').addEventListener('click', () => window.close());
   }
 
   function setTool(toolName) {
@@ -118,14 +106,11 @@
           render();
         }
         break;
-      case 'save':
-        applyToRoboCAD();
+      case 'undo':
+        undo();
         break;
-      case 'export-dxf':
-        exportDXF();
-        break;
-      case 'export-svg':
-        exportSVG();
+      case 'redo':
+        redo();
         break;
       case 'zoom-in':
         scope.view.zoom *= 1.2;
@@ -137,23 +122,48 @@
         scope.view.zoom = 1;
         scope.view.center = new scope.Point(0, 0);
         break;
-      case 'toggle-grid':
-        state.showGrid = !state.showGrid;
-        render();
-        break;
       case 'wheel-mirror':
         mirrorWheels();
         break;
     }
   }
 
-  // ============================================================
-  // TOOLS
-  // ============================================================
   function initTools() {
     scope.view.onMouseDown = onMouseDown;
     scope.view.onMouseMove = onMouseMove;
-    scope.view.onKeyDown = onKeyDown;
+    scope.view.onMouseUp = onMouseUp;
+    
+    const canvas = document.getElementById('editorCanvas');
+    canvas.addEventListener('touchstart', handleTouchStart, { passive: false });
+    canvas.addEventListener('touchmove', handleTouchMove, { passive: false });
+    canvas.addEventListener('touchend', handleTouchEnd, { passive: false });
+  }
+
+  function getEventPoint(event) {
+    if (event.point) return event.point;
+    const touch = event.touches ? event.touches[0] : event.changedTouches[0];
+    const rect = document.getElementById('editorCanvas').getBoundingClientRect();
+    const x = touch.clientX - rect.left;
+    const y = touch.clientY - rect.top;
+    return scope.view.viewToProject(new scope.Point(x, y));
+  }
+
+  function handleTouchStart(event) {
+    event.preventDefault();
+    const point = getEventPoint(event);
+    onMouseDown({ point: point });
+  }
+
+  function handleTouchMove(event) {
+    event.preventDefault();
+    const point = getEventPoint(event);
+    onMouseMove({ point: point });
+  }
+
+  function handleTouchEnd(event) {
+    event.preventDefault();
+    const point = getEventPoint(event);
+    onMouseUp({ point: point });
   }
 
   function onMouseDown(event) {
@@ -213,6 +223,7 @@
         break;
       case 'wheel-place':
         state.wheels.push({ x: snapped.x, y: snapped.y, dia: state.wheelDia, width: state.wheelWidth });
+        pushHistory();
         render();
         break;
       case 'delete':
@@ -233,38 +244,24 @@
       document.getElementById('cursorLength').textContent = len.toFixed(1) + ' mm';
       document.getElementById('cursorAngle').textContent = ang.toFixed(1) + '°';
     }
-    render();
   }
 
-  function onKeyDown(event) {
-    if (event.key === 'escape') {
-      state.drawingState = null;
-      render();
-    } else if (event.key === 'enter' && state.tool === 'polyline' && state.drawingState) {
-      addObject({ type: 'polyline', points: state.drawingState.points });
-      state.drawingState = null;
-      render();
-    }
+  function onMouseUp(event) {
+    // Placeholder untuk future use
   }
 
-  // ============================================================
-  // OBJECTS
-  // ============================================================
   function addObject(obj) {
     state.objects.push(obj);
     pushHistory();
-    updateObjectList();
     updateStatus();
   }
 
   function deleteObjectAt(point) {
-    // Simple hit test
     for (let i = state.objects.length - 1; i >= 0; i--) {
       const obj = state.objects[i];
       if (hitTest(obj, point)) {
         state.objects.splice(i, 1);
         pushHistory();
-        updateObjectList();
         updateStatus();
         return;
       }
@@ -272,7 +269,6 @@
   }
 
   function hitTest(obj, point) {
-    // Simplified hit test
     if (obj.type === 'line') {
       const dist = distanceToLine(point, obj.start, obj.end);
       return dist < 5 / scope.view.zoom;
@@ -291,9 +287,6 @@
     return p.subtract(proj).length;
   }
 
-  // ============================================================
-  // SNAP
-  // ============================================================
   function snapPoint(point) {
     let result = point.clone();
     if (state.snap.grid) {
@@ -301,7 +294,6 @@
       result.y = Math.round(result.y / state.gridSize) * state.gridSize;
     }
     if (state.snap.endpoint) {
-      // Find nearest endpoint
       let minDist = 10 / scope.view.zoom;
       let nearest = null;
       state.objects.forEach(obj => {
@@ -317,23 +309,18 @@
     return result;
   }
 
-  // ============================================================
-  // RENDER
-  // ============================================================
   function render() {
     scope.project.clear();
     if (state.showGrid) drawGrid();
     drawAxes();
     drawObjects();
     drawWheels();
-    drawPreview();
     scope.view.draw();
   }
 
   function drawGrid() {
     const bounds = scope.view.bounds;
     const minorPx = state.gridSize * scope.view.zoom;
-    const majorPx = state.gridSize * 5 * scope.view.zoom;
     if (minorPx < 2) return;
 
     const startX = Math.floor(bounds.left / state.gridSize) * state.gridSize;
@@ -385,7 +372,6 @@
         circle.strokeColor = new scope.Color(0.1, 0.3, 0.7);
         circle.strokeWidth = 1.5;
       } else if (obj.type === 'arc3p') {
-        // Simplified arc rendering
         const path = new scope.Path();
         path.add(obj.points[0]);
         path.add(obj.points[1]);
@@ -408,18 +394,6 @@
     });
   }
 
-  function drawPreview() {
-    if (!state.drawingState) return;
-    const mouse = scope.project.activeLayer.hitTest(scope.view.bounds.center);
-    // Draw preview based on tool
-    if (state.tool === 'line' && state.drawingState.start) {
-      // Preview line will be drawn on mouse move
-    }
-  }
-
-  // ============================================================
-  // HISTORY
-  // ============================================================
   function pushHistory() {
     state.history.push(JSON.stringify({ objects: state.objects, wheels: state.wheels }));
     if (state.history.length > 50) state.history.shift();
@@ -433,7 +407,6 @@
     state.objects = prev.objects;
     state.wheels = prev.wheels;
     render();
-    updateObjectList();
     updateStatus();
   }
 
@@ -444,34 +417,14 @@
     state.objects = next.objects;
     state.wheels = next.wheels;
     render();
-    updateObjectList();
     updateStatus();
   }
 
-  // ============================================================
-  // COMMAND LINE
-  // ============================================================
-  function executeCommand(cmd) {
-    if (!cmd) return;
-    const hist = document.getElementById('cmdHistory');
-    const div = document.createElement('div');
-    div.className = 'cmd-item ok';
-    div.textContent = '✓ ' + cmd;
-    hist.prepend(div);
-    while (hist.children.length > 20) hist.lastChild.remove();
-    // Parse command
-    // ... (implement command parsing like @30<0, etc.)
-  }
-
-  // ============================================================
-  // KEYBOARD
-  // ============================================================
   function initKeyboard() {
     window.addEventListener('keydown', e => {
       if (e.target.tagName === 'INPUT') return;
       if (e.ctrlKey && e.key === 'z') { e.preventDefault(); undo(); }
       else if (e.ctrlKey && e.key === 'y') { e.preventDefault(); redo(); }
-      else if (e.ctrlKey && e.key === 's') { e.preventDefault(); applyToRoboCAD(); }
       else if (e.key === 'l' || e.key === 'L') setTool('line');
       else if (e.key === 'p' || e.key === 'P') setTool('polyline');
       else if (e.key === 'r' || e.key === 'R') setTool('rect');
@@ -480,22 +433,13 @@
       else if (e.key === 's' || e.key === 'S') setTool('select');
       else if (e.key === 'Delete') setTool('delete');
       else if (e.key === 'Escape') { state.drawingState = null; render(); }
-      else if (e.key === 'g' || e.key === 'G') { state.showGrid = !state.showGrid; render(); }
-      else if (e.key === 'f' || e.key === 'F') handleAction('zoom-fit');
-      else if (e.key === '+' || e.key === '=') handleAction('zoom-in');
-      else if (e.key === '-') handleAction('zoom-out');
     });
   }
 
-  // ============================================================
-  // EXPORT & APPLY
-  // ============================================================
   function applyToRoboCAD() {
-    // Convert objects to polyline
     const polyline = objectsToPolyline();
     const wheelPositions = state.wheels.map(w => ({ x: w.x, y: w.y, dia: w.dia, width: w.width }));
     
-    // Send to parent window
     if (window.opener) {
       window.opener.postMessage({
         type: 'chassis-update',
@@ -511,7 +455,6 @@
   }
 
   function objectsToPolyline() {
-    // Convert all objects to single polyline (simplified)
     const pts = [];
     state.objects.forEach(obj => {
       if (obj.type === 'line') {
@@ -526,7 +469,6 @@
         pts.push({ x: obj.x, y: obj.y + obj.h });
         pts.push({ x: obj.x, y: obj.y });
       } else if (obj.type === 'circle') {
-        // Discretize circle
         for (let a = 0; a < 360; a += 5) {
           const rad = a * Math.PI / 180;
           pts.push({ x: obj.center.x + obj.radius * Math.cos(rad), y: obj.center.y + obj.radius * Math.sin(rad) });
@@ -536,43 +478,16 @@
     return pts;
   }
 
-  function exportDXF() {
-    alert('Export DXF — implementasi dengan maker.js');
-  }
-
-  function exportSVG() {
-    alert('Export SVG — implementasi dengan maker.js');
-  }
-
   function mirrorWheels() {
     const mirrored = state.wheels.map(w => ({ x: -w.x, y: w.y, dia: w.dia, width: w.width }));
     state.wheels = state.wheels.concat(mirrored);
+    pushHistory();
     render();
-  }
-
-  // ============================================================
-  // UI UPDATES
-  // ============================================================
-  function updateObjectList() {
-    const list = document.getElementById('objectList');
-    if (!state.objects.length) {
-      list.innerHTML = '<div class="obj-empty">No objects yet</div>';
-      return;
-    }
-    list.innerHTML = state.objects.map((obj, i) => 
-      `<div class="obj-item">${i + 1}. ${obj.type}</div>`
-    ).join('');
   }
 
   function updateStatus() {
     document.getElementById('statusObjects').textContent = state.objects.length;
     document.getElementById('statusWheels').textContent = state.wheels.length;
-    const snaps = [];
-    if (state.snap.grid) snaps.push('Grid');
-    if (state.snap.endpoint) snaps.push('Endpoint');
-    if (state.snap.object) snaps.push('Object');
-    if (state.snap.middle) snaps.push('Middle');
-    document.getElementById('statusSnap').textContent = snaps.join(', ') || 'None';
   }
 
 })();
