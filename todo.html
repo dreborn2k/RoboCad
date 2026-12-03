@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f6fb">
+  <title>Daftar Tugas</title>
+  <style>
+    :root { color-scheme: light; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #172033; background: #f4f6fb; }
+    * { box-sizing: border-box; }
+    body { min-height: 100vh; margin: 0; padding: 48px 16px; }
+    main { width: min(100%, 620px); margin: 0 auto; }
+    .app { padding: clamp(20px, 5vw, 36px); border: 1px solid #e1e6f0; border-radius: 20px; background: #fff; box-shadow: 0 18px 50px #26345412; }
+    h1 { margin: 0; font-size: clamp(1.7rem, 5vw, 2.25rem); letter-spacing: -.04em; }
+    .subtitle { margin: 8px 0 24px; color: #667085; }
+    form { display: flex; gap: 10px; }
+    input, button { font: inherit; }
+    #taskInput { flex: 1; min-width: 0; padding: 12px 14px; border: 1px solid #cfd6e4; border-radius: 10px; }
+    #taskInput:focus { outline: 3px solid #3b82f633; border-color: #3b82f6; }
+    button { border: 0; border-radius: 10px; cursor: pointer; }
+    .add { padding: 0 18px; color: #fff; background: #2563eb; font-weight: 700; }
+    .add:hover { background: #1d4ed8; }
+    .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 22px 0 12px; }
+    .filters { display: flex; gap: 6px; }
+    .filter { padding: 7px 10px; color: #596579; background: transparent; }
+    .filter[aria-pressed="true"] { color: #1d4ed8; background: #eff6ff; font-weight: 700; }
+    #taskCount { color: #667085; font-size: .9rem; white-space: nowrap; }
+    ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+    .task { display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px solid #e7eaf0; border-radius: 12px; }
+    .task input { width: 18px; height: 18px; accent-color: #2563eb; flex: 0 0 auto; }
+    .task-text { flex: 1; overflow-wrap: anywhere; }
+    .task.done .task-text { color: #98a2b3; text-decoration: line-through; }
+    .delete { padding: 7px 9px; color: #b42318; background: #fef3f2; }
+    .delete:hover { background: #fee4e2; }
+    #emptyState { padding: 28px 12px; color: #667085; text-align: center; }
+    .footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; color: #667085; font-size: .85rem; }
+    #clearCompleted { padding: 6px 0; color: #667085; background: none; text-decoration: underline; }
+    #clearCompleted:hover { color: #344054; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+    @media (max-width: 480px) { body { padding: 20px 10px; } form { flex-direction: column; } .add { min-height: 44px; } .toolbar { align-items: flex-start; flex-direction: column; } .footer { align-items: flex-start; flex-direction: column; } }
+  </style>
+</head>
+<body>
+  <main>
+    <section class="app" aria-labelledby="pageTitle">
+      <h1 id="pageTitle">Daftar Tugas</h1>
+      <p class="subtitle">Catat tugasmu. Daftar tersimpan otomatis di perangkat ini.</p>
+      <form id="taskForm">
+        <label class="sr-only" for="taskInput">Tugas baru</label>
+        <input id="taskInput" type="text" maxlength="240" placeholder="Contoh: Selesaikan laporan" autocomplete="off" required>
+        <button class="add" type="submit">Tambah tugas</button>
+      </form>
+      <div class="toolbar">
+        <div class="filters" role="group" aria-label="Filter tugas">
+          <button class="filter" type="button" data-filter="all" aria-pressed="true">Semua</button>
+          <button class="filter" type="button" data-filter="active" aria-pressed="false">Aktif</button>
+          <button class="filter" type="button" data-filter="completed" aria-pressed="false">Selesai</button>
+        </div>
+        <span id="taskCount" aria-live="polite">0 tugas tersisa</span>
+      </div>
+      <ul id="taskList" aria-label="Daftar tugas"></ul>
+      <p id="emptyState">Belum ada tugas. Tambahkan tugas pertamamu di atas.</p>
+      <div class="footer">
+        <span id="storageStatus">Tersimpan otomatis di browser.</span>
+        <button id="clearCompleted" type="button">Hapus tugas selesai</button>
+      </div>
+    </section>
+  </main>
+  <script>
+    (() => {
+      const STORAGE_KEY = "todo-list-v1";
+      const form = document.getElementById("taskForm");
+      const input = document.getElementById("taskInput");
+      const list = document.getElementById("taskList");
+      const emptyState = document.getElementById("emptyState");
+      const taskCount = document.getElementById("taskCount");
+      const storageStatus = document.getElementById("storageStatus");
+      const filters = [...document.querySelectorAll(".filter")];
+      let activeFilter = "all";
+      let tasks = loadTasks();
+
+      function loadTasks() {
+        try {
+          const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+          return Array.isArray(parsed)
+            ? parsed.filter(task => task && typeof task.id === "string" && typeof task.text === "string")
+                .map(task => ({ id: task.id, text: task.text, completed: Boolean(task.completed) }))
+            : [];
+        } catch (error) {
+          storageStatus.textContent = "Penyimpanan lokal tidak tersedia; tugas hanya tersimpan sementara.";
+          return [];
+        }
+      }
+
+      function saveTasks() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+          storageStatus.textContent = "Tersimpan otomatis di browser.";
+        } catch (error) {
+          storageStatus.textContent = "Gagal menyimpan. Periksa pengaturan penyimpanan browser.";
+        }
+      }
+
+      function render() {
+        list.replaceChildren();
+        const visibleTasks = tasks.filter(task => activeFilter === "all" || (activeFilter === "active" ? !task.completed : task.completed));
+        visibleTasks.forEach(task => {
+          const item = document.createElement("li");
+          item.className = `task${task.completed ? " done" : ""}`;
+          const checkbox = document.createElement("input");
+          checkbox.type = "checkbox";
+          checkbox.checked = task.completed;
+          checkbox.setAttribute("aria-label", `Tandai ${task.text} ${task.completed ? "belum selesai" : "selesai"}`);
+          checkbox.addEventListener("change", () => {
+            task.completed = checkbox.checked;
+            saveTasks();
+            render();
+          });
+          const text = document.createElement("span");
+          text.className = "task-text";
+          text.textContent = task.text;
+          const remove = document.createElement("button");
+          remove.className = "delete";
+          remove.type = "button";
+          remove.textContent = "Hapus";
+          remove.setAttribute("aria-label", `Hapus tugas: ${task.text}`);
+          remove.addEventListener("click", () => {
+            tasks = tasks.filter(entry => entry.id !== task.id);
+            saveTasks();
+            render();
+          });
+          item.append(checkbox, text, remove);
+          list.append(item);
+        });
+        const remaining = tasks.filter(task => !task.completed).length;
+        taskCount.textContent = `${remaining} tugas tersisa`;
+        emptyState.hidden = visibleTasks.length > 0;
+        emptyState.textContent = tasks.length === 0
+          ? "Belum ada tugas. Tambahkan tugas pertamamu di atas."
+          : "Tidak ada tugas pada filter ini.";
+        filters.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.filter === activeFilter)));
+      }
+
+      form.addEventListener("submit", event => {
+        event.preventDefault();
+        const text = input.value.trim();
+        if (!text) return;
+        tasks.unshift({ id: `${Date.now()}-${Math.random().toString(36).slice(2)}`, text, completed: false });
+        saveTasks();
+        activeFilter = "all";
+        input.value = "";
+        render();
+        input.focus();
+      });
+
+      filters.forEach(button => button.addEventListener("click", () => {
+        activeFilter = button.dataset.filter;
+        render();
+      }));
+
+      document.getElementById("clearCompleted").addEventListener("click", () => {
+        tasks = tasks.filter(task => !task.completed);
+        saveTasks();
+        render();
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>
