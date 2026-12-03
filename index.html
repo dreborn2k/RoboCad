@@ -343,11 +343,11 @@ input[type="number"],input[type="text"],select{height:36px;font-size:12.5px}
           </div>
           <div class="grid-2">
             <button type="button" class="btn btn-primary" id="wallDrawBtn" onclick="startWallDraw()">＋ Gambar Dinding</button>
-            <button type="button" class="btn" onclick="finishWallDraw()">✓ Selesai</button>
+            <button type="button" class="btn" id="wallFinishBtn" onclick="finishWallDraw()" disabled>✓ Selesai</button>
           </div>
           <div class="grid-2">
-            <button type="button" class="btn" onclick="undoWallPoint()">↶ Hapus Titik</button>
-            <button type="button" class="btn" onclick="cancelWallDraw()">Batal Gambar</button>
+            <button type="button" class="btn" id="wallUndoBtn" onclick="undoWallPoint()" disabled>↶ Hapus Titik</button>
+            <button type="button" class="btn" id="wallCancelBtn" onclick="cancelWallDraw()" disabled>Batal Gambar</button>
           </div>
           <div class="field"><label>Daftar Dinding</label><select id="wallSelect" onchange="selectWall(this.value)"><option value="">Belum ada dinding</option></select></div>
           <div class="grid-2">
@@ -2808,7 +2808,18 @@ function refreshWallSelect(){
   el.value=selectedWallId||"";
 }
 function selectWall(id){selectedWallId=id||null;refreshWallSelect();renderCAD();}
-function updateWallStatus(){const el=$("wallStatus");if(!el)return;el.textContent=wallDrawActive?`Menggambar: ${wallDraftPoints.length} titik. Klik titik berikutnya; tekan Selesai untuk membuat dinding.`:`${verticalWalls.length} dinding tersimpan. ${wallDraftPoints.length?wallDraftPoints.length+" titik draft":""}`;}
+function updateWallStatus(){
+  const el=$("wallStatus");
+  if(el) el.textContent=wallDrawActive
+    ? `MODE GAMBAR AKTIF — ${wallDraftPoints.length} titik. ${wallDraftPoints.length ? `Titik terakhir: X ${wallDraftPoints[wallDraftPoints.length-1].x.toFixed(1)} mm, Y ${wallDraftPoints[wallDraftPoints.length-1].y.toFixed(1)} mm.` : "Klik area tampak atas untuk menempatkan titik pertama."} Tekan Selesai setelah minimal 2 titik.`
+    : `${verticalWalls.length} dinding tersimpan.`;
+  const finish=$("wallFinishBtn"), undo=$("wallUndoBtn"), cancel=$("wallCancelBtn");
+  if(finish) finish.disabled=!(wallDrawActive && wallDraftPoints.length>=2);
+  if(undo) undo.disabled=!(wallDrawActive && wallDraftPoints.length>0);
+  if(cancel) cancel.disabled=!wallDrawActive;
+  const draw=$("wallDrawBtn");
+  if(draw) draw.classList.toggle("active",wallDrawActive);
+}
 function startWallDraw(){
   // Vertical Wall selalu menghubungkan lower dan upper deck.
   // Aktifkan mode sasis tumpuk otomatis agar tombol gambar tidak gagal
@@ -2830,17 +2841,18 @@ function startWallDraw(){
   const drawBtn = $("wallDrawBtn");
   if (drawBtn) drawBtn.classList.add("active");
   updateWallStatus();
+  renderCAD();
   showToast("Mode gambar dinding aktif. Klik minimal 2 titik pada AREA TAMPAK ATAS, lalu tekan Selesai.");
 }
 function finishWallDraw(){
   if(!wallDrawActive)return;
-  wallDrawActive=false;$("wallDrawBtn").classList.remove("active");
+  wallDrawActive=false;
   if(wallDraftPoints.length<2){wallDraftPoints=[];updateWallStatus();showToast("Dinding membutuhkan minimal 2 titik.");renderCAD();return;}
   const n=verticalWalls.length+1,id="wall_"+Date.now();
   verticalWalls.push({id,name:`Wall ${String(n).padStart(2,"0")}`,points:wallDraftPoints.map(p=>({...p})),thickness:Math.max(0.5,parseFloat($("wallThickness").value)||3),clearance:Math.max(0,parseFloat($("wallClearance").value)||0),material:$("wallMaterial").value,radius:Math.max(0,parseFloat($("wallRadius").value)||0),visible:true,fit:"continuous_press",connection:"both_decks"});
   selectedWallId=id;wallDraftPoints=[];refreshWallSelect();updateWallStatus();renderCAD();autoSaveLastState();showToast("Vertical Wall dibuat dan disimpan.");
 }
-function cancelWallDraw(){wallDrawActive=false;wallDraftPoints=[];$("wallDrawBtn").classList.remove("active");updateWallStatus();renderCAD();}
+function cancelWallDraw(){wallDrawActive=false;wallDraftPoints=[];updateWallStatus();renderCAD();}
 function undoWallPoint(){if(wallDrawActive&&wallDraftPoints.length){wallDraftPoints.pop();updateWallStatus();renderCAD();}}
 function deleteSelectedWall(){if(!selectedWall())return;pushUndoSnapshot();verticalWalls=verticalWalls.filter(w=>w.id!==selectedWallId);selectedWallId=verticalWalls.length?verticalWalls[0].id:null;refreshWallSelect();updateWallStatus();renderCAD();autoSaveLastState();}
 function toggleWallVisibility(){const w=selectedWall();if(!w)return;w.visible=w.visible===false;refreshWallSelect();renderCAD();autoSaveLastState();}
@@ -2892,12 +2904,8 @@ canvas.addEventListener("pointerdown", e => {
 
   if (wallDrawActive) {
     e.preventDefault();
-    const last = wallDraftPoints[wallDraftPoints.length-1];
-    if (!last || Math.hypot(wPt.x-last.x,wPt.y-last.y) >= 2) wallDraftPoints.push({x:+wPt.x.toFixed(2),y:+wPt.y.toFixed(2)});
-    const statusEl=$("wallStatus");
-    if(statusEl) statusEl.textContent=`Mode gambar aktif — ${wallDraftPoints.length} titik. Titik terakhir: X ${wPt.x.toFixed(1)} mm, Y ${wPt.y.toFixed(1)} mm. Lanjut klik atau tekan Selesai.`;
-    updateWallStatus(); renderCAD();
-    try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+    view.mode = "none";
+    hideCtxBar();
     return;
   }
   if (hitKey) {
@@ -2919,6 +2927,21 @@ canvas.addEventListener("pointerdown", e => {
   }
   try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
 });
+
+canvas.addEventListener("click", e => {
+  if (!wallDrawActive) return;
+  e.preventDefault();
+  e.stopPropagation();
+  const rect=canvas.getBoundingClientRect();
+  const sx=e.clientX-rect.left, sy=e.clientY-rect.top;
+  const wPt=screenToWorld(sx,sy);
+  const last=wallDraftPoints[wallDraftPoints.length-1];
+  if (!last || Math.hypot(wPt.x-last.x,wPt.y-last.y)>=2) {
+    wallDraftPoints.push({x:+wPt.x.toFixed(2),y:+wPt.y.toFixed(2)});
+  }
+  updateWallStatus();
+  renderCAD();
+}, true);
 
 canvas.addEventListener("pointermove", e => {
   const pt = getCanvasPointerPos(e.clientX, e.clientY), wPt = screenToWorld(pt.x, pt.y), cb = $("cursorBadge");
