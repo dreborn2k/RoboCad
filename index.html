@@ -2854,7 +2854,19 @@ function drawVerticalWallsTop(bp){
     wallStrokePath(w.points,w.thickness,bp?"#0f172a":"#f97316",0.92);
     if(w.id===selectedWallId){const pts=w.points.map(p=>worldToScreen(p.x,p.y));ctx.save();ctx.strokeStyle=bp?"#0284c7":"#fde047";ctx.lineWidth=1.2;ctx.setLineDash([4,3]);ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke();ctx.setLineDash([]);pts.forEach(p=>{ctx.beginPath();ctx.arc(p.x,p.y,3.5,0,Math.PI*2);ctx.fillStyle="#fde047";ctx.fill();});ctx.restore();}
   });
-  if(wallDrawActive&&wallDraftPoints.length){wallStrokePath(wallDraftPoints,Math.max(1,parseFloat($("wallThickness")?.value)||3),"#22d3ee",0.95);}
+  if(wallDrawActive&&wallDraftPoints.length){
+    // Garis draft dan simpul selalu ditampilkan, termasuk setelah klik pertama.
+    if(wallDraftPoints.length>=2) wallStrokePath(wallDraftPoints,Math.max(1,parseFloat($("wallThickness")?.value)||3),"#22d3ee",0.95);
+    ctx.save();
+    ctx.fillStyle="#22d3ee"; ctx.strokeStyle="#082f49"; ctx.lineWidth=1.5;
+    wallDraftPoints.forEach((p,i)=>{
+      const q=worldToScreen(p.x,p.y);
+      ctx.beginPath(); ctx.arc(q.x,q.y,Math.max(5,scaledPx(2.2,5,9)),0,Math.PI*2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle="#ffffff"; ctx.font="bold 10px sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
+      ctx.fillText(String(i+1),q.x,q.y); ctx.fillStyle="#22d3ee";
+    });
+    ctx.restore();
+  }
 }
 
 // --- INTERAKSI MOUSE & TOUCH (PAN, ZOOM, DRAG KOMPONEN + AUTO-HIDE SHEET) ---
@@ -2882,6 +2894,8 @@ canvas.addEventListener("pointerdown", e => {
     e.preventDefault();
     const last = wallDraftPoints[wallDraftPoints.length-1];
     if (!last || Math.hypot(wPt.x-last.x,wPt.y-last.y) >= 2) wallDraftPoints.push({x:+wPt.x.toFixed(2),y:+wPt.y.toFixed(2)});
+    const statusEl=$("wallStatus");
+    if(statusEl) statusEl.textContent=`Mode gambar aktif — ${wallDraftPoints.length} titik. Titik terakhir: X ${wPt.x.toFixed(1)} mm, Y ${wPt.y.toFixed(1)} mm. Lanjut klik atau tekan Selesai.`;
     updateWallStatus(); renderCAD();
     try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
     return;
