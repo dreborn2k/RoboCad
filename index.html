@@ -1785,11 +1785,13 @@ function appendWheelNotchRaw(poly, side, iv) {
   if (rDb > .1) {
     const dOff = rDb * .7071;
     if (side === "R") {
-      if (!startIsOpen) poly.push(...makeDogboneArcPoints(innerX + dOff, yStart + dOff, rDb, -Math.PI / 4, (3 * Math.PI) / 4));
+      // Right-side dogbone must face inward, matching the already-correct left-side relief.
+      if (!startIsOpen) poly.push(...makeDogboneArcPoints(innerX - dOff, yStart + dOff, rDb, -Math.PI / 4, (3 * Math.PI) / 4));
       else poly.push({x:innerX,y:yStart});
-      if (!endIsOpen) poly.push(...makeDogboneArcPoints(innerX + dOff, yEnd - dOff, rDb, -(3 * Math.PI) / 4, Math.PI / 4));
+      if (!endIsOpen) poly.push(...makeDogboneArcPoints(innerX - dOff, yEnd - dOff, rDb, -(3 * Math.PI) / 4, Math.PI / 4));
       else poly.push({x:innerX,y:yEnd});
     } else {
+      // Keep the existing left-side geometry unchanged.
       if (!startIsOpen) poly.push(...makeDogboneArcPoints(innerX - dOff, yStart - dOff, rDb, (3 * Math.PI) / 4, -Math.PI / 4));
       else poly.push({x:innerX,y:yStart});
       if (!endIsOpen) poly.push(...makeDogboneArcPoints(innerX - dOff, yEnd + dOff, rDb, Math.PI / 4, -(3 * Math.PI) / 4));
@@ -1992,6 +1994,20 @@ function getStackedUpperDeckData() {
   yMin = isLf ? lfM.deckBottomY : -L / 2, yMax = isLf ? lfM.deckTopY : L / 2,
   hw = W / 2, wellW = geom.wellWidth || 22, innerRightX = hw - wellW, innerLeftX = -hw + wellW, upperOffsetX = -(W + 42 + 64.4 + 24),
   hasTireNotch = wheelMountPos === "inboard" && (getTireTopHeightAboveDeck() > spacerHeight || wheelDia > spacerHeight) && geom.wheelWells && geom.wheelWells.length > 0;
+  // Imported DXF is the master geometry: deck 2 duplicates the exact same
+  // outline rather than rebuilding a generic rectangle/rounded chassis.
+  if (shape === "custom_dxf" && importedChassisPolygon && importedChassisPolygon.length >= 3) {
+    const upperPoly = importedChassisPolygon.map(p => ({x: upperOffsetX + p.x, y: p.y}));
+    const localSpacers = computeSpacerPoints();
+    return {
+      upperPoly,
+      lowerHoles: localSpacers.map((p, idx) => ({x:p.x,y:p.y,d:spacerHoleDia,isUpper:false,isSpacer:true,spNum:idx+1})),
+      upperHoles: localSpacers.map((p, idx) => ({x:upperOffsetX+p.x,y:p.y,d:spacerHoleDia,isUpper:true,isSpacer:true,spNum:idx+1})),
+      cutouts: [], upperOffsetX, yMin: Math.min(...importedChassisPolygon.map(p=>p.y)),
+      yMax: Math.max(...importedChassisPolygon.map(p=>p.y)), isLf:false, hasTireNotch:false, hasGearboxNotch:false
+    };
+  }
+
   let rawLocalPoly = [];
 
   if (hasTireNotch) {
@@ -2150,7 +2166,7 @@ function getOrthoMetrics() {
   const {L,W,thickness,wheelDia,motor,motorKey,stackedChassis,spacerHeight,shape,role} = state,
   tireElev = getTireElevationMetrics(), gc = tireElev.groundClearance, deckBotZ = gc, deckTopZ = gc + thickness,
   axleZ = deckTopZ + tireElev.axleHeightAboveDeck, wheelTopZ = wheelDia,
-  motorTopZ = motorKey === "tt_motor_vertikal" ? deckTopZ + motor.h : Math.max(deckTopZ + motor.h, axleZ + motor.w / 2),
+  motorTopZ = deckTopZ + motor.h,
   upperDeckTopZ = stackedChassis ? (deckTopZ + spacerHeight + thickness) : deckTopZ,
   maxRobotHeightZ = Math.max(wheelTopZ, motorTopZ, upperDeckTopZ, deckTopZ + 18),
   totalOuterW = Math.max(W, (geom.totalOuterWidth || W)), lfM = shape === "lf_tbone" ? getLfMetrics() : null,
@@ -2380,8 +2396,8 @@ function renderOrthoProjections(om, bp) {
     const wx = dir * (state.independentWheelPos ? geom.wheelCenterXByAxle[0] : wheelCenterX),
     mInner = dir * (W / 2 - (state.wheelMountPos === "inboard" ? geom.wellWidth : 0)),
     mOuter = mInner - dir * motor.l,
-    mZ0 = motorKey === "tt_motor_vertikal" ? frontViewZ0 + deckTopZ : frontViewZ0 + Math.max(deckTopZ, axleZ - motor.w / 2),
-    mZ1 = motorKey === "tt_motor_vertikal" ? frontViewZ0 + motorTopZ : frontViewZ0 + axleZ + motor.w / 2;
+    mZ0 = frontViewZ0 + deckTopZ,
+    mZ1 = frontViewZ0 + motorTopZ;
 
     drawHBox(Math.min(mInner, mOuter), mZ0, Math.max(mInner, mOuter), mZ1, cMotorFill, cMotor, [], 1.2);
     const shX0 = Math.min(mInner, wx), shX1 = Math.max(mInner, wx);
@@ -2428,8 +2444,8 @@ function renderOrthoProjections(om, bp) {
     const wx = dir * (state.independentWheelPos ? geom.wheelCenterXByAxle[geom.wheelCenterXByAxle.length-1] : wheelCenterX),
     mInner = dir * (W / 2 - (state.wheelMountPos === "inboard" ? geom.wellWidth : 0)),
     mOuter = mInner - dir * motor.l,
-    mZ0 = motorKey === "tt_motor_vertikal" ? rearViewZ0 + deckTopZ : rearViewZ0 + Math.max(deckTopZ, axleZ - motor.w / 2),
-    mZ1 = motorKey === "tt_motor_vertikal" ? rearViewZ0 + motorTopZ : rearViewZ0 + axleZ + motor.w / 2;
+    mZ0 = rearViewZ0 + deckTopZ,
+    mZ1 = rearViewZ0 + motorTopZ;
 
     drawHBox(Math.min(mInner, mOuter), mZ0, Math.max(mInner, mOuter), mZ1, cMotorFill, cMotor, [], 1.2);
     const shX0 = Math.min(mInner, wx), shX1 = Math.max(mInner, wx);
@@ -2463,8 +2479,8 @@ function renderOrthoProjections(om, bp) {
 
   if (geom.motorBoxes) {
     geom.motorBoxes.filter(mb => mb.side === "L").forEach(mb => {
-      const mZ0 = motorKey === "tt_motor_vertikal" ? rightViewX0 + deckTopZ : rightViewX0 + Math.max(deckTopZ, axleZ - motor.w / 2),
-      mZ1 = motorKey === "tt_motor_vertikal" ? rightViewX0 + motorTopZ : rightViewX0 + axleZ + motor.w / 2;
+      const mZ0 = rightViewX0 + deckTopZ,
+      mZ1 = rightViewX0 + motorTopZ;
       drawHBox(mZ0, mb.yMin, mZ1, mb.yMax, cMotorFill, cMotor, [], 1.2);
     });
   }
