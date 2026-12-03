@@ -650,14 +650,14 @@ input[type="number"],input[type="text"],select{height:36px;font-size:12.5px}
 <script>
 const $ = id => document.getElementById(id),
 MOTOR_DB = {
-  n20:{name:"N20 Micro Metal",short:"N20",l:24,w:12,h:10,gbLen:9,shaftD:3,holeD:1.8,torqueBase:.7,weight:10,form:"cyl"},
-  ga12_enc:{name:"GA12-N20 Encoder",short:"GA12-Enc",l:32,w:12,h:10,gbLen:10,shaftD:3,holeD:1.8,torqueBase:.8,weight:14,form:"cyl"},
-  jga25_370:{name:"JGA25-370",short:"JGA25-370",l:52,w:25,h:25,gbLen:21,shaftD:4,holeD:3.2,torqueBase:2.5,weight:85,form:"cyl"},
-  jgb37_520:{name:"JGB37-520",short:"JGB37-520",l:65,w:37,h:37,gbLen:26,shaftD:6,holeD:3.2,torqueBase:6.5,weight:155,form:"cyl"},
-  tt_motor_lurus:{name:"TT Kuning Lurus",short:"TT Lurus",l:22.5,w:65,h:18,gbLen:37,shaftD:5.5,holeD:3.2,torqueBase:1.2,weight:30,form:"tt_lurus"},
-  tt_motor_siku:{name:"TT Kuning Siku 90°",short:"TT Siku",l:50.5,w:37,h:18,gbLen:24,shaftD:5.5,holeD:3.2,torqueBase:1.2,weight:32,form:"tt_siku"},
-  tt_motor_vertikal:{name:"TT Kuning Vertikal",short:"TT Vertikal",l:18.7,w:22.3,h:64.4,gbLen:22.3,shaftD:5.5,holeD:3,torqueBase:1.2,weight:32,form:"tt_vertikal"},
-  custom_motor:{name:"Custom Motor",short:"Custom",l:48,w:24,h:24,gbLen:18,shaftD:4,holeD:3.2,torqueBase:2.2,weight:65,form:"cyl"}
+  n20:{name:"N20 Micro Metal",short:"N20",l:24,w:12,h:10,gbLen:9,shaftOffsetZ:5,shaftD:3,holeD:1.8,torqueBase:.7,weight:10,form:"cyl"},
+  ga12_enc:{name:"GA12-N20 Encoder",short:"GA12-Enc",l:32,w:12,h:10,gbLen:10,shaftOffsetZ:5,shaftD:3,holeD:1.8,torqueBase:.8,weight:14,form:"cyl"},
+  jga25_370:{name:"JGA25-370",short:"JGA25-370",l:52,w:25,h:25,gbLen:21,shaftOffsetZ:12.5,shaftD:4,holeD:3.2,torqueBase:2.5,weight:85,form:"cyl"},
+  jgb37_520:{name:"JGB37-520",short:"JGB37-520",l:65,w:37,h:37,gbLen:26,shaftOffsetZ:18.5,shaftD:6,holeD:3.2,torqueBase:6.5,weight:155,form:"cyl"},
+  tt_motor_lurus:{name:"TT Kuning Lurus",short:"TT Lurus",l:22.5,w:65,h:18,gbLen:37,shaftOffsetZ:11.2,shaftD:5.5,holeD:3.2,torqueBase:1.2,weight:30,form:"tt_lurus"},
+  tt_motor_siku:{name:"TT Kuning Siku 90°",short:"TT Siku",l:50.5,w:37,h:18,gbLen:24,shaftOffsetZ:11.2,shaftD:5.5,holeD:3.2,torqueBase:1.2,weight:32,form:"tt_siku"},
+  tt_motor_vertikal:{name:"TT Kuning Vertikal",short:"TT Vertikal",l:18.7,w:22.3,h:64.4,gbLen:22.3,shaftOffsetZ:14.5,shaftD:5.5,holeD:3,torqueBase:1.2,weight:32,form:"tt_vertikal"},
+  custom_motor:{name:"Custom Motor",short:"Custom",l:48,w:24,h:24,gbLen:18,shaftOffsetZ:12,shaftD:4,holeD:3.2,torqueBase:2.2,weight:65,form:"cyl"}
 },
 TIRE_PRESET_DB = {mini_silicone:{dia:32,width:15,type:"silicone"},lf_foam:{dia:34,width:22,type:"foam"},omni_48:{dia:48,width:19,type:"omni"},omni_58:{dia:58,width:26,type:"omni"},yellow_tt:{dia:65,width:26,type:"rubber"}},
 TIRE_DB = {silicone:{name:"Silicone High-Grip",short:"Silicone",mu:.92,color:"#10b981",density:.0012},foam:{name:"Foam Ringan",short:"Foam",mu:.68,color:"#38bdf8",density:.0004},rubber:{name:"Rubber Off-road",short:"Rubber",mu:.8,color:"#94a3b8",density:.0011},omni:{name:"Omni Wheel",short:"Omni",mu:.72,color:"#f59e0b",density:.0013}},
@@ -1447,6 +1447,7 @@ function readInputs() {
     baseMotor.l = parseFloat($("custMotorL").value) || 48;
     baseMotor.w = parseFloat($("custMotorW").value) || 24;
     baseMotor.h = baseMotor.w; baseMotor.gbLen = baseMotor.l * .4;
+    baseMotor.shaftOffsetZ = baseMotor.h / 2;
     baseMotor.shaftD = parseFloat($("custMotorShaft").value) || 4;
   }
   $("motorSpecBox").textContent = mKey === "tt_motor_vertikal"
@@ -1541,9 +1542,21 @@ function readInputs() {
 }
 
 function getTireElevationMetrics() {
-  const {wheelDia,motorKey,thickness} = state, tireR = wheelDia / 2,
-  axleHeightAboveDeck = motorKey === "tt_motor_vertikal" ? 14.5 : (motorKey === "tt_motor_lurus" || motorKey === "tt_motor_siku" ? 11.2 : tireR - Math.max(4, Math.min(10, tireR * .25)) - thickness);
-  return { tireR, axleHeightAboveDeck:+axleHeightAboveDeck.toFixed(1), groundClearance:+(tireR - axleHeightAboveDeck - thickness).toFixed(1), topAboveDeck:+Math.max(0, axleHeightAboveDeck + tireR).toFixed(1) };
+  // Satu datum elevasi untuk seluruh proyeksi: bidang lantai = Z0,
+  // pusat roda = pusat output shaft dinamo = radius roda.
+  const {wheelDia,thickness,motor} = state,
+  tireR = Math.max(1, wheelDia / 2),
+  shaftOffsetAboveDeck = Number.isFinite(motor?.shaftOffsetZ) ? motor.shaftOffsetZ : Math.max(1, motor.h / 2),
+  groundClearance = tireR - shaftOffsetAboveDeck - thickness,
+  axleCenterZ = tireR;
+  return {
+    tireR,
+    shaftOffsetAboveDeck:+shaftOffsetAboveDeck.toFixed(2),
+    axleHeightAboveDeck:+shaftOffsetAboveDeck.toFixed(2),
+    axleCenterZ:+axleCenterZ.toFixed(2),
+    groundClearance:+groundClearance.toFixed(2),
+    topAboveDeck:+(shaftOffsetAboveDeck + tireR).toFixed(2)
+  };
 }
 function getTireTopHeightAboveDeck() { return getTireElevationMetrics().topAboveDeck; }
 function boxesOverlap(a, b, margin = 1) { return !(a.xMax + margin <= b.xMin || a.xMin - margin >= b.xMax || a.yMax + margin <= b.yMin || a.yMin - margin >= b.yMax); }
@@ -2165,7 +2178,7 @@ function getChassisBounds() {
 function getOrthoMetrics() {
   const {L,W,thickness,wheelDia,motor,motorKey,stackedChassis,spacerHeight,shape,role} = state,
   tireElev = getTireElevationMetrics(), gc = tireElev.groundClearance, deckBotZ = gc, deckTopZ = gc + thickness,
-  axleZ = deckTopZ + tireElev.axleHeightAboveDeck, wheelTopZ = wheelDia,
+  axleZ = tireElev.axleCenterZ, wheelCenterZ = tireElev.axleCenterZ, wheelTopZ = wheelDia,
   motorTopZ = deckTopZ + motor.h,
   upperDeckTopZ = stackedChassis ? (deckTopZ + spacerHeight + thickness) : deckTopZ,
   maxRobotHeightZ = Math.max(wheelTopZ, motorTopZ, upperDeckTopZ, deckTopZ + 18),
@@ -2176,7 +2189,7 @@ function getOrthoMetrics() {
   bodyMinX = chassisBounds ? chassisBounds.minX : -W/2, bodyMaxX = chassisBounds ? chassisBounds.maxX : W/2,
   rightViewX0 = -(totalOuterW / 2) - 42 - maxRobotHeightZ,
   frontViewZ0 = bodyMaxY + 56, rearViewZ0 = bodyMinY - 56 - maxRobotHeightZ;
-  return {tireElev,gc,deckBotZ,deckTopZ,axleZ,wheelTopZ,motorTopZ,upperDeckTopZ,maxRobotHeightZ,totalOuterW,bodyMinY,bodyMaxY,bodyMinX,bodyMaxX,bodySpanY:bodyMaxY-bodyMinY,rightViewX0,rightViewX1:rightViewX0+maxRobotHeightZ,rightViewCenterY:(bodyMinY+bodyMaxY)/2,frontViewZ0,frontViewZ1:frontViewZ0+maxRobotHeightZ,rearViewZ0,rearViewZ1:rearViewZ0+maxRobotHeightZ,subViewGap:38};
+  return {tireElev,gc,deckBotZ,deckTopZ,axleZ,wheelCenterZ,wheelTopZ,motorTopZ,upperDeckTopZ,maxRobotHeightZ,totalOuterW,bodyMinY,bodyMaxY,bodyMinX,bodyMaxX,bodySpanY:bodyMaxY-bodyMinY,rightViewX0,rightViewX1:rightViewX0+maxRobotHeightZ,rightViewCenterY:(bodyMinY+bodyMaxY)/2,frontViewZ0,frontViewZ1:frontViewZ0+maxRobotHeightZ,rearViewZ0,rearViewZ1:rearViewZ0+maxRobotHeightZ,subViewGap:38};
 }
 
 function getViewportSize() {
@@ -2332,7 +2345,7 @@ function getWheelCenterXForAxle(ay) {
 }
 
 function renderOrthoProjections(om, bp) {
-  const {gc,deckBotZ,deckTopZ,axleZ,wheelTopZ,motorTopZ,upperDeckTopZ,totalOuterW,bodyMinY,bodyMaxY,bodyMinX,bodyMaxX,rightViewX0,frontViewZ0,rearViewZ0} = om,
+  const {gc,deckBotZ,deckTopZ,axleZ,wheelCenterZ,wheelTopZ,motorTopZ,upperDeckTopZ,totalOuterW,bodyMinY,bodyMaxY,bodyMinX,bodyMaxX,rightViewX0,frontViewZ0,rearViewZ0} = om,
   {W,wheelDia,wheelWidth,motor,motorKey,stackedChassis,spacerHeight,driveType,shape} = state,
   {wheelCenterX,axlesY,elecBoxes} = geom,
   cAxis = bp ? "#94a3b8" : "rgba(148,163,184,0.45)",
@@ -2402,8 +2415,8 @@ function renderOrthoProjections(om, bp) {
     drawHBox(Math.min(mInner, mOuter), mZ0, Math.max(mInner, mOuter), mZ1, cMotorFill, cMotor, [], 1.2);
     const shX0 = Math.min(mInner, wx), shX1 = Math.max(mInner, wx);
     drawHBox(shX0, frontViewZ0 + axleZ - motor.shaftD / 2, shX1, frontViewZ0 + axleZ + motor.shaftD / 2, "rgba(203,213,225,0.4)", bp ? "#334155" : "#cbd5e1", [], 1);
-    drawHBox(wx - wheelWidth / 2, frontViewZ0, wx + wheelWidth / 2, frontViewZ0 + wheelTopZ, cTire, cTireStroke, [], 1.35);
-    drawHBox(wx - wheelWidth * .38, frontViewZ0 + wheelDia * .22, wx + wheelWidth * .38, frontViewZ0 + wheelDia * .78, "rgba(255,255,255,0.08)", cAxis, [], .9);
+    drawHBox(wx - wheelWidth / 2, frontViewZ0 + wheelCenterZ - wheelDia / 2, wx + wheelWidth / 2, frontViewZ0 + wheelCenterZ + wheelDia / 2, cTire, cTireStroke, [], 1.35);
+    drawHBox(wx - wheelWidth * .38, frontViewZ0 + wheelCenterZ - wheelDia * .28, wx + wheelWidth * .38, frontViewZ0 + wheelCenterZ + wheelDia * .28, "rgba(255,255,255,0.08)", cAxis, [], .9);
   });
 
   drawFrontRearElectronics(frontViewZ0, true);
@@ -2450,8 +2463,8 @@ function renderOrthoProjections(om, bp) {
     drawHBox(Math.min(mInner, mOuter), mZ0, Math.max(mInner, mOuter), mZ1, cMotorFill, cMotor, [], 1.2);
     const shX0 = Math.min(mInner, wx), shX1 = Math.max(mInner, wx);
     drawHBox(shX0, rearViewZ0 + axleZ - motor.shaftD / 2, shX1, rearViewZ0 + axleZ + motor.shaftD / 2, "rgba(203,213,225,0.4)", bp ? "#334155" : "#cbd5e1", [], 1);
-    drawHBox(wx - wheelWidth / 2, rearViewZ0, wx + wheelWidth / 2, rearViewZ0 + wheelTopZ, cTire, cTireStroke, [], 1.35);
-    drawHBox(wx - wheelWidth * .38, rearViewZ0 + wheelDia * .22, wx + wheelWidth * .38, rearViewZ0 + wheelDia * .78, "rgba(255,255,255,0.08)", cAxis, [], .9);
+    drawHBox(wx - wheelWidth / 2, rearViewZ0 + wheelCenterZ - wheelDia / 2, wx + wheelWidth / 2, rearViewZ0 + wheelCenterZ + wheelDia / 2, cTire, cTireStroke, [], 1.35);
+    drawHBox(wx - wheelWidth * .38, rearViewZ0 + wheelCenterZ - wheelDia * .28, wx + wheelWidth * .38, rearViewZ0 + wheelCenterZ + wheelDia * .28, "rgba(255,255,255,0.08)", cAxis, [], .9);
   });
 
   drawFrontRearElectronics(rearViewZ0, false);
