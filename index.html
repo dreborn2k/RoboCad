@@ -2810,9 +2810,27 @@ function refreshWallSelect(){
 function selectWall(id){selectedWallId=id||null;refreshWallSelect();renderCAD();}
 function updateWallStatus(){const el=$("wallStatus");if(!el)return;el.textContent=wallDrawActive?`Menggambar: ${wallDraftPoints.length} titik. Klik titik berikutnya; tekan Selesai untuk membuat dinding.`:`${verticalWalls.length} dinding tersimpan. ${wallDraftPoints.length?wallDraftPoints.length+" titik draft":""}`;}
 function startWallDraw(){
-  if(!state || !state.stackedChassis){showToast("Aktifkan Sasis Tumpuk terlebih dahulu agar dinding menghubungkan kedua deck.");return;}
-  pushUndoSnapshot(); wallDraftPoints=[];wallDrawActive=true;view.mode="none";
-  $("wallDrawBtn").classList.add("active");updateWallStatus();showToast("Mode gambar dinding aktif: klik titik-titik jalur pada tampak atas.");
+  // Vertical Wall selalu menghubungkan lower dan upper deck.
+  // Aktifkan mode sasis tumpuk otomatis agar tombol gambar tidak gagal
+  // hanya karena checkbox stackedChassis sebelumnya belum dicentang.
+  const stackedToggle = $("stackedChassis");
+  if (!stackedToggle) { showToast("Kontrol Sasis Tumpuk tidak ditemukan."); return; }
+  if (!stackedToggle.checked) {
+    stackedToggle.checked = true;
+    onParamChange();
+  }
+  if (!state || !state.stackedChassis) {
+    showToast("Sasis tumpuk belum berhasil diaktifkan. Periksa konfigurasi deck.");
+    return;
+  }
+  pushUndoSnapshot();
+  wallDraftPoints = [];
+  wallDrawActive = true;
+  view.mode = "none";
+  const drawBtn = $("wallDrawBtn");
+  if (drawBtn) drawBtn.classList.add("active");
+  updateWallStatus();
+  showToast("Mode gambar dinding aktif. Klik minimal 2 titik pada AREA TAMPAK ATAS, lalu tekan Selesai.");
 }
 function finishWallDraw(){
   if(!wallDrawActive)return;
