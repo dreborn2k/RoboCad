@@ -89,19 +89,17 @@ canvas#glCanvas:active{cursor:grabbing}
 .field{display:flex;flex-direction:column;gap:4px}.field label{font-size:10.5px;font-weight:600;color:var(--text-muted)}.field input,.field select{width:100%;height:32px;background-color:var(--bg-input);border:1px solid var(--border);border-radius:6px;color:var(--text-main);font-size:11.5px;padding:0 8px;outline:none;font-family:var(--font-mono)}
 .field select{font-family:var(--font-sans)}
 .saved-list{max-height:200px;overflow-y:auto;display:flex;flex-direction:column;gap:6px}
-.saved-item{display:flex;align-items:center;justify-content:space-between;gap:8px;background-color:var(--bg-card);border:1px solid var(--border);border-radius:7px;padding:8px 10px}
-.spec-box{background-color:var(--bg-input);border:1px dashed var(--border);border-radius:6px;padding:7px 9px;font-family:var(--font-mono);font-size:10.5px;color:#cbd5e1}
-
-/* MODAL CEK 3D KOMPONEN & PUSH GLB KE GITHUB */
-.calib-modal{width:100%;max-width:850px;background:var(--bg-panel);border:1px solid var(--border);border-radius:12px;box-shadow:0 24px 60px rgba(0,0,0,0.8);display:flex;flex-direction:column;overflow:hidden;max-height:94vh}
-.calib-head{padding:10px 14px;background:#0e1422;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;font-size:13.5px;font-weight:800;gap:8px}
-.calib-body{display:grid;grid-template-columns:1.05fr 1.15fr;gap:12px;padding:12px;overflow-y:auto}
-.calib-preview-wrap{position:relative;background:#080c14;border:1px solid var(--border);border-radius:8px;min-height:330px;display:flex;flex-direction:column;overflow:hidden}
+/* MODAL CEK 3D KOMPONEN & PUSH GLB KE GITHUB PAGES */
+.calib-modal{width:100%;max-width:850px;background:var(--bg-panel);border:1px solid var(--border);border-radius:12px;box-shadow:0 24px 60px rgba(0,0,0,0.8);display:flex;flex-direction:column;overflow:hidden;height:92vh;max-height:92vh}
+.calib-head{padding:10px 14px;background:#0e1422;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;font-size:13.5px;font-weight:800;gap:8px;flex-shrink:0}
+.calib-body{display:grid;grid-template-columns:1.05fr 1.15fr;gap:12px;padding:12px;flex:1;min-height:0;overflow:hidden}
+.calib-preview-wrap{position:relative;background:#080c14;border:1px solid var(--border);border-radius:8px;min-height:240px;height:100%;display:flex;flex-direction:column;overflow:hidden;flex-shrink:0}
 canvas#calibCanvas{width:100%;height:100%;flex:1;display:block;cursor:grab;touch-action:none}
 canvas#calibCanvas:active{cursor:grabbing}
 .calib-badge-info{position:absolute;bottom:8px;left:8px;right:8px;background:rgba(11,15,25,0.9);border:1px solid var(--border);border-radius:6px;padding:6px 8px;font-family:var(--font-mono);font-size:10px;color:#cbd5e1;line-height:1.45;pointer-events:none}
-.calib-controls{display:flex;flex-direction:column;gap:8px}
-.c-group{background:var(--bg-card);border:1px solid var(--border);border-radius:8px;padding:9px;display:flex;flex-direction:column;gap:7px}
+.calib-controls{display:flex;flex-direction:column;gap:8px;overflow-y:auto;min-height:0;padding-right:3px;overscroll-behavior:contain}
+.calib-controls::-webkit-scrollbar{width:5px}.calib-controls::-webkit-scrollbar-thumb{background:#334155;border-radius:4px}
+.c-group{background:var(--bg-card);border:1px solid var(--border);border-radius:8px;padding:9px;display:flex;flex-direction:column;gap:7px;flex-shrink:0}
 .c-title{font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:0.4px;color:var(--accent);display:flex;justify-content:space-between;align-items:center;gap:6px}
 .c-row-2{display:grid;grid-template-columns:1fr 1fr;gap:7px}
 .c-row-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
@@ -113,14 +111,16 @@ canvas#calibCanvas:active{cursor:grabbing}
 .c-rot-btns{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
 .c-mini-btn{height:28px;background:#1e293b;border:1px solid var(--border);border-radius:5px;color:var(--text-main);font-size:11px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:4px}
 .c-mini-btn:hover{background:#334155;border-color:var(--accent)}
-.gh-sync-box{background:rgba(56,189,248,0.08);border:1px solid rgba(56,189,248,0.35);border-radius:7px;padding:8px;display:flex;flex-direction:column;gap:6px}
+.gh-sync-box{background:rgba(56,189,248,0.08);border:1px solid rgba(56,189,248,0.35);border-radius:7px;padding:8px;display:flex;flex-direction:column;gap:6px;flex-shrink:0}
 .asset-save-note{font-size:10px;color:#bae6fd;line-height:1.45}
 .asset-save-note code{background:rgba(0,0,0,0.35);padding:1px 4px;border-radius:3px;font-family:var(--font-mono);color:#38bdf8}
-.calib-foot{padding:10px 14px;background:#0e1422;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.calib-foot{padding:10px 14px;background:#0e1422;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;flex-shrink:0}
 
 @media (max-width:767px){
-  .calib-body{grid-template-columns:1fr}
-  .calib-preview-wrap{min-height:230px}
+  .calib-modal{height:94dvh;max-height:94dvh}
+  .calib-body{display:flex;flex-direction:column;gap:8px;padding:9px;overflow:hidden}
+  .calib-preview-wrap{height:210px;min-height:210px;max-height:210px;flex-shrink:0}
+  .calib-controls{flex:1;min-height:0;overflow-y:auto;padding-bottom:16px}
 }
 
 #toast{position:fixed;top:58px;right:12px;background-color:#0284c7;color:#ffffff;padding:8px 14px;border-radius:7px;font-size:11.5px;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,0.55);opacity:0;transform:translateY(-10px);pointer-events:none;transition:all 0.2s ease;z-index:130}
@@ -386,14 +386,9 @@ canvas#calibCanvas:active{cursor:grabbing}
             </div>
           </div>
           <div class="c-row-3">
-            <div class="c-field"><label>Rot X (°)</label><input type="number" id="modalTfRotX" step="15" value="0" oninput="setSlotTransformProp(activeEditSlot,'rx',parseFloat(this.value)||0)"></div>
-            <div class="c-field"><label>Rot Y (°)</label><input type="number" id="modalTfRotY" step="15" value="0" oninput="setSlotTransformProp(activeEditSlot,'ry',parseFloat(this.value)||0)"></div>
-            <div class="c-field"><label>Rot Z (°)</label><input type="number" id="modalTfRotZ" step="15" value="0" oninput="setSlotTransformProp(activeEditSlot,'rz',parseFloat(this.value)||0)"></div>
-          </div>
-          <div class="c-rot-btns">
-            <button type="button" class="c-mini-btn" onclick="rotateSlotAxis(activeEditSlot,'rx',90)">+90° X</button>
-            <button type="button" class="c-mini-btn" onclick="rotateSlotAxis(activeEditSlot,'ry',90)">+90° Y</button>
-            <button type="button" class="c-mini-btn" onclick="rotateSlotAxis(activeEditSlot,'rz',90)">+90° Z</button>
+            <div class="c-field"><label>Scale X</label><input type="text" inputmode="decimal" id="modalTfScaleX" value="1" placeholder="1.0" oninput="onScaleInputLive(activeEditSlot,'sx',this.value)" onblur="finalizeScaleInput(activeEditSlot,'sx',this)"></div>
+            <div class="c-field"><label>Scale Y</label><input type="text" inputmode="decimal" id="modalTfScaleY" value="1" placeholder="1.0" oninput="onScaleInputLive(activeEditSlot,'sy',this.value)" onblur="finalizeScaleInput(activeEditSlot,'sy',this)"></div>
+            <div class="c-field"><label>Scale Z</label><input type="text" inputmode="decimal" id="modalTfScaleZ" value="1" placeholder="1.0" oninput="onScaleInputLive(activeEditSlot,'sz',this.value)" onblur="finalizeScaleInput(activeEditSlot,'sz',this)"></div>
           </div>
           <div class="c-row-3">
             <div class="c-field"><label>Scale X</label><input type="number" id="modalTfScaleX" min="0.1" max="5" step="0.05" value="1" oninput="setSlotAxisScale(activeEditSlot,'sx',parseFloat(this.value)||1)"></div>
@@ -1894,9 +1889,9 @@ function syncModalTfUI() {
   if ($("modalTfRotX")) $("modalTfRotX").value = tf.rx;
   if ($("modalTfRotY")) $("modalTfRotY").value = tf.ry;
   if ($("modalTfRotZ")) $("modalTfRotZ").value = tf.rz;
-  if ($("modalTfScaleX")) $("modalTfScaleX").value = tf.sx || 1;
-  if ($("modalTfScaleY")) $("modalTfScaleY").value = tf.sy || 1;
-  if ($("modalTfScaleZ")) $("modalTfScaleZ").value = tf.sz || 1;
+  if ($("modalTfScaleX") && document.activeElement !== $("modalTfScaleX")) $("modalTfScaleX").value = tf.sx ?? 1;
+  if ($("modalTfScaleY") && document.activeElement !== $("modalTfScaleY")) $("modalTfScaleY").value = tf.sy ?? 1;
+  if ($("modalTfScaleZ") && document.activeElement !== $("modalTfScaleZ")) $("modalTfScaleZ").value = tf.sz ?? 1;
   if ($("modalTfPosX")) $("modalTfPosX").value = tf.px;
   if ($("modalTfPosY")) $("modalTfPosY").value = tf.py;
   if ($("modalTfPosZ")) $("modalTfPosZ").value = tf.pz;
@@ -1912,9 +1907,38 @@ function setSlotTransformProp(slotKey, prop, val) {
   renderCalibPreview();
 }
 
+function parseDecimalInput(rawStr) {
+  const clean = String(rawStr ?? "").replace(",", ".").trim();
+  if (clean === "" || clean === "." || clean === "-" || clean === "-.") return null;
+  const num = parseFloat(clean);
+  return Number.isFinite(num) ? num : null;
+}
+
+function onScaleInputLive(slotKey, axisProp, rawVal) {
+  if (!slotTransforms[slotKey]) return;
+  const parsed = parseDecimalInput(rawVal);
+  if (parsed === null || parsed <= 0) return;
+  const clamped = Math.max(0.05, Math.min(10, parsed));
+  slotTransforms[slotKey][axisProp] = clamped;
+  persistCalibProfiles();
+  if (loadedDesign) buildRobot3D(loadedDesign);
+  renderCalibPreview();
+}
+
+function finalizeScaleInput(slotKey, axisProp, inputEl) {
+  if (!slotTransforms[slotKey]) return;
+  const parsed = parseDecimalInput(inputEl.value);
+  const finalVal = (parsed !== null && parsed > 0) ? Math.max(0.05, Math.min(10, parsed)) : (slotTransforms[slotKey][axisProp] || 1);
+  slotTransforms[slotKey][axisProp] = finalVal;
+  inputEl.value = String(finalVal);
+  persistCalibProfiles();
+  if (loadedDesign) buildRobot3D(loadedDesign);
+  renderCalibPreview();
+}
+
 function setSlotAxisScale(slotKey, axisProp, val) {
   if (!slotTransforms[slotKey]) return;
-  slotTransforms[slotKey][axisProp] = Math.max(0.1, Math.min(5, val || 1));
+  slotTransforms[slotKey][axisProp] = Math.max(0.05, Math.min(10, val || 1));
   persistCalibProfiles();
   syncModalTfUI();
   if (loadedDesign) buildRobot3D(loadedDesign);
