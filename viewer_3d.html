@@ -2071,13 +2071,24 @@ async function handleCustom3DPartUpload(event) {
       showToast("⏳ Mengonversi file STEP ke mesh 3D...");
       if (!occtInstancePromise && typeof occtimportjs === "function") occtInstancePromise = occtimportjs();
       const occt = await occtInstancePromise;
-      const res = occt.ReadStepFile(new Uint8Array(buf), null);
+      const stepBytes = new Uint8Array(buf);
+      let res;
+      try {
+        res = occt.ReadStepFile(stepBytes);
+      } catch (e1) {
+        res = occt.ReadStepFile(stepBytes, null);
+      }
+      if (!res || !res.success || !Array.isArray(res.meshes) || !res.meshes.length) {
+        throw new Error("Mesh kosong atau format STEP tidak didukung.");
+      }
       const grp = new THREE.Group();
-      (res.meshes || []).forEach(m => {
+      res.meshes.forEach(m => {
+        if (!m.attributes || !m.attributes.position) return;
         const g = new THREE.BufferGeometry();
         g.setAttribute("position", new THREE.Float32BufferAttribute(m.attributes.position.array, 3));
         if (m.attributes.normal) g.setAttribute("normal", new THREE.Float32BufferAttribute(m.attributes.normal.array, 3));
         if (m.index) g.setIndex(new THREE.BufferAttribute(new Uint32Array(m.index.array), 1));
+        if (!m.attributes.normal) g.computeVertexNormals();
         const col = m.color ? new THREE.Color(m.color[0], m.color[1], m.color[2]) : new THREE.Color(0x94a3b8);
         grp.add(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: col, roughness: 0.4, metalness: 0.5 })));
       });
@@ -2091,7 +2102,8 @@ async function handleCustom3DPartUpload(event) {
       showToast(`✅ STEP ${file.name} berhasil dipasang!`);
     }
   } catch (err) {
-    showToast("⚠️ Gagal memproses file 3D.");
+    console.error("Error memuat 3D:", err);
+    showToast(`⚠️ Gagal memuat 3D: ${err && err.message ? err.message : "Format tidak valid"}`);
   } finally {
     event.target.value = "";
   }
