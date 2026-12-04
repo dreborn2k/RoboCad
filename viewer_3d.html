@@ -89,6 +89,9 @@ canvas#glCanvas:active{cursor:grabbing}
 .field{display:flex;flex-direction:column;gap:4px}.field label{font-size:10.5px;font-weight:600;color:var(--text-muted)}.field input,.field select{width:100%;height:32px;background-color:var(--bg-input);border:1px solid var(--border);border-radius:6px;color:var(--text-main);font-size:11.5px;padding:0 8px;outline:none;font-family:var(--font-mono)}
 .field select{font-family:var(--font-sans)}
 .saved-list{max-height:200px;overflow-y:auto;display:flex;flex-direction:column;gap:6px}
+.saved-item{display:flex;align-items:center;justify-content:space-between;gap:8px;background-color:var(--bg-card);border:1px solid var(--border);border-radius:7px;padding:7px 9px}
+.spec-box{background-color:var(--bg-input);border:1px dashed var(--border);border-radius:6px;padding:7px 9px;font-family:var(--font-mono);font-size:10.5px;color:#cbd5e1;line-height:1.45}
+
 /* MODAL CEK 3D KOMPONEN & PUSH GLB KE GITHUB PAGES */
 .calib-modal{width:100%;max-width:850px;background:var(--bg-panel);border:1px solid var(--border);border-radius:12px;box-shadow:0 24px 60px rgba(0,0,0,0.8);display:flex;flex-direction:column;overflow:hidden;height:92vh;max-height:92vh}
 .calib-head{padding:10px 14px;background:#0e1422;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;font-size:13.5px;font-weight:800;gap:8px;flex-shrink:0}
@@ -344,7 +347,7 @@ canvas#calibCanvas:active{cursor:grabbing}
         <canvas id="calibCanvas"></canvas>
         <div class="calib-badge-info" id="calibDimNote">
           Kotak Biru (Dimension Box): <b>Body Motor 52 × 25 × 25 mm</b><br>
-          Sesuaikan Skala/Rotasi agar model pas di dalam kotak acuan.
+          Sesuaikan Rotasi, Skala &amp; Offset agar model pas di dalam kotak acuan.
         </div>
       </div>
 
@@ -386,19 +389,37 @@ canvas#calibCanvas:active{cursor:grabbing}
             </div>
           </div>
           <div class="c-row-3">
+            <div class="c-field">
+              <label>Rotate X (°)</label>
+              <div style="display:flex;gap:4px;">
+                <input type="number" id="modalTfRotX" step="15" value="0" oninput="setSlotTransformProp(activeEditSlot,'rx',parseFloat(this.value)||0)">
+                <button type="button" class="c-mini-btn" style="height:32px;padding:0 6px;flex-shrink:0;" onclick="rotateSlotAxis(activeEditSlot,'rx',90)" title="Putar X +90°">+90°</button>
+              </div>
+            </div>
+            <div class="c-field">
+              <label>Rotate Y (°)</label>
+              <div style="display:flex;gap:4px;">
+                <input type="number" id="modalTfRotY" step="15" value="0" oninput="setSlotTransformProp(activeEditSlot,'ry',parseFloat(this.value)||0)">
+                <button type="button" class="c-mini-btn" style="height:32px;padding:0 6px;flex-shrink:0;" onclick="rotateSlotAxis(activeEditSlot,'ry',90)" title="Putar Y +90°">+90°</button>
+              </div>
+            </div>
+            <div class="c-field">
+              <label>Rotate Z (°)</label>
+              <div style="display:flex;gap:4px;">
+                <input type="number" id="modalTfRotZ" step="15" value="0" oninput="setSlotTransformProp(activeEditSlot,'rz',parseFloat(this.value)||0)">
+                <button type="button" class="c-mini-btn" style="height:32px;padding:0 6px;flex-shrink:0;" onclick="rotateSlotAxis(activeEditSlot,'rz',90)" title="Putar Z +90°">+90°</button>
+              </div>
+            </div>
+          </div>
+          <div class="c-row-3">
             <div class="c-field"><label>Scale X</label><input type="text" inputmode="decimal" id="modalTfScaleX" value="1" placeholder="1.0" oninput="onScaleInputLive(activeEditSlot,'sx',this.value)" onblur="finalizeScaleInput(activeEditSlot,'sx',this)"></div>
             <div class="c-field"><label>Scale Y</label><input type="text" inputmode="decimal" id="modalTfScaleY" value="1" placeholder="1.0" oninput="onScaleInputLive(activeEditSlot,'sy',this.value)" onblur="finalizeScaleInput(activeEditSlot,'sy',this)"></div>
             <div class="c-field"><label>Scale Z</label><input type="text" inputmode="decimal" id="modalTfScaleZ" value="1" placeholder="1.0" oninput="onScaleInputLive(activeEditSlot,'sz',this.value)" onblur="finalizeScaleInput(activeEditSlot,'sz',this)"></div>
           </div>
           <div class="c-row-3">
-            <div class="c-field"><label>Scale X</label><input type="number" id="modalTfScaleX" min="0.1" max="5" step="0.05" value="1" oninput="setSlotAxisScale(activeEditSlot,'sx',parseFloat(this.value)||1)"></div>
-            <div class="c-field"><label>Scale Y</label><input type="number" id="modalTfScaleY" min="0.1" max="5" step="0.05" value="1" oninput="setSlotAxisScale(activeEditSlot,'sy',parseFloat(this.value)||1)"></div>
-            <div class="c-field"><label>Scale Z</label><input type="number" id="modalTfScaleZ" min="0.1" max="5" step="0.05" value="1" oninput="setSlotAxisScale(activeEditSlot,'sz',parseFloat(this.value)||1)"></div>
-          </div>
-          <div class="c-row-3">
-            <div class="c-field"><label>Offset X</label><input type="number" id="modalTfPosX" step="0.5" value="0" oninput="setSlotTransformProp(activeEditSlot,'px',parseFloat(this.value)||0)"></div>
-            <div class="c-field"><label>Offset Y</label><input type="number" id="modalTfPosY" step="0.5" value="0" oninput="setSlotTransformProp(activeEditSlot,'py',parseFloat(this.value)||0)"></div>
-            <div class="c-field"><label>Offset Z</label><input type="number" id="modalTfPosZ" step="0.5" value="0" oninput="setSlotTransformProp(activeEditSlot,'pz',parseFloat(this.value)||0)"></div>
+            <div class="c-field"><label>Offset X (mm)</label><input type="number" id="modalTfPosX" step="0.5" value="0" oninput="setSlotTransformProp(activeEditSlot,'px',parseFloat(this.value)||0)"></div>
+            <div class="c-field"><label>Offset Y (mm)</label><input type="number" id="modalTfPosY" step="0.5" value="0" oninput="setSlotTransformProp(activeEditSlot,'py',parseFloat(this.value)||0)"></div>
+            <div class="c-field"><label>Offset Z (mm)</label><input type="number" id="modalTfPosZ" step="0.5" value="0" oninput="setSlotTransformProp(activeEditSlot,'pz',parseFloat(this.value)||0)"></div>
           </div>
         </div>
 
@@ -1881,20 +1902,20 @@ function syncModalTfUI() {
   if ($("modalTfCountBadge")) $("modalTfCountBadge").textContent = cnt > 1 ? `${cnt}× Unit Ukuran Sama` : "1× Unit";
   if ($("calibFileNameLabel")) $("calibFileNameLabel").textContent = activeFile ? activeFile.name : "Pilih File 3D...";
   if ($("calibDimNote")) {
-    $("calibDimNote").innerHTML = `Kotak Biru (Dimension Box): <b>${refDims.note}</b><br>Sesuaikan Skala/Rotasi agar model pas di dalam kotak acuan.`;
+    $("calibDimNote").innerHTML = `Kotak Biru (Dimension Box): <b>${refDims.note}</b><br>Sesuaikan Rotasi, Skala &amp; Offset agar model pas di dalam kotak acuan.`;
   }
   const repoFile = `assets/${getTargetRepoAssetFilename(activeEditSlot)}`;
   if ($("calibTargetRepoFile")) $("calibTargetRepoFile").textContent = repoFile;
 
-  if ($("modalTfRotX")) $("modalTfRotX").value = tf.rx;
-  if ($("modalTfRotY")) $("modalTfRotY").value = tf.ry;
-  if ($("modalTfRotZ")) $("modalTfRotZ").value = tf.rz;
+  if ($("modalTfRotX") && document.activeElement !== $("modalTfRotX")) $("modalTfRotX").value = tf.rx;
+  if ($("modalTfRotY") && document.activeElement !== $("modalTfRotY")) $("modalTfRotY").value = tf.ry;
+  if ($("modalTfRotZ") && document.activeElement !== $("modalTfRotZ")) $("modalTfRotZ").value = tf.rz;
   if ($("modalTfScaleX") && document.activeElement !== $("modalTfScaleX")) $("modalTfScaleX").value = tf.sx ?? 1;
   if ($("modalTfScaleY") && document.activeElement !== $("modalTfScaleY")) $("modalTfScaleY").value = tf.sy ?? 1;
   if ($("modalTfScaleZ") && document.activeElement !== $("modalTfScaleZ")) $("modalTfScaleZ").value = tf.sz ?? 1;
-  if ($("modalTfPosX")) $("modalTfPosX").value = tf.px;
-  if ($("modalTfPosY")) $("modalTfPosY").value = tf.py;
-  if ($("modalTfPosZ")) $("modalTfPosZ").value = tf.pz;
+  if ($("modalTfPosX") && document.activeElement !== $("modalTfPosX")) $("modalTfPosX").value = tf.px;
+  if ($("modalTfPosY") && document.activeElement !== $("modalTfPosY")) $("modalTfPosY").value = tf.py;
+  if ($("modalTfPosZ") && document.activeElement !== $("modalTfPosZ")) $("modalTfPosZ").value = tf.pz;
 }
 
 function setSlotTransformProp(slotKey, prop, val) {
