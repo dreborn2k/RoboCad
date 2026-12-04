@@ -109,12 +109,14 @@ canvas#glCanvas:active{cursor:grabbing}
 /* DROPDOWN PANELS */
 .dropdown-panel{
   position:absolute;top:40px;
-  min-width:225px;max-width:275px;
+  min-width:235px;max-width:285px;max-height:76vh;overflow-y:auto;
   background-color:rgba(17,24,39,0.97);backdrop-filter:blur(12px);
   border:1px solid var(--border);border-radius:10px;
   padding:8px;display:none;flex-direction:column;gap:5px;
   box-shadow:0 16px 40px rgba(0,0,0,0.75);z-index:50;
 }
+.dropdown-panel::-webkit-scrollbar{width:4px}
+.dropdown-panel::-webkit-scrollbar-thumb{background:#334155;border-radius:4px}
 .dropdown-panel.open{display:flex}
 .dropdown-panel.align-left{left:0}
 .dropdown-panel.align-right{right:0}
@@ -125,7 +127,7 @@ canvas#glCanvas:active{cursor:grabbing}
 }
 .drop-sep{height:1px;background-color:var(--border);margin:2px 0}
 .drop-item{
-  width:100%;height:31px;padding:0 8px;
+  width:100%;height:30px;min-height:30px;padding:0 8px;
   background:transparent;border:1px solid transparent;border-radius:6px;
   color:var(--text-main);font-size:11.5px;font-weight:600;
   display:flex;align-items:center;justify-content:space-between;gap:8px;
@@ -336,19 +338,18 @@ canvas#glCanvas:active{cursor:grabbing}
       </div>
     </div>
 
-    <!-- 2. MATERIAL & AKRILIK -->
+    <!-- 2. MATERIAL & WARNA (CHASIS UTAMA + DINDING) -->
     <div class="drop-pill-wrap">
-      <button type="button" class="drop-pill-btn" id="pillMaterial" onclick="toggleDropMenu('menuMaterial', this, event)">🧱 <span id="lblActiveMat">Akrilik</span> ▾</button>
+      <button type="button" class="drop-pill-btn" id="pillMaterial" onclick="toggleDropMenu('menuMaterial', this, event)">🎨 <span id="lblActiveMat">Material &amp; Warna</span> ▾</button>
       <div class="dropdown-panel align-left" id="menuMaterial">
-        <div class="drop-sec-title">Material Plat Sasis</div>
+        <div class="drop-sec-title">1. Material Chasis Utama</div>
         <button type="button" class="drop-item active" id="mat_acrylic" onclick="selectChassisMaterial('acrylic','Akrilik')"><span>💎 Akrilik Bening (Tinted)</span><span class="check-badge">✓</span></button>
         <button type="button" class="drop-item" id="mat_acrylic_solid" onclick="selectChassisMaterial('acrylic_solid','Akrilik Solid')"><span>🎨 Akrilik Solid</span><span class="check-badge"></span></button>
         <button type="button" class="drop-item" id="mat_carbon" onclick="selectChassisMaterial('carbon','Carbon')"><span>⬛ Carbon Fiber / G10</span><span class="check-badge"></span></button>
         <button type="button" class="drop-item" id="mat_fr4" onclick="selectChassisMaterial('fr4','FR4 PCB')"><span>🟩 FR4 PCB Hijau</span><span class="check-badge"></span></button>
         <button type="button" class="drop-item" id="mat_alu" onclick="selectChassisMaterial('alu','Aluminium')"><span>⬜ Aluminium Brushed</span><span class="check-badge"></span></button>
-        <div class="drop-sep"></div>
-        <div class="drop-sec-title">Warna Akrilik</div>
-        <div class="swatch-grid">
+        <div class="drop-sec-title" style="margin-top:2px;">Warna Chasis Utama</div>
+        <div class="swatch-grid" id="chassisSwatchGrid">
           <button type="button" class="swatch-circle active" style="background:#0ea5e9" onclick="setAcrylicColor('#0ea5e9',this)" title="Cyan Biru"></button>
           <button type="button" class="swatch-circle" style="background:#ef4444" onclick="setAcrylicColor('#ef4444',this)" title="Merah"></button>
           <button type="button" class="swatch-circle" style="background:#10b981" onclick="setAcrylicColor('#10b981',this)" title="Hijau"></button>
@@ -357,9 +358,28 @@ canvas#glCanvas:active{cursor:grabbing}
           <button type="button" class="swatch-circle" style="background:#1e293b" onclick="setAcrylicColor('#1e293b',this)" title="Hitam Smoke"></button>
         </div>
         <div class="custom-color-row">
-          <span>Warna Kustom:</span>
+          <span>Warna Chasis Kustom:</span>
           <input type="color" id="acrylicColorPicker" value="#0ea5e9" oninput="setAcrylicColor(this.value,null)">
         </div>
+
+        <div class="drop-sep" style="margin:4px 0;"></div>
+
+        <div class="drop-sec-title">2. Warna &amp; Bahan Dinding</div>
+        <button type="button" class="drop-item active" id="wallMode_sync" onclick="setWallColorMode('sync')"><span>🔗 Ikuti Warna Editor 2D</span><span class="check-badge">✓</span></button>
+        <button type="button" class="drop-item" id="wallMode_custom" onclick="setWallColorMode('custom')"><span>🎨 Warna Kustom 3D</span><span class="check-badge"></span></button>
+        <div class="swatch-grid" id="wallSwatchGrid">
+          <button type="button" class="swatch-circle active" style="background:#10b981" onclick="setWallColor3D('#10b981',this)" title="Hijau Emerald"></button>
+          <button type="button" class="swatch-circle" style="background:#38bdf8" onclick="setWallColor3D('#38bdf8',this)" title="Biru Cyan"></button>
+          <button type="button" class="swatch-circle" style="background:#ef4444" onclick="setWallColor3D('#ef4444',this)" title="Merah"></button>
+          <button type="button" class="swatch-circle" style="background:#f59e0b" onclick="setWallColor3D('#f59e0b',this)" title="Oranye Amber"></button>
+          <button type="button" class="swatch-circle" style="background:#e2e8f0" onclick="setWallColor3D('#e2e8f0',this)" title="Putih / Bening"></button>
+          <button type="button" class="swatch-circle" style="background:#1e293b" onclick="setWallColor3D('#1e293b',this)" title="Hitam Smoke"></button>
+        </div>
+        <div class="custom-color-row">
+          <span>Warna Dinding Kustom:</span>
+          <input type="color" id="wallColorPicker3D" value="#10b981" oninput="setWallColor3D(this.value,null)">
+        </div>
+        <button type="button" class="drop-item active" id="itemWallTrans" onclick="toggleWallTranslucent()"><span>💎 Dinding Transparan</span><span class="check-badge" id="badgeWallTrans">ON</span></button>
       </div>
     </div>
 
@@ -460,6 +480,9 @@ const opts = {
 
 let currentMatKey = "acrylic";
 let customAcrylicHex = "#0ea5e9";
+let wallColorMode = "sync"; // 'sync' | 'custom'
+let customWallHex3D = "#10b981";
+let wallTranslucent3D = true;
 let currentStudioKey = "studio";
 let currentBgKey = "dark";
 let explodeDist = 0;
@@ -879,7 +902,7 @@ function createMotorMesh(motorKey, side, wheelCenterX, mountEdgeX, flipDir = 1) 
 }
 
 const WALL_MAT_STYLES = {
-  acrylic: { color: 0x38bdf8, opacity: 0.58, transparent: true, roughness: 0.16, metalness: 0.08, edge: 0xe0f2fe },
+  acrylic: { color: 0x10b981, opacity: 0.58, transparent: true, roughness: 0.16, metalness: 0.08, edge: 0xe0f2fe },
   plywood: { color: 0xd97706, opacity: 1.0, transparent: false, roughness: 0.78, metalness: 0.05, edge: 0xfef3c7 },
   "3dprint": { color: 0x334155, opacity: 1.0, transparent: false, roughness: 0.52, metalness: 0.15, edge: 0x94a3b8 }
 };
@@ -1011,7 +1034,7 @@ function computeWallSlotLayout(p0, p1, wallThick, clearance, deckThick, wallH, j
   }
 
   tabs.forEach(tb => {
-    const s0 = Math.max(0, tb.tStart - clearance), s1 = Math.min(len, tb.tEnd + clearance), hw = slotW / 2;
+    const s0 = Math.max(0, tb.tStart - clearance), s1 = Math.min(len, tb.tEnd + clearance), hw = (slotW / 2);
     slotPolys.push([
       { x: p0.x + ux * s0 - nx * hw, y: p0.y + uy * s0 - ny * hw },
       { x: p0.x + ux * s1 - nx * hw, y: p0.y + uy * s1 - ny * hw },
@@ -1074,11 +1097,17 @@ function buildVerticalWallsGroup(walls, deckTopY, deckThick, explodeGap = 0) {
     if (w.visible === false || !Array.isArray(w.points) || w.points.length < 2) return;
     const thick = parseFloat(w.thickness) || 3, clear = parseFloat(w.clearance) || 0.2, wallH = parseFloat(w.height) || 25, jType = w.jointType || "tslot";
     const mStyle = WALL_MAT_STYLES[w.material] || WALL_MAT_STYLES.acrylic;
+    const activeHex = wallColorMode === "custom" ? customWallHex3D : (w.color || null);
+    const wallColorObj = activeHex ? new THREE.Color(activeHex) : new THREE.Color(mStyle.color);
+    const edgeColorObj = activeHex ? wallColorObj.clone().lerp(new THREE.Color(0xffffff), 0.5) : new THREE.Color(mStyle.edge);
     const mat = new THREE.MeshStandardMaterial({
-      color: mStyle.color, opacity: mStyle.opacity, transparent: mStyle.transparent,
-      roughness: mStyle.roughness, metalness: mStyle.metalness
+      color: wallColorObj,
+      opacity: wallTranslucent3D ? 0.62 : 1.0,
+      transparent: wallTranslucent3D,
+      roughness: wallTranslucent3D ? 0.16 : 0.36,
+      metalness: 0.08
     });
-    const edgeMat = new THREE.LineBasicMaterial({ color: mStyle.edge });
+    const edgeMat = new THREE.LineBasicMaterial({ color: edgeColorObj });
 
     for (let i = 0; i < w.points.length - 1; i++) {
       const p0 = w.points[i], p1 = w.points[i + 1];
@@ -1357,7 +1386,7 @@ function rebuild3DRobot(payload) {
 }
 
 /* ============================================================================
-   MENU ACTIONS: TAMPILAN, MATERIAL, STUDIO, LATAR, CLOUD & SNAPSHOT
+   MENU ACTIONS: TAMPILAN, MATERIAL & WARNA (CHASIS + DINDING), STUDIO, LATAR
    ============================================================================ */
 function syncToggleUI(itemId, badgeId, isOn) {
   const item = $(itemId), badge = $(badgeId);
@@ -1412,13 +1441,40 @@ function selectChassisMaterial(matKey, shortLabel) {
 function setAcrylicColor(hexVal, swatchEl) {
   customAcrylicHex = hexVal;
   if ($("acrylicColorPicker")) $("acrylicColorPicker").value = hexVal;
-  document.querySelectorAll(".swatch-circle").forEach(s => s.classList.remove("active"));
+  document.querySelectorAll("#chassisSwatchGrid .swatch-circle").forEach(s => s.classList.remove("active"));
   if (swatchEl) swatchEl.classList.add("active");
   if (currentMatKey !== "acrylic" && currentMatKey !== "acrylic_solid") {
     selectChassisMaterial("acrylic", "Akrilik");
   } else if (loadedDesign) {
     rebuild3DRobot(loadedDesign);
   }
+}
+
+function setWallColorMode(mode) {
+  wallColorMode = mode === "custom" ? "custom" : "sync";
+  ["sync", "custom"].forEach(k => {
+    const el = $("wallMode_" + k);
+    if (!el) return;
+    const isAct = k === wallColorMode;
+    el.classList.toggle("active", isAct);
+    const b = el.querySelector(".check-badge");
+    if (b) b.textContent = isAct ? "✓" : "";
+  });
+  if (loadedDesign) rebuild3DRobot(loadedDesign);
+}
+
+function setWallColor3D(hexVal, swatchEl) {
+  customWallHex3D = hexVal;
+  if ($("wallColorPicker3D")) $("wallColorPicker3D").value = hexVal;
+  document.querySelectorAll("#wallSwatchGrid .swatch-circle").forEach(s => s.classList.remove("active"));
+  if (swatchEl) swatchEl.classList.add("active");
+  setWallColorMode("custom");
+}
+
+function toggleWallTranslucent() {
+  wallTranslucent3D = !wallTranslucent3D;
+  syncToggleUI("itemWallTrans", "badgeWallTrans", wallTranslucent3D);
+  if (loadedDesign) rebuild3DRobot(loadedDesign);
 }
 
 function selectStudioPreset(studioKey, label) {

@@ -74,6 +74,12 @@ input[type="number"],input[type="text"],input[type="password"],select{width:100%
 select,input[type="text"],input[type="password"]{font-family:var(--font-sans)}
 input[type="number"]:focus,input[type="text"]:focus,input[type="password"]:focus,select:focus{border-color:var(--accent)}
 input[type="range"]{width:100%;height:26px;accent-color:var(--accent);cursor:pointer}
+.color-picker-row{display:flex;align-items:center;gap:6px;width:100%}
+.color-swatch-strip{display:flex;align-items:center;gap:4px;flex:1}
+.wall-swatch{width:22px;height:22px;border-radius:50%;border:2px solid rgba(255,255,255,0.25);cursor:pointer;flex-shrink:0;transition:transform 0.12s,border-color 0.12s}
+.wall-swatch:hover{transform:scale(1.12);border-color:#fff}
+.wall-swatch.active{border-color:#fff;box-shadow:0 0 0 2px var(--accent)}
+input[type="color"].wall-color-input{width:34px;height:30px;padding:1px;background:var(--bg-input);border:1px solid var(--border);border-radius:6px;cursor:pointer;flex-shrink:0}
 .stepper-wrap{display:flex;align-items:stretch;width:100%;background-color:var(--bg-input);border:1px solid var(--border);border-radius:6px;overflow:hidden}
 .stepper-wrap:focus-within{border-color:var(--accent)}
 .stepper-wrap input[type="number"]{border:none;border-radius:0;text-align:center;padding:0 2px;min-width:0;flex:1;background:transparent}
@@ -362,17 +368,18 @@ input[type="number"],input[type="text"],select{height:36px;font-size:12.5px}
           <div class="section-title"><span>🧱 Vertical Wall — D-Pad Presisi</span></div>
           <div class="spec-box">Gunakan tombol D-Pad virtual di kanvas untuk mengarahkan titik awal (otomatis <b>Snap</b> ke seluruh garis tepi & sudut sasis), klik <b>OK</b>, lanjut titik berikutnya, lalu klik <b>Build</b>.</div>
           <div class="grid-2">
-            <div class="field"><label>Ketebalan Dinding (mm)</label><input id="wallThickness" type="number" value="3" min="1" max="10" step="0.1"></div>
-            <div class="field"><label>Clearance Slot (mm)</label><input id="wallClearance" type="number" value="0.2" min="0" max="1" step="0.05"></div>
+            <div class="field"><label>Ketebalan Dinding (mm)</label><input id="wallThickness" type="number" value="3" min="1" max="10" step="0.1" oninput="updateSelectedWallAppearance()"></div>
+            <div class="field"><label>Clearance Slot (mm)</label><input id="wallClearance" type="number" value="0.2" min="0" max="1" step="0.05" oninput="updateSelectedWallAppearance()"></div>
           </div>
           <div class="grid-2">
             <div class="field"><label>Tinggi Dinding (mm)</label><input id="wallHeight" type="number" value="25" min="6" max="120" step="1" onchange="onParamChange()"></div>
             <div class="field"><label>Tipe Sambungan</label><select id="wallJointType" onchange="onParamChange()"><option value="tslot" selected>🔩 T-Slot + Mortise</option><option value="tab">🔗 Tab & Slot Standar</option></select></div>
           </div>
           <div class="grid-2">
-            <div class="field"><label>Material</label><select id="wallMaterial"><option value="acrylic">Akrilik</option><option value="plywood">Plywood</option><option value="3dprint">3D Print</option></select></div>
-            <div class="field"><label>Step Grid Joystick (mm)</label><select id="wallGridStep" onchange="syncWallJoyStep(this.value)"><option value="0.5">0.5 mm</option><option value="1">1.0 mm</option><option value="2">2.0 mm</option><option value="5" selected>5.0 mm</option><option value="10">10.0 mm</option></select></div>
+            <div class="field"><label>Material</label><select id="wallMaterial" onchange="onWallMaterialChange()"><option value="acrylic">Akrilik</option><option value="plywood">Plywood</option><option value="3dprint">3D Print</option></select></div>
+            <div class="field"><label>Warna Dinding</label><div class="color-picker-row"><div class="color-swatch-strip"><button type="button" class="wall-swatch active" style="background:#10b981" onclick="setWallColor('#10b981',this)" title="Hijau Emerald"></button><button type="button" class="wall-swatch" style="background:#38bdf8" onclick="setWallColor('#38bdf8',this)" title="Biru Cyan"></button><button type="button" class="wall-swatch" style="background:#ef4444" onclick="setWallColor('#ef4444',this)" title="Merah"></button><button type="button" class="wall-swatch" style="background:#f59e0b" onclick="setWallColor('#f59e0b',this)" title="Oranye Amber"></button><button type="button" class="wall-swatch" style="background:#e2e8f0" onclick="setWallColor('#e2e8f0',this)" title="Putih / Bening"></button><button type="button" class="wall-swatch" style="background:#1e293b" onclick="setWallColor('#1e293b',this)" title="Hitam Smoke"></button></div><input type="color" id="wallColor" class="wall-color-input" value="#10b981" oninput="onWallColorPicker(this.value)" title="Pilih Warna Kustom Dinding"></div></div>
           </div>
+          <div class="field"><label>Step Grid Joystick (mm)</label><select id="wallGridStep" onchange="syncWallJoyStep(this.value)"><option value="0.5">0.5 mm</option><option value="1">1.0 mm</option><option value="2">2.0 mm</option><option value="5" selected>5.0 mm</option><option value="10">10.0 mm</option></select></div>
           <div class="grid-2">
             <button type="button" class="btn btn-primary" id="wallDrawBtn" onclick="startWallDraw()">＋ Gambar Dinding</button>
             <button type="button" class="btn btn-success" id="wallFinishBtn" onclick="finishWallDraw()" disabled>✓ Build Dinding</button>
@@ -838,6 +845,14 @@ wallSnapChassis = true,
 wallSnappedActive = false,
 wallSnapSegment = null;
 
+function hexToRgba(hex, alpha = 0.28) {
+  const clean = (hex || "#10b981").replace("#", "").trim();
+  const full = clean.length === 3 ? clean.split("").map(c => c + c).join("") : clean.padEnd(6, "0");
+  const num = parseInt(full, 16);
+  const r = (num >> 16) & 255, g = (num >> 8) & 255, b = num & 255;
+  return `rgba(${r},${g},${b},${alpha})`;
+}
+
 function toggleDropdown(menuId, event) {
   if (event) event.stopPropagation();
   const menu = $(menuId), wasOpen = menu.classList.contains("open");
@@ -1142,7 +1157,7 @@ const INPUT_IDS = [
   "robotRole","chassisShape","chassisLength","chassisWidth","chassisThickness","cornerRadius","frontTaperRatio",
   "stackedChassis","spacerHeight","spacerHoleDia","spacerPosMode","spacerInsetX","spacerInsetY",
   "sp1X","sp1Y","sp2X","sp2Y","sp3X","sp3Y","sp4X","sp4Y","engraveFrontMark","weightPattern","weightRows",
-  "weightCols","zipTieSlots","wallThickness","wallClearance","wallHeight","wallJointType","driveType","axleOffsetPct","wheelbase4wd","independentWheelPos","frontAxleY","rearAxleY","frontWheelOffsetX","rearWheelOffsetX","wheelMountPos","endmillDia","wheelClearance",
+  "weightCols","zipTieSlots","wallThickness","wallClearance","wallHeight","wallJointType","wallMaterial","wallColor","driveType","axleOffsetPct","wheelbase4wd","independentWheelPos","frontAxleY","rearAxleY","frontWheelOffsetX","rearWheelOffsetX","wheelMountPos","endmillDia","wheelClearance",
   "motorPreset","motorFlipY","custMotorL","custMotorW","custMotorShaft","motorRpm","motorRatedV","extGearRatio",
   "tirePreset","tireType","wheelDia","wheelWidth","genMotorMounts","pocketShape","ballDia","pocketDepth","pocketWidth",
   "sensorShape","sensorChannels","lfHeadDepth","lfDeckLength","sensorOverhang","lfNeckWidth","sensorCurveDeg",
@@ -1227,6 +1242,7 @@ function serializeDesign(name) {
       const wallJointType = $("wallJointType")?.value || "tslot";
       const wallsPayload = verticalWalls.map(w => ({
         ...w,
+        color: w.color || $("wallColor")?.value || "#10b981",
         height: w.height || wallHeight,
         jointType: w.jointType || wallJointType,
         zBottom: tireElev.groundClearance + (state.thickness || 3),
@@ -1293,7 +1309,7 @@ function serializeDesign(name) {
   } catch (e) {}
   return {
     app:"RoboCAD_Design",
-    version:"3.6",
+    version:"3.7",
     name:name || currentProjectName,
     savedAt:new Date().toISOString(),
     inputs,
@@ -1323,12 +1339,13 @@ function loadDesignPayload(payload, toastMessage = null, recordUndo = true) {
   importedChassisPolygon = Array.isArray(payload.importedChassisPolygon) && payload.importedChassisPolygon.length >= 3
     ? payload.importedChassisPolygon.map(p => ({x:Number(p.x),y:Number(p.y)})).filter(p => Number.isFinite(p.x) && Number.isFinite(p.y))
     : null;
-  verticalWalls = Array.isArray(payload.verticalWalls) ? payload.verticalWalls.filter(w => w && Array.isArray(w.points) && w.points.length >= 2).map(w => ({...w, points:w.points.map(pt=>({x:Number(pt.x),y:Number(pt.y)})).filter(pt=>Number.isFinite(pt.x)&&Number.isFinite(pt.y)), visible:w.visible !== false})) : [];
+  verticalWalls = Array.isArray(payload.verticalWalls) ? payload.verticalWalls.filter(w => w && Array.isArray(w.points) && w.points.length >= 2).map(w => ({...w, color: w.color || "#10b981", points:w.points.map(pt=>({x:Number(pt.x),y:Number(pt.y)})).filter(pt=>Number.isFinite(pt.x)&&Number.isFinite(pt.y)), visible:w.visible !== false})) : [];
   selectedWallId = verticalWalls.length ? verticalWalls[0].id : null;
   wallDrawActive = false;
   wallJoyPanMode = false;
   wallDraftPoints = [];
   refreshWallSelect();
+  syncWallControlsFromSelected();
   updateWallStatus();
   dxfFreshStart = Boolean(payload.dxfFreshStart);
   currentProjectName = payload.name || "Desain_Tersimpan";
@@ -1869,6 +1886,8 @@ function readInputs() {
     wallClearance: Math.max(0, parseFloat($("wallClearance").value) || 0.2),
     wallHeight: Math.max(6, parseFloat($("wallHeight").value) || 25),
     wallJointType: $("wallJointType").value || "tslot",
+    wallMaterial: $("wallMaterial").value || "acrylic",
+    wallColor: $("wallColor").value || "#10b981",
     driveType: $("driveType").value,
     axleOffsetPct: (parseFloat($("axleOffsetPct").value) || 0) / 100,
     wheelbase4wd: Math.max(36, parseFloat($("wheelbase4wd").value) || 90),
@@ -2012,8 +2031,8 @@ function computeGeometry() {
   axlesY.forEach((ay, idx) => {
     const mountEdgeX = hw - wellWidth;
     const flipDir = motorFlipY === "flip_all" ? -1 : (motorFlipY === "back_to_back" ? (idx === 0 ? 1 : -1) : 1);
-    const mLenX = motor.form === "tt_lurus" ? motor.l : (motor.form === "tt_siku" ? motor.l : motor.l);
-    const mWidY = motor.form === "tt_lurus" ? motor.w : (motor.form === "tt_siku" ? motor.w : motor.w);
+    const mLenX = motor.l;
+    const mWidY = motor.w;
     const yShift = (motor.form === "tt_lurus" || motor.form === "tt_siku") ? flipDir * ((motor.form === "tt_siku" ? 5 : 9.5)) : 0;
 
     const lBox = { id: `M_L_${idx}`, side: "L", ay, flipDir, xMin: -mountEdgeX, xMax: -mountEdgeX + mLenX, yMin: ay - mWidY / 2 - yShift, yMax: ay + mWidY / 2 - yShift };
@@ -2045,7 +2064,6 @@ function computeGeometry() {
     }
   });
 
-  // Weight & CoG calculation
   const plateWeight = Math.round((W * L * thickness * 0.00118) * (state.stackedChassis ? 1.85 : 1));
   const motorsWeight = motor.weight * (driveType === "4wd" ? 4 : 2);
   const wheelsWeight = Math.round((Math.PI * Math.pow(wheelDia / 2, 2) * wheelWidth * (TIRE_DB[state.tireType]?.density || 0.0011)) * (driveType === "4wd" ? 4 : 2));
@@ -2203,7 +2221,6 @@ function applyWheelWellsToPolygon(poly) {
   const sortedAxles = [...axlesY].sort((a, b) => a - b);
   let res = [...poly];
 
-  // Right side wells (bottom to top)
   const rightOut = [];
   let rightDone = false;
   for (let i = 0; i < res.length; i++) {
@@ -2223,7 +2240,6 @@ function applyWheelWellsToPolygon(poly) {
   }
   res = rightOut;
 
-  // Left side wells (top to bottom)
   const leftOut = [];
   let leftDone = false;
   for (let i = 0; i < res.length; i++) {
@@ -2276,7 +2292,6 @@ function getWeightReductionPolygons() {
     }
   }
 
-  // Vertical Wall Mortise & T-Slot cutouts in plate
   const wallH = state.wallHeight || state.spacerHeight || 25;
   const jType = state.wallJointType || "tslot";
   verticalWalls.forEach(w => {
@@ -2530,6 +2545,7 @@ function drawVerticalWalls2D() {
     const isSel = w.id === selectedWallId;
     const thick = parseFloat(w.thickness) || state.wallThickness || 3;
     const clear = parseFloat(w.clearance) || state.wallClearance || 0.2;
+    const wallHex = w.color || state.wallColor || "#10b981";
 
     for (let i = 0; i < w.points.length - 1; i++) {
       const p0 = w.points[i], p1 = w.points[i + 1];
@@ -2537,20 +2553,26 @@ function drawVerticalWalls2D() {
       if (!info) continue;
       const hw = thick / 2;
 
-      // Render panel wall thickness footprint
       ctx.beginPath();
       ctx.moveTo(p0.x - info.nx * hw, p0.y - info.ny * hw);
       ctx.lineTo(p1.x - info.nx * hw, p1.y - info.ny * hw);
       ctx.lineTo(p1.x + info.nx * hw, p1.y + info.ny * hw);
       ctx.lineTo(p0.x + info.nx * hw, p0.y + info.ny * hw);
       ctx.closePath();
-      ctx.fillStyle = isSel ? "rgba(56,189,248,0.34)" : "rgba(16,185,129,0.26)";
+      ctx.fillStyle = hexToRgba(wallHex, isSel ? 0.42 : 0.28);
       ctx.fill();
-      ctx.strokeStyle = isSel ? "#38bdf8" : "#10b981";
-      ctx.lineWidth = (isSel ? 1.8 : 1.2) / view.zoom;
+      ctx.strokeStyle = wallHex;
+      ctx.lineWidth = (isSel ? 2.1 : 1.3) / view.zoom;
       ctx.stroke();
 
-      // Render T-Slot & Nut indicator along wall
+      if (isSel) {
+        ctx.strokeStyle = "#ffffff";
+        ctx.setLineDash([2, 2]);
+        ctx.lineWidth = 0.9 / view.zoom;
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
       info.tSlots.forEach(ts => {
         const tx = p0.x + info.ux * ts.mid;
         const ty = p0.y + info.uy * ts.mid;
@@ -2566,14 +2588,14 @@ function drawVerticalWalls2D() {
 
     w.points.forEach(pt => {
       ctx.beginPath();
-      ctx.arc(pt.x, pt.y, 1.8, 0, Math.PI * 2);
-      ctx.fillStyle = isSel ? "#38bdf8" : "#34d399";
+      ctx.arc(pt.x, pt.y, isSel ? 2.1 : 1.7, 0, Math.PI * 2);
+      ctx.fillStyle = wallHex;
       ctx.fill();
     });
   });
 
   if (wallDrawActive) {
-    // Highlight garis tepi sasis yang sedang tersnap
+    const activeWallColor = $("wallColor")?.value || "#10b981";
     if (wallSnappedActive && wallSnapSegment) {
       ctx.beginPath();
       ctx.moveTo(wallSnapSegment.a.x, wallSnapSegment.a.y);
@@ -2587,21 +2609,20 @@ function drawVerticalWalls2D() {
       ctx.beginPath();
       wallDraftPoints.forEach((p, idx) => idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
       ctx.lineTo(wallCursor.x, wallCursor.y);
-      ctx.strokeStyle = "#f59e0b";
+      ctx.strokeStyle = activeWallColor;
       ctx.setLineDash([3, 2]);
-      ctx.lineWidth = 1.6 / view.zoom;
+      ctx.lineWidth = 1.8 / view.zoom;
       ctx.stroke();
       ctx.setLineDash([]);
 
       wallDraftPoints.forEach(pt => {
         ctx.beginPath();
         ctx.arc(pt.x, pt.y, 2.2, 0, Math.PI * 2);
-        ctx.fillStyle = "#f59e0b";
+        ctx.fillStyle = activeWallColor;
         ctx.fill();
       });
     }
 
-    // Crosshair & Magnet Snap Ring
     if (wallSnappedActive) {
       ctx.beginPath();
       ctx.arc(wallCursor.x, wallCursor.y, 5.5, 0, Math.PI * 2);
@@ -2611,7 +2632,7 @@ function drawVerticalWalls2D() {
     }
     ctx.beginPath();
     ctx.arc(wallCursor.x, wallCursor.y, 3.0, 0, Math.PI * 2);
-    ctx.fillStyle = wallSnappedActive ? "#10b981" : "#f59e0b";
+    ctx.fillStyle = wallSnappedActive ? "#10b981" : activeWallColor;
     ctx.fill();
   }
   ctx.restore();
@@ -2686,7 +2707,6 @@ function drawElectronics() {
 function drawCogMarkers() {
   if (!state.realCogMode || !geom || !Array.isArray(geom.axlesY)) return;
   ctx.save();
-  // Target CoG
   ctx.strokeStyle = "#10b981";
   ctx.lineWidth = 1.4 / view.zoom;
   ctx.beginPath();
@@ -2695,7 +2715,6 @@ function drawCogMarkers() {
   ctx.moveTo(0, geom.targetCogY - 7); ctx.lineTo(0, geom.targetCogY + 7);
   ctx.stroke();
 
-  // Current CoG
   ctx.fillStyle = "#facc15";
   ctx.beginPath();
   ctx.arc(geom.cogX, geom.cogY, 3.6, 0, Math.PI * 2);
@@ -2712,7 +2731,6 @@ function drawDimensions(isBp) {
   ctx.font = `bold 5.5px ${CANVAS_MONO}`;
   ctx.textAlign = "center";
 
-  // Width dim bottom
   const dy = -hl - 10;
   ctx.beginPath();
   ctx.moveTo(-hw, dy); ctx.lineTo(hw, dy);
@@ -2721,7 +2739,6 @@ function drawDimensions(isBp) {
   ctx.stroke();
   ctx.save(); ctx.scale(1, -1); ctx.fillText(`${state.W} mm`, 0, -dy + 6); ctx.restore();
 
-  // Length dim left
   const dx = -hw - 12;
   ctx.beginPath();
   ctx.moveTo(dx, -hl); ctx.lineTo(dx, hl);
@@ -2733,8 +2750,82 @@ function drawDimensions(isBp) {
 }
 
 /* ============================================================================
-   VERTICAL WALL JOYSTICK & TRUE CHASSIS POLYGON EDGE SNAPPING
+   VERTICAL WALL JOYSTICK, COLOR PICKER & TRUE CHASSIS POLYGON EDGE SNAPPING
    ============================================================================ */
+function highlightWallSwatch(hex) {
+  const target = (hex || "").toLowerCase();
+  document.querySelectorAll(".wall-swatch").forEach(btn => {
+    const bg = (btn.style.background || "").toLowerCase();
+    btn.classList.toggle("active", bg === target);
+  });
+}
+
+function syncWallControlsFromSelected() {
+  const w = verticalWalls.find(item => item.id === selectedWallId);
+  if (!w) {
+    highlightWallSwatch($("wallColor")?.value || "#10b981");
+    return;
+  }
+  if ($("wallColor")) $("wallColor").value = w.color || "#10b981";
+  if ($("wallMaterial") && w.material) $("wallMaterial").value = w.material;
+  if ($("wallThickness") && w.thickness) $("wallThickness").value = w.thickness;
+  if ($("wallClearance") && w.clearance !== undefined) $("wallClearance").value = w.clearance;
+  highlightWallSwatch(w.color || "#10b981");
+}
+
+function applyWallColorChange(hex, swatchEl = null, recordUndo = true) {
+  const cleanHex = hex || "#10b981";
+  if ($("wallColor")) $("wallColor").value = cleanHex;
+  highlightWallSwatch(cleanHex);
+  if (swatchEl) swatchEl.classList.add("active");
+  if (state) state.wallColor = cleanHex;
+
+  const selWall = verticalWalls.find(item => item.id === selectedWallId);
+  if (selWall && selWall.color !== cleanHex) {
+    if (recordUndo) pushUndoSnapshot();
+    selWall.color = cleanHex;
+  }
+  renderCAD();
+  autoSaveLastState();
+}
+
+function setWallColor(hex, swatchEl) {
+  applyWallColorChange(hex, swatchEl, true);
+}
+
+function onWallColorPicker(hex) {
+  applyWallColorChange(hex, null, false);
+}
+
+function onWallMaterialChange() {
+  const mat = $("wallMaterial")?.value || "acrylic";
+  if (state) state.wallMaterial = mat;
+  const selWall = verticalWalls.find(item => item.id === selectedWallId);
+  if (selWall) {
+    pushUndoSnapshot();
+    selWall.material = mat;
+  }
+  renderCAD();
+  autoSaveLastState();
+}
+
+function updateSelectedWallAppearance() {
+  const thick = Math.max(1, parseFloat($("wallThickness")?.value) || 3);
+  const clear = Math.max(0, parseFloat($("wallClearance")?.value) || 0.2);
+  if (state) {
+    state.wallThickness = thick;
+    state.wallClearance = clear;
+  }
+  const selWall = verticalWalls.find(item => item.id === selectedWallId);
+  if (selWall) {
+    selWall.thickness = thick;
+    selWall.clearance = clear;
+  }
+  computeGeometry();
+  renderCAD();
+  autoSaveLastState();
+}
+
 function findNearestChassisSnap(pt, maxRadius) {
   const poly = getChassisPolygon();
   if (!poly || poly.length < 2) return null;
@@ -2744,7 +2835,6 @@ function findNearestChassisSnap(pt, maxRadius) {
   let bestSeg = null;
   let snapKind = "edge";
 
-  // 1. Cek Snap ke titik sudut (Vertex) & titik tengah (Midpoint) terlebih dahulu (prioritas tinggi)
   for (let i = 0; i < poly.length; i++) {
     const a = poly[i];
     const b = poly[(i + 1) % poly.length];
@@ -2767,7 +2857,6 @@ function findNearestChassisSnap(pt, maxRadius) {
     }
   }
 
-  // 2. Cek proyeksi tegak lurus ke seluruh segmen garis luar sasis (termasuk chamfer, coakan roda, T-Bone, dll.)
   if (!bestPt) {
     for (let i = 0; i < poly.length; i++) {
       const a = poly[i];
@@ -2788,7 +2877,6 @@ function findNearestChassisSnap(pt, maxRadius) {
     }
   }
 
-  // 3. Cek juga sumbu tengah X=0 dan Y=0
   if (!bestPt && Math.abs(pt.x) <= maxRadius * 0.6) {
     bestPt = { x: 0, y: +pt.y.toFixed(2) };
     snapKind = "centerline";
@@ -2915,12 +3003,14 @@ function finishWallDraw() {
     height: parseFloat($("wallHeight").value) || 25,
     jointType: $("wallJointType").value || "tslot",
     material: $("wallMaterial").value || "acrylic",
+    color: $("wallColor").value || "#10b981",
     points: [...wallDraftPoints],
     visible: true
   });
   selectedWallId = id;
   cancelWallDraw();
   refreshWallSelect();
+  syncWallControlsFromSelected();
   updateWallStatus();
   computeGeometry();
   renderCAD();
@@ -2953,13 +3043,17 @@ function refreshWallSelect() {
     : `<option value="">Belum ada dinding</option>`;
 }
 
-function selectWall(id) { selectedWallId = id; renderCAD(); }
+function selectWall(id) {
+  selectedWallId = id;
+  syncWallControlsFromSelected();
+  renderCAD();
+}
 function deleteSelectedWall() {
   if (!selectedWallId) return;
   pushUndoSnapshot();
   verticalWalls = verticalWalls.filter(w => w.id !== selectedWallId);
   selectedWallId = verticalWalls.length ? verticalWalls[0].id : null;
-  refreshWallSelect(); updateWallStatus(); computeGeometry(); renderCAD(); autoSaveLastState();
+  refreshWallSelect(); syncWallControlsFromSelected(); updateWallStatus(); computeGeometry(); renderCAD(); autoSaveLastState();
 }
 function toggleWallVisibility() {
   const w = verticalWalls.find(item => item.id === selectedWallId);
@@ -2987,12 +3081,10 @@ function autoArrangeElectronics(recordUndo = true) {
     : (geom.hl - (state.role === "soccer" ? state.pocketDepth + 5 : 10));
   const rearLimit = -geom.hl + 8;
 
-  // 1. Baterai ditempatkan di bagian depan-tengah
   const batY = Math.round(frontLimit - batDim.l / 2);
   compTransform.battery.x = 0;
   compTransform.battery.y = batY;
 
-  // 2. MCU di belakang baterai (tengah atau berdampingan jika dual driver)
   const afterBatY = batY - batDim.l / 2 - gap;
   const hasDualDrv = (state.driverCount || 1) >= 2;
 
@@ -3013,7 +3105,6 @@ function autoArrangeElectronics(recordUndo = true) {
     compTransform.driver.y = Math.round(compTransform.mcu.y - mcuDim.l / 2 - gap - drvDim.l / 2);
   }
 
-  // 3. Regulator di sisi paling belakang yang masih kosong
   if (state.regPreset !== "none") {
     const lowestBottom = hasDualDrv
       ? Math.min(compTransform.mcu.y - mcuDim.l / 2, compTransform.driver2.y - drvDim.l / 2)
