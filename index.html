@@ -88,6 +88,7 @@ input[type="color"].wall-color-input{width:34px;height:30px;padding:1px;backgrou
 .viewport-area{flex:1;display:flex;flex-direction:column;height:100%;min-width:240px;min-height:220px;background-color:var(--bg-app);overflow:hidden;position:relative}
 .canvas-container{flex:1;position:relative;width:100%;height:100%;min-width:240px;min-height:180px;overflow:hidden;touch-action:none}
 canvas#cadCanvas{display:block;position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none}canvas#cadCanvas:active{cursor:grabbing}
+canvas#cadCanvas.wall-tap-mode{cursor:crosshair}
 .floating-toolbar{position:absolute;top:8px;left:8px;right:8px;display:flex;align-items:center;justify-content:space-between;gap:6px;pointer-events:none;z-index:20}
 .pill-scroll{display:flex;align-items:center;gap:3px;overflow-x:auto;pointer-events:auto;padding:3px;background-color:rgba(17,24,39,0.86);backdrop-filter:blur(6px);border:1px solid var(--border);border-radius:8px;scrollbar-width:none}
 .pill-scroll::-webkit-scrollbar{display:none}
@@ -108,7 +109,7 @@ canvas#cadCanvas{display:block;position:absolute;inset:0;width:100%;height:100%;
 .cursor-badge b{color:var(--accent)}
 
 /* VIRTUAL D-PAD JOYSTICK & EDIT POPUP FOR VERTICAL WALL */
-.wall-joypad{position:absolute;bottom:12px;left:12px;z-index:26;background:rgba(17,24,39,0.95);backdrop-filter:blur(10px);border:1px solid rgba(56,189,248,0.6);border-radius:12px;padding:9px;display:none;flex-direction:column;gap:7px;box-shadow:0 12px 32px rgba(0,0,0,0.72);min-width:225px}
+.wall-joypad{position:absolute;bottom:12px;left:12px;z-index:26;background:rgba(17,24,39,0.95);backdrop-filter:blur(10px);border:1px solid rgba(56,189,248,0.6);border-radius:12px;padding:9px;display:none;flex-direction:column;gap:7px;box-shadow:0 12px 32px rgba(0,0,0,0.72);min-width:228px}
 .wall-joypad.visible{display:flex}
 .wall-joy-head{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:10.5px;font-family:var(--font-mono);color:var(--accent);font-weight:800}
 .wall-joy-sub{display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:10px;color:var(--text-muted)}
@@ -118,7 +119,7 @@ canvas#cadCanvas{display:block;position:absolute;inset:0;width:100%;height:100%;
 .wall-snap-chip.snapped{background:rgba(16,185,129,0.38);border-color:#34d399;color:#ffffff;box-shadow:0 0 8px rgba(16,185,129,0.45)}
 .wall-joy-viewrow{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
 .wall-view-btn{height:26px;background:#0f172a;border:1px solid var(--border);border-radius:5px;color:var(--text-main);font-size:10.5px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:2px}
-.wall-view-btn.active{background:rgba(245,158,11,0.22);border-color:#f59e0b;color:#fbbf24}
+.wall-view-btn.active{background:rgba(245,158,11,0.24);border-color:#f59e0b;color:#fbbf24}
 .wall-dpad-grid{display:grid;grid-template-columns:repeat(3,44px);grid-template-rows:repeat(3,40px);gap:5px;justify-content:center;margin:2px 0}
 .dpad-btn{background:#1e293b;border:1px solid var(--border);border-radius:8px;color:var(--text-main);font-size:14px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;touch-action:manipulation}
 .dpad-btn:active{background:var(--accent-dark);color:#fff;transform:scale(0.95)}
@@ -128,6 +129,7 @@ canvas#cadCanvas{display:block;position:absolute;inset:0;width:100%;height:100%;
 .wall-align-mini{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
 .wall-align-mini button{height:25px;background:#0f172a;border:1px solid var(--border);border-radius:5px;color:var(--text-muted);font-size:10px;font-weight:700;cursor:pointer}
 .wall-align-mini button.active{background:rgba(56,189,248,0.22);border-color:var(--accent);color:var(--accent)}
+.wall-tap-hint{font-size:9.5px;color:#93c5fd;background:rgba(56,189,248,0.1);border:1px solid rgba(56,189,248,0.28);border-radius:5px;padding:3px 6px;text-align:center}
 
 .telemetry-bar{height:34px;min-height:34px;background-color:var(--bg-panel);border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 10px;font-family:var(--font-mono);font-size:10.5px;gap:10px;overflow-x:auto;scrollbar-width:none}
 .telemetry-bar::-webkit-scrollbar{display:none}
@@ -183,7 +185,7 @@ header .btn{height:30px;padding:0 8px;font-size:11px;gap:3px}
 .zoom-capsule{bottom:8px;right:8px}
 .zoom-cap-btn{width:32px;height:30px}
 .ctx-comp-bar{bottom:8px;left:8px;right:48px;padding:4px 6px;gap:4px}
-.wall-joypad{bottom:8px;left:8px;padding:7px;min-width:210px}
+.wall-joypad{bottom:8px;left:8px;padding:7px;min-width:214px}
 .wall-dpad-grid{grid-template-columns:repeat(3,42px);grid-template-rows:repeat(3,38px);gap:4px}
 .panel-settings{order:2;width:100%;min-width:100%;max-width:100%;height:calc(var(--sheet-height) + 46px);border-right:none;border-top:1px solid var(--border);border-radius:14px 14px 0 0;box-shadow:0 -8px 28px rgba(0,0,0,0.65);transition:height 0.24s cubic-bezier(0.25,0.8,0.25,1);display:flex;flex-direction:column;background-color:var(--bg-panel)}
 .panel-settings.sheet-collapsed{height:46px;border-radius:0;box-shadow:0 -3px 14px rgba(0,0,0,0.45)}
@@ -591,15 +593,16 @@ input[type="number"],input[type="text"],select{height:36px;font-size:12.5px}
             <option value="5" selected>5.0 mm</option>
             <option value="10">10.0 mm</option>
           </select>
-          <button type="button" class="wall-snap-chip active" id="wallSnapBtn" onclick="toggleWallChassisSnap()" title="Aktif/Nonaktifkan Auto-Snap ke Garis Sasis">🧲 Auto-Snap</button>
+          <button type="button" class="wall-snap-chip active" id="wallSnapBtn" onclick="toggleWallChassisSnap()" title="Aktif/Nonaktifkan Auto-Snap ke Garis Sasis (Sudut Siku 90°)">🧲 Auto-Snap</button>
           <button type="button" class="wall-snap-chip" onclick="snapWallCursorNow()" title="Tarik Kursor Langsung ke Garis Sasis Terdekat">⌖ Tarik</button>
         </div>
         <div class="wall-joy-viewrow">
-          <button type="button" class="wall-view-btn" id="wallPanModeBtn" onclick="toggleWallJoyPanMode()" title="Geser Tampilan Kanvas (Pan)">🖐 Pan</button>
+          <button type="button" class="wall-view-btn" id="wallPanModeBtn" onclick="toggleWallJoyPanMode()" title="Mode Geser Kanvas (Pan)">🖐 Pan</button>
           <button type="button" class="wall-view-btn" onclick="stepZoom(1.25)" title="Perbesar Kanvas">🔍+</button>
           <button type="button" class="wall-view-btn" onclick="stepZoom(0.8)" title="Perkecil Kanvas">🔍−</button>
           <button type="button" class="wall-view-btn" onclick="fitView()" title="Reset Posisi Layar">⌖ Fit</button>
         </div>
+        <div class="wall-tap-hint" id="wallTapHint">👆 Tap kanvas = pindah titik (tap lagi / OK = kunci)</div>
         <div class="wall-dpad-grid">
           <div></div>
           <button type="button" class="dpad-btn" onclick="moveWallCursor(0,1)" aria-label="Atas">▲</button>
@@ -781,8 +784,8 @@ input[type="number"],input[type="text"],select{height:36px;font-size:12.5px}
   <div class="modal-box" style="max-width:450px;">
     <div class="modal-header"><span>❓ Panduan Cepat &amp; Shortcut CAD</span><button type="button" class="btn" onclick="closeModals()">✕</button></div>
     <div class="spec-box" style="font-size:11px;line-height:1.55;">
-      <b>1. Vertical Wall &amp; Edit Titik Dinding:</b><br>Pilih perataan dinding (<b>Rata Kiri / Tengah / Rata Kanan</b>) di modal D-Pad atau klik dinding yang sudah jadi untuk memunculkan pop-up edit posisi titik &amp; perataan.<br><br>
-      <b>2. Tampak Depan &amp; Tampak Samping Lengkap:</b><br>Aktifkan pill <b>📐 Tampak D/S</b> di toolbar atas untuk melihat elevasi ban, poros as roda, gearbox, baterai, MCU, dan dinding T-slot secara langsung.<br><br>
+      <b>1. Mode Gambar Dinding (Tap Langsung + D-Pad):</b><br>Saat mode gambar aktif, panel bawah otomatis mengecil agar area gambar luas. Ketuk langsung titik pada kanvas untuk mengarahkan kursor (otomatis snap ke sudut siku 90° sasis tanpa terganggu lengkungan dogbone), lalu ketuk lagi atau tekan <b>OK</b>. Untuk menggeser/zoom saat menggambar, gunakan tombol <b>🖐 Pan</b>, <b>🔍+</b>, <b>🔍−</b> di dalam kotak navigasi.<br><br>
+      <b>2. Edit Titik Dinding &amp; Perataan:</b><br>Klik dinding yang sudah jadi untuk memunculkan pop-up edit posisi titik &amp; perataan (<b>Rata Kiri / Tengah / Rata Kanan</b>).<br><br>
       <b>3. Cutting List Otomatis:</b><br>Buka <b>📁 File → ✂️ Cutting List &amp; Sambungan</b> untuk melihat dimensi potong plat sasis, setiap segmen dinding, jenis sambungan deck, dan pertemuan sudut antar dinding.
     </div>
     <button type="button" class="btn btn-primary" style="width:100%;" onclick="closeModals()">Mengerti</button>
@@ -1300,6 +1303,7 @@ function loadDesignPayload(payload, toastMessage = null, recordUndo = true) {
   verticalWalls = Array.isArray(payload.verticalWalls) ? payload.verticalWalls.filter(w => w && Array.isArray(w.points) && w.points.length >= 2).map(w => ({...w, align: w.align || "center", color: w.color || "#10b981", points:w.points.map(pt=>({x:Number(pt.x),y:Number(pt.y)})).filter(pt=>Number.isFinite(pt.x)&&Number.isFinite(pt.y)), visible:w.visible !== false})) : [];
   selectedWallId = verticalWalls.length ? verticalWalls[0].id : null;
   wallDrawActive = false; wallJoyPanMode = false; wallDraftPoints = [];
+  canvas.classList.remove("wall-tap-mode");
   refreshWallSelect(); syncWallControlsFromSelected(); updateWallStatus();
   dxfFreshStart = Boolean(payload.dxfFreshStart);
   currentProjectName = payload.name || "Desain_Tersimpan";
@@ -1814,9 +1818,9 @@ function updateTelemetryBar() {
 }
 
 /* ============================================================================
-   POLIGON CHASSIS & COAKAN BAN LURUS PRESISI (BEBAS MIRING)
+   POLIGON CHASSIS & COAKAN BAN LURUS PRESISI (DENGAN OPSI TANPA DOGBONE UNTUK SNAP)
    ============================================================================ */
-function getChassisPolygon() {
+function getChassisPolygon(ignoreDogbone = false) {
   const { W, L, shape, cornerRadius, frontTaperRatio, role, pocketShape, pocketWidth, pocketDepth } = state;
   const hw = W / 2, hl = L / 2;
 
@@ -1851,7 +1855,7 @@ function getChassisPolygon() {
       );
     }
     pts.push({ x: -m.neckHalfW, y: m.headBackY }, { x: -m.neckHalfW, y: m.deckTopY }, { x: -hw, y: m.deckTopY });
-    return applyWheelWellsToPolygon(pts);
+    return applyWheelWellsToPolygon(pts, ignoreDogbone);
   }
 
   if (shape === "oval") {
@@ -1860,7 +1864,7 @@ function getChassisPolygon() {
       const a = (Math.PI * 2 * i) / 48 - Math.PI / 2;
       ovalPts.push({ x: Math.cos(a) * hw, y: Math.sin(a) * hl });
     }
-    return applyWheelWellsToPolygon(ovalPts);
+    return applyWheelWellsToPolygon(ovalPts, ignoreDogbone);
   }
 
   const r = Math.min(cornerRadius, hw * 0.42, hl * 0.42);
@@ -1891,7 +1895,7 @@ function getChassisPolygon() {
     poly = [{ x: -hw, y: -hl }, { x: hw, y: -hl }, { x: hw, y: hl }, { x: -hw, y: hl }];
   }
 
-  poly = applyWheelWellsToPolygon(poly);
+  poly = applyWheelWellsToPolygon(poly, ignoreDogbone);
 
   if (role === "soccer" && pocketDepth > 0 && pocketWidth > 10) {
     const out = [];
@@ -1917,12 +1921,16 @@ function getChassisPolygon() {
   return poly;
 }
 
-function applyWheelWellsToPolygon(poly) {
+function getChassisSnapPolygon() {
+  return getChassisPolygon(true);
+}
+
+function applyWheelWellsToPolygon(poly, ignoreDogbone = false) {
   if (!geom || !geom.inboard || geom.wellWidth <= 0) return poly;
   const { hw, hl, wellWidth, wellLength, axlesY } = geom;
   const halfWellL = wellLength / 2;
   const sortedAxles = [...axlesY].sort((a, b) => a - b);
-  const dogR = (state.endmillDia || 0) > 0 ? (state.endmillDia / 2) : 0;
+  const dogR = (!ignoreDogbone && (state.endmillDia || 0) > 0) ? (state.endmillDia / 2) : 0;
   const maxBodyY = state.shape === "lf_tbone" ? getLfMetrics().deckTopY : hl;
 
   const rawBands = sortedAxles.map(ay => {
@@ -2255,7 +2263,7 @@ function drawLabel(text, x, y, color = "#94a3b8", size = 5.2, align = "center") 
 }
 
 function drawChassisPlate(isBp) {
-  const outer = getChassisPolygon();
+  const outer = getChassisPolygon(false);
   const inner = [...getWeightReductionPolygons(), ...getZipTiePolygons()];
   const holes = getAllDrillHoles();
 
@@ -2266,6 +2274,16 @@ function drawChassisPlate(isBp) {
   ctx.strokeStyle = isBp ? "#38bdf8" : "#ef4444";
   ctx.lineWidth = 1.6 / view.zoom;
   ctx.stroke();
+
+  if (wallDrawActive && wallSnapChassis) {
+    const snapPoly = getChassisSnapPolygon();
+    drawPolyPath(snapPoly);
+    ctx.strokeStyle = "rgba(52,211,153,0.42)";
+    ctx.setLineDash([2, 2]);
+    ctx.lineWidth = 1.1 / view.zoom;
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
 
   inner.forEach(poly => {
     drawPolyPath(poly);
@@ -2733,7 +2751,7 @@ function drawOrthographicViews(isBp) {
 }
 
 /* ============================================================================
-   VERTICAL WALL JOYSTICK, ALIGNMENT, EDIT POP-UP & EDGE SNAPPING
+   VERTICAL WALL JOYSTICK, ALIGNMENT, EDIT POP-UP & SHARP 90° EDGE SNAPPING
    ============================================================================ */
 function setWallAlignment(alignMode, recordUndo = true) {
   const mode = ["left", "center", "right"].includes(alignMode) ? alignMode : "center";
@@ -2805,7 +2823,7 @@ function nudgeEditedWallPoint(dx, dy) {
   let nx = +(pt.x + dx * wallGridStep).toFixed(2);
   let ny = +(pt.y + dy * wallGridStep).toFixed(2);
   if (wallSnapChassis) {
-    const hit = findNearestChassisSnap({ x: nx, y: ny }, Math.max(3.0, wallGridStep * 0.85));
+    const hit = findNearestChassisSnap({ x: nx, y: ny }, Math.max(3.5, wallGridStep * 0.9));
     if (hit) { nx = hit.point.x; ny = hit.point.y; }
   }
   pt.x = nx; pt.y = ny;
@@ -2919,10 +2937,24 @@ function updateSelectedWallAppearance() {
 }
 
 function findNearestChassisSnap(pt, maxRadius) {
-  const poly = getChassisPolygon();
+  const poly = getChassisSnapPolygon();
   if (!poly || poly.length < 2) return null;
   let bestDist = Infinity, bestPt = null, bestSeg = null;
 
+  // 1. Prioritaskan ujung dinding yang sudah ada agar sambungan sudut bertemu rapat
+  verticalWalls.forEach(w => {
+    if (w.visible === false || !Array.isArray(w.points)) return;
+    w.points.forEach(wp => {
+      const d = Math.hypot(pt.x - wp.x, pt.y - wp.y);
+      if (d <= maxRadius && d < bestDist) {
+        bestDist = d;
+        bestPt = { x: +wp.x.toFixed(2), y: +wp.y.toFixed(2) };
+        bestSeg = { a: wp, b: wp };
+      }
+    });
+  });
+
+  // 2. Sudut siku 90° murni sasis (tanpa lengkungan dogbone) & titik tengah segmen
   for (let i = 0; i < poly.length; i++) {
     const a = poly[i], b = poly[(i + 1) % poly.length];
     const dVertex = Math.hypot(pt.x - a.x, pt.y - a.y);
@@ -2931,11 +2963,12 @@ function findNearestChassisSnap(pt, maxRadius) {
     }
     const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
     const dMid = Math.hypot(pt.x - mx, pt.y - my);
-    if (dMid <= maxRadius * 0.85 && dMid < bestDist) {
+    if (dMid <= maxRadius * 0.8 && dMid < bestDist) {
       bestDist = dMid; bestPt = { x: +mx.toFixed(2), y: +my.toFixed(2) }; bestSeg = { a, b };
     }
   }
 
+  // 3. Proyeksi garis lurus tepi sasis
   if (!bestPt) {
     for (let i = 0; i < poly.length; i++) {
       const a = poly[i], b = poly[(i + 1) % poly.length];
@@ -2952,10 +2985,41 @@ function findNearestChassisSnap(pt, maxRadius) {
   return bestPt ? { point: bestPt, segment: bestSeg } : null;
 }
 
+function setWallCursorFromTap(wPos) {
+  const snapStep = Math.min(wallGridStep, 1);
+  const rawX = Math.round(wPos.x / snapStep) * snapStep;
+  const rawY = Math.round(wPos.y / snapStep) * snapStep;
+  let nx = +rawX.toFixed(2), ny = +rawY.toFixed(2);
+  wallSnappedActive = false; wallSnapSegment = null;
+
+  if (wallSnapChassis) {
+    const tapSnapRad = Math.max(5.5, 10 / Math.max(0.6, view.zoom));
+    const hit = findNearestChassisSnap({ x: wPos.x, y: wPos.y }, tapSnapRad);
+    if (hit) {
+      nx = hit.point.x; ny = hit.point.y;
+      wallSnappedActive = true; wallSnapSegment = hit.segment;
+    }
+  }
+  $("wallSnapBtn").classList.toggle("snapped", wallSnappedActive);
+
+  const distToCurrent = Math.hypot(nx - wallCursor.x, ny - wallCursor.y);
+  if (distToCurrent <= 1.2) {
+    confirmWallPoint();
+    return;
+  }
+  wallCursor = { x: nx, y: ny };
+  updateWallJoyUI();
+  renderCAD();
+}
+
 function startWallDraw() {
   closeWallEditPopup();
+  hideCtxBar();
+  if (window.innerWidth < 768 && !mobileSheetCollapsed) setMobileSheetCollapsed(true);
   wallDrawActive = true; wallJoyPanMode = false; wallDraftPoints = [];
   wallCursor = { x: 0, y: 0 }; wallSnappedActive = false; wallSnapSegment = null;
+  canvas.classList.add("wall-tap-mode");
+  $("wallPanModeBtn").classList.remove("active");
   setWallAlignment($("wallAlign")?.value || "center", false);
   $("wallJoyPad").classList.add("visible");
   $("wallFinishBtn").disabled = true; $("wallJoyBuildBtn").disabled = true;
@@ -2984,7 +3048,14 @@ function snapWallCursorNow(silent = false) {
   updateWallJoyUI(); renderCAD();
   if (!silent) showToast(`🧲 Menempel ke garis sasis (${hit.point.x}, ${hit.point.y})`);
 }
-function toggleWallJoyPanMode() { wallJoyPanMode = !wallJoyPanMode; $("wallPanModeBtn").classList.toggle("active", wallJoyPanMode); }
+function toggleWallJoyPanMode() {
+  wallJoyPanMode = !wallJoyPanMode;
+  $("wallPanModeBtn").classList.toggle("active", wallJoyPanMode);
+  canvas.classList.toggle("wall-tap-mode", wallDrawActive && !wallJoyPanMode);
+  $("wallTapHint").textContent = wallJoyPanMode
+    ? "🖐 Mode Geser Layar (Pan) aktif — tap Pan lagi untuk gambar"
+    : "👆 Tap kanvas = pindah titik (tap lagi / OK = kunci)";
+}
 function moveWallCursor(dx, dy) {
   if (wallJoyPanMode) { view.panX -= dx * 24; view.panY += dy * 24; renderCAD(); return; }
   const rawX = +(wallCursor.x + dx * wallGridStep).toFixed(2), rawY = +(wallCursor.y + dy * wallGridStep).toFixed(2);
@@ -2998,11 +3069,17 @@ function moveWallCursor(dx, dy) {
   updateWallJoyUI(); renderCAD();
 }
 function confirmWallPoint() {
+  const last = wallDraftPoints[wallDraftPoints.length - 1];
+  if (last && Math.hypot(last.x - wallCursor.x, last.y - wallCursor.y) < 0.2) {
+    showToast("⚠️ Titik sama dengan titik sebelumnya.");
+    return;
+  }
   wallDraftPoints.push({ x: wallCursor.x, y: wallCursor.y });
   const canBuild = wallDraftPoints.length >= 2;
   $("wallFinishBtn").disabled = !canBuild; $("wallJoyBuildBtn").disabled = !canBuild;
   $("wallUndoBtn").disabled = wallDraftPoints.length === 0;
   updateWallJoyUI(); renderCAD();
+  showToast(`✓ Titik #${wallDraftPoints.length} dikunci (${wallCursor.x}, ${wallCursor.y})`);
 }
 function undoWallPoint() {
   wallDraftPoints.pop();
@@ -3034,7 +3111,8 @@ function finishWallDraw() {
   showToast(`🧱 ${name} berhasil dibuat!`);
 }
 function cancelWallDraw() {
-  wallDrawActive = false; wallDraftPoints = []; wallSnappedActive = false; wallSnapSegment = null;
+  wallDrawActive = false; wallJoyPanMode = false; wallDraftPoints = []; wallSnappedActive = false; wallSnapSegment = null;
+  canvas.classList.remove("wall-tap-mode");
   $("wallJoyPad").classList.remove("visible");
   $("wallFinishBtn").disabled = true; $("wallUndoBtn").disabled = true; $("wallCancelBtn").disabled = true;
   renderCAD();
@@ -3136,6 +3214,24 @@ canvas.addEventListener("pointerdown", e => {
   const sx = e.clientX - rect.left, sy = e.clientY - rect.top;
   activePointers.set(e.pointerId, { x: sx, y: sy });
   try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+
+  // Saat mode gambar dinding aktif, pan/zoom kanvas diatur melalui modal D-Pad agar tidak bentrok
+  if (wallDrawActive) {
+    if (activePointers.size >= 2) {
+      view.mode = "none";
+      return;
+    }
+    const wPos = screenToWorld(sx, sy);
+    view.lastX = sx; view.lastY = sy;
+    if (wallJoyPanMode) {
+      view.mode = "pan";
+    } else {
+      view.mode = "none";
+      setWallCursorFromTap(wPos);
+    }
+    return;
+  }
+
   if (activePointers.size >= 2) {
     if (view.mode === "drag_comp") autoSaveLastState();
     view.mode = "pinch"; view.dragTarget = null;
@@ -3146,7 +3242,7 @@ canvas.addEventListener("pointerdown", e => {
   const wPos = screenToWorld(sx, sy);
   view.lastX = sx; view.lastY = sy;
 
-  if (!wallDrawActive && verticalWalls.length > 0) {
+  if (verticalWalls.length > 0) {
     const hitWall = findClickedWall(wPos, 5.5 / Math.max(0.7, view.zoom * 0.5));
     if (hitWall) {
       openWallEditPopup(hitWall.id);
@@ -3173,6 +3269,19 @@ canvas.addEventListener("pointermove", e => {
   const rect = canvas.getBoundingClientRect();
   const sx = e.clientX - rect.left, sy = e.clientY - rect.top;
   if (activePointers.has(e.pointerId)) activePointers.set(e.pointerId, { x: sx, y: sy });
+
+  if (wallDrawActive) {
+    const wPos = screenToWorld(sx, sy);
+    if ($("cursorBadge")) $("cursorBadge").innerHTML = `X: <b>${wPos.x.toFixed(1)}</b> Y: <b>${wPos.y.toFixed(1)}</b> mm`;
+    if (wallJoyPanMode && view.mode === "pan") {
+      view.userAdjusted = true;
+      view.panX += sx - view.lastX; view.panY += sy - view.lastY;
+      view.lastX = sx; view.lastY = sy;
+      renderCAD();
+    }
+    return;
+  }
+
   if (activePointers.size >= 2) {
     const pm = getPinchMetrics();
     if (pm && view.pinchDist > 5 && pm.dist > 5) {
@@ -3204,6 +3313,10 @@ canvas.addEventListener("pointermove", e => {
 
 function handlePointerEnd(e) {
   activePointers.delete(e.pointerId);
+  if (wallDrawActive) {
+    view.mode = "none";
+    return;
+  }
   if (activePointers.size === 1) {
     const rem = [...activePointers.values()][0];
     view.mode = "pan"; view.lastX = rem.x; view.lastY = rem.y; view.pinchDist = 0; pinchMidLast = null;
@@ -3214,7 +3327,7 @@ function handlePointerEnd(e) {
 }
 canvas.addEventListener("pointerup", handlePointerEnd);
 canvas.addEventListener("pointercancel", handlePointerEnd);
-canvas.addEventListener("wheel", e => { e.preventDefault(); stepZoom(e.deltaY > 0 ? 0.9 : 1.11); }, { passive: false });
+canvas.addEventListener("wheel", e => { e.preventDefault(); if (!wallDrawActive) stepZoom(e.deltaY > 0 ? 0.9 : 1.11); }, { passive: false });
 
 /* ============================================================================
    MODALS, CLOUD SAVE/OPEN & EXPORT DXF/SVG/BOM/3D
@@ -3342,7 +3455,7 @@ function triggerDownload(blob, filename) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 function exportDXF() {
-  const outer = getChassisPolygon(), inner = [...getWeightReductionPolygons(), ...getZipTiePolygons()], holes = getAllDrillHoles().filter(h => !h.isUpper);
+  const outer = getChassisPolygon(false), inner = [...getWeightReductionPolygons(), ...getZipTiePolygons()], holes = getAllDrillHoles().filter(h => !h.isUpper);
   const lines = ["0","SECTION","2","ENTITIES"];
   const addPoly = (pts, layer, col) => {
     for (let i = 0; i < pts.length; i++) {
@@ -3357,7 +3470,7 @@ function exportDXF() {
   showToast("📐 File DXF R12 berhasil diekspor!");
 }
 function exportSVG1to1() {
-  const outer = getChassisPolygon(), inner = [...getWeightReductionPolygons(), ...getZipTiePolygons()], holes = getAllDrillHoles().filter(h => !h.isUpper);
+  const outer = getChassisPolygon(false), inner = [...getWeightReductionPolygons(), ...getZipTiePolygons()], holes = getAllDrillHoles().filter(h => !h.isUpper);
   const pad = 15, minX = -geom.hw - pad, minY = -geom.hl - pad, vw = state.W + pad * 2, vh = state.L + pad * 2;
   const toPath = pts => pts.map((p, i) => `${i === 0 ? "M" : "L"}${p.x.toFixed(2)},${(-p.y).toFixed(2)}`).join(" ") + " Z";
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${vw}mm" height="${vh}mm" viewBox="${minX} ${minY} ${vw} ${vh}"><path d="${toPath(outer)}" fill="none" stroke="#ef4444" stroke-width="0.25"/>${inner.map(p => `<path d="${toPath(p)}" fill="none" stroke="#06b6d4" stroke-width="0.2"/>`).join("")}${holes.map(h => `<circle cx="${h.x.toFixed(2)}" cy="${(-h.y).toFixed(2)}" r="${(h.d / 2).toFixed(2)}" fill="none" stroke="#eab308" stroke-width="0.2"/>`).join("")}</svg>`;
