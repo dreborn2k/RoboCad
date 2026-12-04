@@ -2157,107 +2157,261 @@ function getChassisPolygon() {
     return applyWheelWellsToPolygon(pts);
   }
 
-  let base = [];
-  const r = Math.min(cornerRadius, hw * 0.45, hl * 0.45);
-  const topHw = shape === "tapered" ? hw * frontTaperRatio : hw;
-
   if (shape === "oval") {
+    const ovalPts = [];
     for (let i = 0; i < 48; i++) {
       const a = (Math.PI * 2 * i) / 48 - Math.PI / 2;
-      base.push({ x: Math.cos(a) * hw, y: Math.sin(a) * hl });
+      ovalPts.push({ x: Math.cos(a) * hw, y: Math.sin(a) * hl });
     }
-  } else if (shape === "chamfer" && r > 0) {
-    base = [
-      { x: -hw + r, y: -hl }, { x: hw - r, y: -hl },
-      { x: hw, y: -hl + r }, { x: topHw, y: hl - r },
-      { x: topHw - r, y: hl }, { x: -topHw + r, y: hl },
-      { x: -topHw, y: hl - r }, { x: -hw, y: -hl + r }
-    ];
-  } else if (shape === "rounded" && r > 0) {
-    const corners = [
-      { cx: hw - r, cy: -hl + r, a0: -Math.PI / 2, a1: 0 },
-      { cx: topHw - r, cy: hl - r, a0: 0, a1: Math.PI / 2 },
-      { cx: -topHw + r, cy: hl - r, a0: Math.PI / 2, a1: Math.PI },
-      { cx: -hw + r, cy: -hl + r, a0: Math.PI, a1: Math.PI * 1.5 }
-    ];
-    base.push({ x: -hw + r, y: -hl });
-    corners.forEach(c => {
-      for (let s = 0; s <= 6; s++) {
-        const a = c.a0 + ((c.a1 - c.a0) * s) / 6;
-        base.push({ x: c.cx + Math.cos(a) * r, y: c.cy + Math.sin(a) * r });
-      }
-    });
-  } else {
-    base = [{ x: -hw, y: -hl }, { x: hw, y: -hl }, { x: topHw, y: hl }, { x: -topHw, y: hl }];
+    return applyWheelWellsToPolygon(ovalPts);
   }
 
+  const r = Math.min(cornerRadius, hw * 0.42, hl * 0.42);
+  let poly = [];
+  if (shape === "rounded" && r > 0.5) {
+    const corners = [
+      { cx: -hw + r, cy: -hl + r, a0: Math.PI, a1: Math.PI * 1.5 },
+      { cx: hw - r, cy: -hl + r, a0: Math.PI * 1.5, a1: Math.PI * 2 },
+      { cx: hw - r, cy: hl - r, a0: 0, a1: Math.PI * 0.5 },
+      { cx: -hw + r, cy: hl - r, a0: Math.PI * 0.5, a1: Math.PI }
+    ];
+    corners.forEach(c => {
+      for (let s = 0; s <= 5; s++) {
+        const a = c.a0 + ((c.a1 - c.a0) * s) / 5;
+        poly.push({ x: c.cx + Math.cos(a) * r, y: c.cy + Math.sin(a) * r });
+      }
+    });
+  } else if (shape === "chamfer" && r > 0.5) {
+    poly = [
+      { x: -hw + r, y: -hl }, { x: hw - r, y: -hl }, { x: hw, y: -hl + r },
+      { x: hw, y: hl - r }, { x: hw - r, y: hl }, { x: -hw + r, y: hl },
+      { x: -hw, y: hl - r }, { x: -hw, y: -hl + r }
+    ];
+  } else if (shape === "tapered") {
+    const topHw = hw * frontTaperRatio;
+    poly = [{ x: -hw, y: -hl }, { x: hw, y: -hl }, { x: topHw, y: hl }, { x: -topHw, y: hl }];
+  } else {
+    poly = [{ x: -hw, y: -hl }, { x: hw, y: -hl }, { x: hw, y: hl }, { x: -hw, y: hl }];
+  }
+
+  poly = applyWheelWellsToPolygon(poly);
+
   if (role === "soccer" && pocketDepth > 0 && pocketWidth > 10) {
-    const phw = Math.min(topHw - 8, pocketWidth / 2);
     const out = [];
-    for (let i = 0; i < base.length; i++) {
-      const p = base[i];
-      out.push(p);
-      if (Math.abs(p.y - hl) < 0.2 && p.x > 0) {
-        if (pocketShape === "semicircle") {
-          for (let s = 0; s <= 12; s++) {
-            const ang = (Math.PI * s) / 12;
-            out.push({ x: Math.cos(ang) * phw, y: hl - Math.sin(ang) * pocketDepth });
+    for (let i = 0; i < poly.length; i++) {
+      const a = poly[i], b = poly[(i + 1) % poly.length];
+      out.push(a);
+      if (Math.abs(a.y - hl) < 0.25 && Math.abs(b.y - hl) < 0.25 && a.x > 0 && b.x < 0) {
+        const maxPocketHalf = Math.min(a.x - 4, -b.x - 4, pocketWidth / 2);
+        if (maxPocketHalf > 6) {
+          if (pocketShape === "semicircle") {
+            for (let s = 0; s <= 12; s++) {
+              const ang = (Math.PI * s) / 12;
+              out.push({ x: Math.cos(ang) * maxPocketHalf, y: hl - Math.sin(ang) * pocketDepth });
+            }
+          } else {
+            out.push({ x: maxPocketHalf, y: hl }, { x: maxPocketHalf, y: hl - pocketDepth }, { x: -maxPocketHalf, y: hl - pocketDepth }, { x: -maxPocketHalf, y: hl });
           }
-        } else {
-          out.push({ x: phw, y: hl }, { x: phw, y: hl - pocketDepth }, { x: -phw, y: hl - pocketDepth }, { x: -phw, y: hl });
         }
       }
     }
-    base = out;
+    poly = out;
   }
-
-  return applyWheelWellsToPolygon(base);
+  return poly;
 }
 
 function applyWheelWellsToPolygon(poly) {
   if (!geom || !geom.inboard || geom.wellWidth <= 0) return poly;
-  const { hw, wellWidth, wellLength, axlesY } = geom;
+  const { hw, hl, wellWidth, wellLength, axlesY } = geom;
   const halfWellL = wellLength / 2;
   const sortedAxles = [...axlesY].sort((a, b) => a - b);
-  let res = [...poly];
+  const dogR = (state.endmillDia || 0) > 0 ? (state.endmillDia / 2) : 0;
+  const openEdgeThreshold = 6.0; // Jika sisa dinding ujung < 6mm, buka penuh coakan ke tepi ujung
 
-  const rightOut = [];
-  let rightDone = false;
-  for (let i = 0; i < res.length; i++) {
-    const p = res[i];
-    rightOut.push(p);
-    if (!rightDone && Math.abs(p.x - hw) < 0.5 && p.y < sortedAxles[0]) {
-      rightDone = true;
-      sortedAxles.forEach(ay => {
-        rightOut.push(
-          { x: hw, y: ay - halfWellL },
-          { x: hw - wellWidth, y: ay - halfWellL },
-          { x: hw - wellWidth, y: ay + halfWellL },
-          { x: hw, y: ay + halfWellL }
-        );
+  // Hitung rentang coakan per sumbu ban; buka penuh sampai tepi ujung jika terlalu mepet
+  const rawBands = sortedAxles.map(ay => {
+    const rawY0 = ay - halfWellL;
+    const rawY1 = ay + halfWellL;
+    const openRear = rawY0 <= -hl + openEdgeThreshold;
+    const openFront = rawY1 >= hl - openEdgeThreshold;
+    return {
+      y0: openRear ? -hl - 1 : rawY0,
+      y1: openFront ? hl + 1 : rawY1,
+      openRear,
+      openFront
+    };
+  }).filter(b => b.y1 > b.y0 + 2);
+
+  // Gabungkan coakan jika jarak antar ban 4WD saling tumpang tindih atau terlalu dekat (< 3mm)
+  const bands = [];
+  rawBands.forEach(b => {
+    const last = bands[bands.length - 1];
+    if (last && b.y0 <= last.y1 + 3) {
+      last.y1 = Math.max(last.y1, b.y1);
+      last.openFront = last.openFront || b.openFront;
+      last.openRear = last.openRear || b.openRear;
+    } else {
+      bands.push({ ...b });
+    }
+  });
+  if (!bands.length) return poly;
+
+  const buildNotchVertices = (edgeX, innerX, yStart, yEnd, goingUp, openStart, openEnd) => {
+    const pts = [];
+    if (!openStart) pts.push({ x: edgeX, y: yStart });
+
+    if (dogR > 0.1) {
+      const dir = goingUp ? 1 : -1;
+      const step = dogR * 0.7071;
+
+      if (!openStart) {
+        pts.push({ x: innerX, y: yStart });
+        for (let s = 1; s <= 4; s++) {
+          const ang = (Math.PI * 1.25) - (Math.PI * 0.75 * s) / 4;
+          pts.push({
+            x: innerX + step + Math.cos(ang) * dogR,
+            y: yStart + dir * step + Math.sin(ang) * dogR * dir
+          });
+        }
+        pts.push({ x: innerX, y: yStart + dir * dogR * 1.414 });
+      } else {
+        pts.push({ x: innerX, y: yStart });
+      }
+
+      if (!openEnd) {
+        pts.push({ x: innerX, y: yEnd - dir * dogR * 1.414 });
+        for (let s = 0; s <= 4; s++) {
+          const ang = (Math.PI * 0.5) - (Math.PI * 0.75 * s) / 4;
+          pts.push({
+            x: innerX + step + Math.cos(ang) * dogR,
+            y: yEnd - dir * step + Math.sin(ang) * dogR * dir
+          });
+        }
+        pts.push({ x: innerX, y: yEnd });
+      } else {
+        pts.push({ x: innerX, y: yEnd });
+      }
+    } else {
+      pts.push({ x: innerX, y: yStart }, { x: innerX, y: yEnd });
+    }
+
+    if (!openEnd) pts.push({ x: edgeX, y: yEnd });
+    return pts;
+  };
+
+  // Hitung batas Y sasis di posisi innerX (agar akurat meski sudut ber-chamfer/rounded/tapered)
+  const getEdgeBoundsAtX = (targetX) => {
+    let minY = -hl, maxY = hl;
+    const ys = [];
+    for (let i = 0; i < poly.length; i++) {
+      const a = poly[i], b = poly[(i + 1) % poly.length];
+      if ((a.x <= targetX && b.x >= targetX) || (a.x >= targetX && b.x <= targetX)) {
+        if (Math.abs(b.x - a.x) < 1e-6) {
+          ys.push(a.y, b.y);
+        } else {
+          const t = (targetX - a.x) / (b.x - a.x);
+          ys.push(a.y + t * (b.y - a.y));
+        }
+      }
+    }
+    if (ys.length >= 2) {
+      minY = Math.min(...ys);
+      maxY = Math.max(...ys);
+    }
+    return { minY, maxY };
+  };
+
+  const rightInnerX = hw - wellWidth;
+  const leftInnerX = -hw + wellWidth;
+  const rightBounds = getEdgeBoundsAtX(rightInnerX);
+  const leftBounds = getEdgeBoundsAtX(leftInnerX);
+
+  // Filter titik terluar samping yang terpotong oleh coakan terbuka penuh
+  const isCutByRightBand = (pt) => {
+    if (pt.x <= rightInnerX + 0.05) return false;
+    return bands.some(b => {
+      const y0 = b.openRear ? rightBounds.minY - 0.5 : b.y0;
+      const y1 = b.openFront ? rightBounds.maxY + 0.5 : b.y1;
+      return pt.y >= y0 - 0.05 && pt.y <= y1 + 0.05;
+    });
+  };
+
+  const isCutByLeftBand = (pt) => {
+    if (pt.x >= leftInnerX - 0.05) return false;
+    return bands.some(b => {
+      const y0 = b.openRear ? leftBounds.minY - 0.5 : b.y0;
+      const y1 = b.openFront ? leftBounds.maxY + 0.5 : b.y1;
+      return pt.y >= y0 - 0.05 && pt.y <= y1 + 0.05;
+    });
+  };
+
+  // Proses sisi kanan (arah bawah -> atas)
+  const res = [];
+  let rightInserted = false;
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i];
+    const b = poly[(i + 1) % poly.length];
+    const aCut = isCutByRightBand(a);
+    const bCut = isCutByRightBand(b);
+
+    if (!aCut) res.push(a);
+
+    // Deteksi masuk ke zona coakan sisi kanan
+    if (!rightInserted && !aCut && bCut) {
+      rightInserted = true;
+      bands.forEach(band => {
+        const y0 = band.openRear ? rightBounds.minY : Math.max(rightBounds.minY + 0.5, band.y0);
+        const y1 = band.openFront ? rightBounds.maxY : Math.min(rightBounds.maxY - 0.5, band.y1);
+        if (y1 > y0 + 2) {
+          res.push(...buildNotchVertices(hw, rightInnerX, y0, y1, true, band.openRear, band.openFront));
+        }
+      });
+    } else if (!rightInserted && !aCut && !bCut && Math.abs(a.x - hw) < 0.35 && Math.abs(b.x - hw) < 0.35 && b.y > a.y) {
+      rightInserted = true;
+      bands.forEach(band => {
+        const y0 = band.openRear ? rightBounds.minY : Math.max(a.y + 0.5, band.y0);
+        const y1 = band.openFront ? rightBounds.maxY : Math.min(b.y - 0.5, band.y1);
+        if (y1 > y0 + 2) {
+          res.push(...buildNotchVertices(hw, rightInnerX, y0, y1, true, band.openRear, band.openFront));
+        }
       });
     }
   }
-  res = rightOut;
 
-  const leftOut = [];
-  let leftDone = false;
+  // Proses sisi kiri (arah atas -> bawah)
+  const revBands = [...bands].reverse();
+  const res2 = [];
+  let leftInserted = false;
   for (let i = 0; i < res.length; i++) {
-    const p = res[i];
-    leftOut.push(p);
-    if (!leftDone && Math.abs(p.x + hw) < 0.5 && p.y > sortedAxles[sortedAxles.length - 1]) {
-      leftDone = true;
-      [...sortedAxles].reverse().forEach(ay => {
-        leftOut.push(
-          { x: -hw, y: ay + halfWellL },
-          { x: -hw + wellWidth, y: ay + halfWellL },
-          { x: -hw + wellWidth, y: ay - halfWellL },
-          { x: -hw, y: ay - halfWellL }
-        );
+    const a = res[i];
+    const b = res[(i + 1) % res.length];
+    const aCut = isCutByLeftBand(a);
+    const bCut = isCutByLeftBand(b);
+
+    if (!aCut) res2.push(a);
+
+    if (!leftInserted && !aCut && bCut) {
+      leftInserted = true;
+      revBands.forEach(band => {
+        const y1 = band.openFront ? leftBounds.maxY : Math.min(leftBounds.maxY - 0.5, band.y1);
+        const y0 = band.openRear ? leftBounds.minY : Math.max(leftBounds.minY + 0.5, band.y0);
+        if (y1 > y0 + 2) {
+          res2.push(...buildNotchVertices(-hw, leftInnerX, y1, y0, false, band.openFront, band.openRear));
+        }
+      });
+    } else if (!leftInserted && !aCut && !bCut && Math.abs(a.x + hw) < 0.35 && Math.abs(b.x + hw) < 0.35 && b.y < a.y) {
+      leftInserted = true;
+      revBands.forEach(band => {
+        const y1 = band.openFront ? leftBounds.maxY : Math.min(a.y - 0.5, band.y1);
+        const y0 = band.openRear ? leftBounds.minY : Math.max(b.y + 0.5, band.y0);
+        if (y1 > y0 + 2) {
+          res2.push(...buildNotchVertices(-hw, leftInnerX, y1, y0, false, band.openFront, band.openRear));
+        }
       });
     }
   }
-  return leftOut;
+
+  return res2;
 }
 
 function getWeightReductionPolygons() {
@@ -3162,11 +3316,36 @@ function onSpacerCoordInput() { onParamChange(); }
 function onSpacerSlider(id) { $(id).value = $(id + "Slider").value; onParamChange(); }
 
 /* ============================================================================
-   CANVAS POINTER DRAG / PAN / PINCH ZOOM
+   CANVAS POINTER DRAG / PAN / MULTI-TOUCH PINCH ZOOM
    ============================================================================ */
+const activePointers = new Map();
+let pinchMidLast = null;
+
+function getPinchMetrics() {
+  const pts = [...activePointers.values()];
+  if (pts.length < 2) return null;
+  const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+  const mid = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
+  return { dist, mid };
+}
+
 canvas.addEventListener("pointerdown", e => {
   const rect = canvas.getBoundingClientRect();
   const sx = e.clientX - rect.left, sy = e.clientY - rect.top;
+  activePointers.set(e.pointerId, { x: sx, y: sy });
+  try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+
+  // Jika 2 jari menyentuh layar sekaligus -> aktifkan mode Multi-Touch Pinch Zoom & Pan
+  if (activePointers.size >= 2) {
+    if (view.mode === "drag_comp") autoSaveLastState();
+    view.mode = "pinch";
+    view.dragTarget = null;
+    const pm = getPinchMetrics();
+    view.pinchDist = pm ? pm.dist : 0;
+    pinchMidLast = pm ? pm.mid : null;
+    return;
+  }
+
   const wPos = screenToWorld(sx, sy);
   view.lastX = sx; view.lastY = sy;
 
@@ -3181,19 +3360,49 @@ canvas.addEventListener("pointerdown", e => {
         view.dragTarget = eb.key;
         view.dragOffsetX = wPos.x - eb.cx;
         view.dragOffsetY = wPos.y - eb.cy;
-        canvas.setPointerCapture(e.pointerId);
         return;
       }
     }
   }
   hideCtxBar();
   view.mode = "pan";
-  canvas.setPointerCapture(e.pointerId);
 });
 
 canvas.addEventListener("pointermove", e => {
   const rect = canvas.getBoundingClientRect();
   const sx = e.clientX - rect.left, sy = e.clientY - rect.top;
+  if (activePointers.has(e.pointerId)) {
+    activePointers.set(e.pointerId, { x: sx, y: sy });
+  }
+
+  if (activePointers.size >= 2) {
+    const pm = getPinchMetrics();
+    if (pm && view.pinchDist > 5 && pm.dist > 5) {
+      view.userAdjusted = true;
+      const { w, h } = getViewportSize();
+      const prevZoom = view.zoom;
+      const nextZoom = Math.max(0.5, Math.min(18, prevZoom * (pm.dist / view.pinchDist)));
+
+      if (pinchMidLast) {
+        view.panX += pm.mid.x - pinchMidLast.x;
+        view.panY += pm.mid.y - pinchMidLast.y;
+      }
+
+      // Zoom terfokus pada titik tengah antara dua jari (focal pinch)
+      const cx = w / 2 + view.panX;
+      const cy = h / 2 + view.panY;
+      const scaleRatio = nextZoom / prevZoom;
+      view.panX += (pm.mid.x - cx) * (1 - scaleRatio);
+      view.panY += (pm.mid.y - cy) * (1 - scaleRatio);
+      view.zoom = nextZoom;
+
+      view.pinchDist = pm.dist;
+      pinchMidLast = pm.mid;
+      renderCAD();
+    }
+    return;
+  }
+
   const wPos = screenToWorld(sx, sy);
   if ($("cursorBadge")) $("cursorBadge").innerHTML = `X: <b>${wPos.x.toFixed(1)}</b> Y: <b>${wPos.y.toFixed(1)}</b> mm`;
 
@@ -3211,11 +3420,26 @@ canvas.addEventListener("pointermove", e => {
   }
 });
 
-canvas.addEventListener("pointerup", () => {
+function handlePointerEnd(e) {
+  activePointers.delete(e.pointerId);
+  if (activePointers.size === 1) {
+    const rem = [...activePointers.values()][0];
+    view.mode = "pan";
+    view.lastX = rem.x;
+    view.lastY = rem.y;
+    view.pinchDist = 0;
+    pinchMidLast = null;
+    return;
+  }
   if (view.mode === "drag_comp") autoSaveLastState();
   view.mode = "none";
   view.dragTarget = null;
-});
+  view.pinchDist = 0;
+  pinchMidLast = null;
+}
+
+canvas.addEventListener("pointerup", handlePointerEnd);
+canvas.addEventListener("pointercancel", handlePointerEnd);
 
 canvas.addEventListener("wheel", e => {
   e.preventDefault();
