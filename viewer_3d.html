@@ -1769,7 +1769,7 @@ function getResolvedGitHubRepoConfig() {
     if (seg.length && !cfg.repo) cfg.repo = seg[0];
   }
   if (!cfg.owner) cfg.owner = "dmarchx";
-  if (!cfg.repo) cfg.repo = "robocad";
+  if (!cfg.repo) cfg.repo = "RoboCad";
   return cfg;
 }
 
@@ -1809,30 +1809,97 @@ function getSlotCandidateAssetNames(slotKey) {
 async function fetchGitHubAssetsList(forceRefresh = false) {
   if (!forceRefresh && cachedGitHubAssets.length > 0) return cachedGitHubAssets;
   const cfg = getResolvedGitHubRepoConfig();
-  const repoInput = ($("explorerGhRepo")?.value || "").trim();
-  const branchInput = ($("explorerGhBranch")?.value || "").trim();
-  const owner = repoInput.includes("/") ? repoInput.split("/")[0] : cfg.owner;
-  const repo = repoInput.includes("/") ? repoInput.split("/")[1] : cfg.repo;
+  const modalRepo = ($("calibGhRepo")?.value || "").trim();
+  const repoInput = ($("explorerGhRepo")?.value || modalRepo || "").trim();
+  const branchInput = ($("explorerGhBranch")?.value || $("calibGhBranch")?.value || "").trim();
+  const owner = repoInput.includes("/") ? repoInput.split("/")[0].trim() : cfg.owner;
+  const repo = repoInput.includes("/") ? repoInput.split("/")[1].trim() : cfg.repo;
   const branch = branchInput || cfg.branch || "main";
 
   const headers = { "Accept": "application/vnd.github+json" };
   if (cfg.token) headers["Authorization"] = `Bearer ${cfg.token}`;
 
-  try {
-    const res = await fetch(`https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/assets?ref=${encodeURIComponent(branch)}`, { headers });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = await res.json();
-    cachedGitHubAssets = (Array.isArray(data) ? data : [])
-      .filter(f => f.type === "file" && /\.(glb|gltf)$/i.test(f.name))
-      .map(f => ({
-        name: f.name,
-        path: f.path,
-        sizeKB: Math.max(1, Math.round((f.size || 0) / 1024)),
-        url: f.download_url || `./assets/${f.name}`
-      }));
-  } catch (err) {
-    cachedGitHubAssets = [];
+  let foundFiles = [];
+  let lastErrMsg = "";
+
+  // 1. Coba API GitHub Contents pada folder 'assets' maupun 'Assets'
+  for (const folderName of ["assets", "Assets"]) {
+    try {
+      const apiUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${folderName}?ref=${encodeURIComponent(branch)}`;
+      const res = await fetch(apiUrl, { headers });
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data)) {
+          foundFiles = data
+            .filter(f => f.type === "file" && /\.(glb|gltf)$/i.test(f.name))
+            .map(f => ({
+              name: f.name,
+              path: f.path,
+              sizeKB: Math.max(1, Math.round((f.size || 0) / 1024)),
+              url: f.download_url || `https://raw.githubusercontent.com/${owner}/${repo}/${branch}/${f.path}`
+            }));
+          if (foundFiles.length > 0) break;
+        }
+      } else {
+        lastErrMsg = `HTTP ${res.status} (${owner}/${repo}/${folderName})`;
+      }
+    } catch (e) {
+      lastErrMsg = e.message;
+    }
   }
+
+  // 2. Fallback: Coba Git Tree API jika Contents API gagal atau nama cabang berbeda
+  if (foundFiles.length === 0) {
+    for (const tryBranch of [...new Set([branch, "main", "master"])]) {
+      try {
+        const treeUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/git/trees/${encodeURIComponent(tryBranch)}?recursive=1`;
+        const tRes = await fetch(treeUrl, { headers });
+        if (tRes.ok) {
+          const tData = await tRes.json();
+          if (Array.isArray(tData.tree)) {
+            foundFiles = tData.tree
+              .filter(item => item.type === "blob" && /^assets\/.+\.(glb|gltf)$/i.test(item.path))
+              .map(item => ({
+                name: item.path.split("/").pop(),
+                path: item.path,
+                sizeKB: Math.max(1, Math.round((item.size || 0) / 1024)),
+                url: `https://raw.githubusercontent.com/${owner}/${repo}/${tryBranch}/${item.path}`
+              }));
+            if (foundFiles.length > 0) break;
+          }
+        }
+      } catch (e) {}
+    }
+  }
+
+  // 3. Fallback Lokal / GitHub Pages: Periksa daftar kandidat file standar jika berada di hosting relatif
+  if (foundFiles.length === 0) {
+    const standardCatalog = [
+      "n20.glb", "ga12_enc.glb", "jga25_370.glb", "jgb37_520.glb",
+      "tt_motor_lurus.glb", "tt_motor_siku.glb", "tt_motor_vertikal.glb",
+      "wheel_32mm.glb", "wheel_34mm.glb", "wheel_48mm.glb", "wheel_58mm.glb", "wheel_65mm.glb",
+      "liion_18650.glb", "liion_14500.glb", "lipo_2s_500.glb", "lipo_2s_1000.glb", "lipo_3s_850.glb",
+      "esp01.glb", "esp32_c3.glb", "wemos_d1_mini.glb", "arduino_nano.glb", "esp32_devkit.glb", "esp32_s3.glb", "stm32_bp.glb", "rpi_pico.glb", "arduino_uno.glb",
+      "drv8833.glb", "tb6612.glb", "mx1508.glb", "l298n.glb", "bts7960.glb",
+      "mt3608.glb", "xl6009.glb", "lm2596.glb", "mini360.glb", "pololu_5v.glb"
+    ];
+    const checks = await Promise.all(standardCatalog.map(async fname => {
+      for (const relFolder of ["./assets/", "./Assets/"]) {
+        try {
+          const r = await fetch(relFolder + fname, { method: "HEAD" });
+          if (r.ok) {
+            const len = parseInt(r.headers.get("content-length") || "1024", 10);
+            return { name: fname, path: relFolder.replace("./", "") + fname, sizeKB: Math.max(1, Math.round(len / 1024)), url: relFolder + fname };
+          }
+        } catch (e) {}
+      }
+      return null;
+    }));
+    foundFiles = checks.filter(Boolean);
+  }
+
+  cachedGitHubAssets = foundFiles;
+  cachedGitHubAssets._lastErr = lastErrMsg;
   return cachedGitHubAssets;
 }
 
@@ -1932,8 +1999,10 @@ async function openAssetExplorerModal(preselectSlot = null) {
   hideCompPopup();
   if (preselectSlot && slotTransforms[preselectSlot]) activeEditSlot = preselectSlot;
   const cfg = getResolvedGitHubRepoConfig();
-  if ($("explorerGhRepo")) $("explorerGhRepo").value = `${cfg.owner}/${cfg.repo}`;
-  if ($("explorerGhBranch")) $("explorerGhBranch").value = cfg.branch || "main";
+  const currentModalRepo = ($("calibGhRepo")?.value || "").trim();
+  const currentModalBranch = ($("calibGhBranch")?.value || "").trim();
+  if ($("explorerGhRepo")) $("explorerGhRepo").value = currentModalRepo || `${cfg.owner}/${cfg.repo}`;
+  if ($("explorerGhBranch")) $("explorerGhBranch").value = currentModalBranch || cfg.branch || "main";
 
   const slotSel = $("explorerSlotSelect");
   if (slotSel) {
@@ -1941,7 +2010,7 @@ async function openAssetExplorerModal(preselectSlot = null) {
   }
   const slotObj = CUSTOM_3D_SLOTS.find(s => s.key === activeEditSlot) || CUSTOM_3D_SLOTS[1];
   $("assetExplorerTitle").textContent = `🗂️ Explore Assets — ${slotObj.label}`;
-  $("assetExplorerList").innerHTML = `<div class="spec-box" style="text-align:center;">⏳ Memindai folder assets/ di GitHub...</div>`;
+  $("assetExplorerList").innerHTML = `<div class="spec-box" style="text-align:center;">⏳ Memindai folder assets/ di ${$("explorerGhRepo").value}...</div>`;
   $("assetExplorerModal").classList.add("show");
 
   await fetchGitHubAssetsList(true);
@@ -1976,8 +2045,10 @@ function filterExplorerAssets() {
     });
 
   if (!filtered.length) {
-    listEl.innerHTML = `<div class="spec-box" style="text-align:center;">Belum ada file .GLB ditemukan di folder <b>assets/</b>.<br>Anda dapat mengunggah model lewat menu 🧩 Cek 3D Komponen.</div>`;
-    if (statusEl) statusEl.textContent = "0 file .GLB ditemukan di folder assets/.";
+    const repoTxt = ($("explorerGhRepo")?.value || "dmarchx/RoboCad").trim();
+    const errHint = cachedGitHubAssets._lastErr ? `<br><span style="color:#f59e0b;">Detail: ${cachedGitHubAssets._lastErr}</span>` : "";
+    listEl.innerHTML = `<div class="spec-box" style="text-align:center;">Belum ada file .GLB ditemukan di folder <b>assets/</b> pada repo <b>${repoTxt}</b>.${errHint}<br><br>Pastikan nama <b>GitHub Repo (owner/repo)</b> sesuai, atau unggah &amp; push file .GLB lewat menu <b>🧩 Cek 3D Komponen</b>.</div>`;
+    if (statusEl) statusEl.textContent = `0 file .GLB ditemukan di ${repoTxt}/assets.`;
     return;
   }
 
