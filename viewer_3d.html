@@ -402,9 +402,17 @@ function createElectronicModuleMesh(key, w, l) {
 }
 
 /* ============================================================================
-   SAMBUNGAN VERTIKAL T-SLOT M3 UNTUK PERTEMUAN DINDING SUDUT 90° DI 3D
-   Mendukung perataan Rata Kiri / Tengah / Rata Kanan maupun loop tertutup
+   SAMBUNGAN VERTIKAL T-SLOT M3 UNTUK PERTEMUAN DINDING SUDUT 45° / 90° DI 3D
+   Menghitung miter sudut & kompensasi ketebalan agar sudut menutup rapat tanpa jeda
    ============================================================================ */
+function intersectLines2D(pA, dA, pB, dB) {
+  const det = dA.x * dB.y - dA.y * dB.x;
+  if (Math.abs(det) < 1e-5) return null;
+  const dx = pB.x - pA.x, dy = pB.y - pA.y;
+  const t = (dx * dB.y - dy * dB.x) / det;
+  return { x: pA.x + dA.x * t, y: pA.y + dA.y * t };
+}
+
 function computeWallCornerRoles3D(walls, defaultCornerJoint = "tslot_corner") {
   const segs = [];
   (walls || []).forEach(w => {
@@ -433,7 +441,7 @@ function computeWallCornerRoles3D(walls, defaultCornerJoint = "tslot_corner") {
   for (let i = 0; i < segs.length; i++) {
     for (let j = i + 1; j < segs.length; j++) {
       const A = segs[i], B = segs[j];
-      const tol = Math.max(2.0, (A.thick + B.thick) * 0.75);
+      const tol = Math.max(2.2, (A.thick + B.thick) * 0.85);
       const pairs = [
         { endA: "start", ptA: A.p0, cPtA: A.c0, dirA: { x: A.ux, y: A.uy }, endB: "start", ptB: B.p0, cPtB: B.c0, dirB: { x: B.ux, y: B.uy } },
         { endA: "start", ptA: A.p0, cPtA: A.c0, dirA: { x: A.ux, y: A.uy }, endB: "end", ptB: B.p1, cPtB: B.c1, dirB: { x: -B.ux, y: -B.uy } },
@@ -444,16 +452,52 @@ function computeWallCornerRoles3D(walls, defaultCornerJoint = "tslot_corner") {
         const dRef = Math.hypot(pr.ptA.x - pr.ptB.x, pr.ptA.y - pr.ptB.y);
         const dOff = Math.hypot(pr.cPtA.x - pr.cPtB.x, pr.cPtA.y - pr.cPtB.y);
         if (Math.min(dRef, dOff) > tol) return;
-        const dot = Math.abs(pr.dirA.x * pr.dirB.x + pr.dirA.y * pr.dirB.y);
-        if (dot > 0.28) return; // Sudut ~90 derajat (74°..106°)
+
+        // Mendukung sudut pertemuan 30° hingga 150° (mencakup sudut 45° & 90°)
+        const dot = pr.dirA.x * pr.dirB.x + pr.dirA.y * pr.dirB.y;
+        const sinTheta = Math.abs(pr.dirA.x * pr.dirB.y - pr.dirA.y * pr.dirB.x);
+        if (Math.abs(dot) > 0.90 || sinTheta < 0.42) return;
+
         const jMode = A.cType || B.cType || defaultCornerJoint;
         if (jMode === "butt_joint") return;
 
         const keyA = `${A.wallId}:${A.segIdx}:${pr.endA}`;
         const keyB = `${B.wallId}:${B.segIdx}:${pr.endB}`;
         if (!endRoles.has(keyA) && !endRoles.has(keyB)) {
-          endRoles.set(keyA, { role: "tab", mateThick: B.thick, mateClear: B.clear, mode: jMode });
-          endRoles.set(keyB, { role: "slot", mateThick: A.thick, mateClear: A.clear, mode: jMode });
+          const inter = intersectLines2D(pr.cPtA, pr.dirA, pr.cPtB, pr.dirB) || {
+            x: (pr.cPtA.x + pr.cPtB.x) / 2,
+            y: (pr.cPtA.y + pr.cPtB.y) / 2
+          };
+          const tA = (inter.x - pr.cPtA.x) * pr.dirA.x + (inter.y - pr.cPtA.y) * pr.dirA.y;
+          const tB = (inter.x - pr.cPtB.x) * pr.dirB.x + (inter.y - pr.cPtB.y) * pr.dirB.y;
+
+          const halfMiterA = (B.thick * 0.5) / sinTheta;
+          const halfMiterB = (A.thick * 0.5) / sinTheta;
+          const cotTermA = (A.thick * 0.5) * Math.abs(dot) / sinTheta;
+          const cotTermB = (B.thick * 0.5) * Math.abs(dot) / sinTheta;
+
+          const trimTabA = tA + halfMiterA - cotTermA;
+          const trimSlotB = tB - halfMiterB - cotTermB;
+          const projThickA = Math.max(B.thick, (B.thick + cotTermA * 2) / sinTheta);
+
+          endRoles.set(keyA, {
+            role: "tab",
+            trimOffset: trimTabA,
+            mateThick: projThickA,
+            rawMateThick: B.thick,
+            mateClear: B.clear,
+            sinTheta,
+            mode: jMode
+          });
+          endRoles.set(keyB, {
+            role: "slot",
+            trimOffset: trimSlotB,
+            mateThick: Math.max(A.thick, (A.thick + cotTermB * 2) / sinTheta),
+            rawMateThick: A.thick,
+            mateClear: A.clear,
+            sinTheta,
+            mode: jMode
+          });
         }
       });
     }
@@ -543,11 +587,9 @@ function buildVerticalWallsGroup(walls, deckTopY, deckThick, explodeGap = 0, def
       const startCorner = cornerRoles.get(`${w.id}:${i}:start`) || null;
       const endCorner = cornerRoles.get(`${w.id}:${i}:end`) || null;
 
-      // Sesuaikan ujung segmen yang berperan sebagai "tab" agar rata luar terhadap dinding penerima ("slot")
-      const trimStart = (startCorner && startCorner.role === "tab") ? (startCorner.mateThick * 0.5) : 0;
-      const trimEnd = (endCorner && endCorner.role === "tab") ? (endCorner.mateThick * 0.5) : 0;
-      const xStart = trimStart;
-      const xEnd = Math.max(xStart + 2, info.len - trimEnd);
+      // Trim/extend masing-masing ujung agar sudut 45°/90° bertemu rapat tanpa celah
+      const xStart = startCorner ? startCorner.trimOffset : 0;
+      const xEnd = Math.max(xStart + 2, info.len - (endCorner ? endCorner.trimOffset : 0));
 
       const basePt = info.c0;
       const holder = new THREE.Group();
@@ -566,7 +608,7 @@ function buildVerticalWallsGroup(walls, deckTopY, deckThick, explodeGap = 0, def
       });
       shape.lineTo(xEnd, 0);
 
-      // Ujung kanan (x = xEnd): tenon vertikal interlocking sudut 90° masuk menembus dinding penerima
+      // Ujung kanan (x = xEnd): tenon vertikal interlocking masuk menembus dinding pasangan (sudut 45°/90°)
       if (endCorner && endCorner.role === "tab" && wallH >= 12) {
         const tabW = endCorner.mateThick;
         const z1 = wallH * 0.20, z2 = wallH * 0.38, z3 = wallH * 0.62, z4 = wallH * 0.80;
@@ -582,7 +624,7 @@ function buildVerticalWallsGroup(walls, deckTopY, deckThick, explodeGap = 0, def
       shape.lineTo(xEnd, wallH);
       shape.lineTo(xStart, wallH);
 
-      // Ujung kiri (x = xStart): tenon vertikal interlocking sudut 90° mengarah -X
+      // Ujung kiri (x = xStart): tenon vertikal interlocking mengarah -X
       if (startCorner && startCorner.role === "tab" && wallH >= 12) {
         const tabW = startCorner.mateThick;
         const z1 = wallH * 0.20, z2 = wallH * 0.38, z3 = wallH * 0.62, z4 = wallH * 0.80;
@@ -615,7 +657,7 @@ function buildVerticalWallsGroup(walls, deckTopY, deckThick, explodeGap = 0, def
         }
       });
 
-      // Lubang Mortise + Potongan T-Slot M3 pada dinding penerima ("slot") untuk sudut 90°
+      // Lubang Mortise + Potongan T-Slot M3 pada dinding penerima ("slot") untuk sudut 45° & 90°
       const addCornerSlotFeature = (cornerSpec, isEnd) => {
         if (!cornerSpec || cornerSpec.role !== "slot" || wallH < 12) return;
         const mThick = cornerSpec.mateThick + cornerSpec.mateClear * 2;
@@ -663,7 +705,7 @@ function buildVerticalWallsGroup(walls, deckTopY, deckThick, explodeGap = 0, def
           tSlotCornerHole.closePath();
           shape.holes.push(tSlotCornerHole);
 
-          // Render Mur M3 (Emas) & Baut M3 (Silver) melintang sudut 90°
+          // Render Mur M3 (Emas) & Baut M3 (Silver) melintang sudut 45°/90°
           if (opts.hardware) {
             const nutX = (x1 + x2) / 2;
             const cNut = new THREE.Mesh(new THREE.CylinderGeometry(nutW * 0.52, nutW * 0.52, nutH * 0.95, 6), nutMat);
