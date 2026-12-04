@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
 <meta name="theme-color" content="#0B0F19">
+<link rel="icon" href="data:,">
 <title>RoboCAD 3D Viewer — By DmarchX Robotic</title>
 <style>
 :root{--bg-app:#0B0F19;--bg-panel:#111827;--bg-card:#162032;--bg-card-hover:#1d2b44;--bg-input:#090d16;--border:#253248;--accent:#38bdf8;--accent-dark:#0284c7;--green:#10b981;--amber:#f59e0b;--purple:#a855f7;--text-main:#f1f5f9;--text-muted:#94a3b8;--font-sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;--font-mono:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace}
@@ -84,13 +85,13 @@ canvas#glCanvas:active{cursor:grabbing}
 .modal-header{display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:800}
 .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
-.field{display:flex;flex-direction:column;gap:4px}.field label{font-size:10.5px;font-weight:600;color:var(--text-muted)}.field input,.field select{width:100%;height:32px;background-color:var(--bg-input);border:1px solid var(--border);border-radius:6px;color:var(--text-main);font-size:11.5px;padding:0 8px;outline-none;font-family:var(--font-mono)}
+.field{display:flex;flex-direction:column;gap:4px}.field label{font-size:10.5px;font-weight:600;color:var(--text-muted)}.field input,.field select{width:100%;height:32px;background-color:var(--bg-input);border:1px solid var(--border);border-radius:6px;color:var(--text-main);font-size:11.5px;padding:0 8px;outline:none;font-family:var(--font-mono)}
 .field select{font-family:var(--font-sans)}
 .saved-list{max-height:200px;overflow-y:auto;display:flex;flex-direction:column;gap:6px}
 .saved-item{display:flex;align-items:center;justify-content:space-between;gap:8px;background-color:var(--bg-card);border:1px solid var(--border);border-radius:7px;padding:8px 10px}
 .spec-box{background-color:var(--bg-input);border:1px dashed var(--border);border-radius:6px;padding:7px 9px;font-family:var(--font-mono);font-size:10.5px;color:#cbd5e1}
 
-/* MODAL CEK 3D KOMPONEN & PUSH GLB KE GITHUB (ADAPTASI FILE LAMA) */
+/* MODAL CEK 3D KOMPONEN & PUSH GLB KE GITHUB */
 .calib-modal{width:100%;max-width:850px;background:var(--bg-panel);border:1px solid var(--border);border-radius:12px;box-shadow:0 24px 60px rgba(0,0,0,0.8);display:flex;flex-direction:column;overflow:hidden;max-height:94vh}
 .calib-head{padding:10px 14px;background:#0e1422;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;font-size:13.5px;font-weight:800;gap:8px}
 .calib-body{display:grid;grid-template-columns:1.05fr 1.15fr;gap:12px;padding:12px;overflow-y:auto}
@@ -298,14 +299,18 @@ canvas#calibCanvas:active{cursor:grabbing}
       </div>
     </div>
     <div class="grid-2">
-      <div class="field"><label>GitHub Repo (owner/repo)</label><input type="text" id="explorerGhRepo" placeholder="dmarchx/robocad"></div>
+      <div class="field"><label>GitHub Repo (owner/repo)</label><input type="text" id="explorerGhRepo" placeholder="dreborn2k/RoboCad"></div>
       <div class="field"><label>Branch</label><input type="text" id="explorerGhBranch" value="main"></div>
+    </div>
+    <div class="field">
+      <label>GitHub Token (Opsional — Wajib jika Repo Private / Rate Limit)</label>
+      <input type="password" id="explorerGhToken" placeholder="ghp_xxxx atau github_pat_xxxx">
     </div>
     <div style="display:flex;gap:6px;">
       <button type="button" class="hdr-btn primary" style="flex:1;height:32px;" onclick="fetchGitHubAssetsList(true)">🔄 Refresh Folder assets/</button>
       <button type="button" class="hdr-btn success" style="height:32px;" onclick="autoSyncAllAssetsFromDatabase(true)">⚡ Auto-Sync Semua</button>
     </div>
-    <div class="saved-list" id="assetExplorerList" style="max-height:240px;">
+    <div class="saved-list" id="assetExplorerList" style="max-height:220px;">
       <div class="spec-box">Memuat daftar file .glb dari folder assets/...</div>
     </div>
     <div class="spec-box" id="assetExplorerStatus" style="font-size:10px;">Klik file .glb di atas untuk langsung memasangnya ke komponen 3D.</div>
@@ -325,7 +330,7 @@ canvas#calibCanvas:active{cursor:grabbing}
   </div>
 </div>
 
-<!-- MODAL CEK 3D KOMPONEN & PUSH GLB KE GITHUB PAGES (2-KOLOM STUDIO SEPERTI FILE LAMA) -->
+<!-- MODAL CEK 3D KOMPONEN & PUSH GLB KE GITHUB PAGES -->
 <div class="modal-backdrop" id="custom3DModal" onclick="if(event.target===this)closeCalibModal()">
   <div class="calib-modal">
     <div class="calib-head">
@@ -334,16 +339,14 @@ canvas#calibCanvas:active{cursor:grabbing}
     </div>
 
     <div class="calib-body">
-      <!-- KOLOM KIRI: PREVIEW 3D INTERAKTIF + SUMBU XYZ + INFO DIMENSI -->
       <div class="calib-preview-wrap">
         <canvas id="calibCanvas"></canvas>
         <div class="calib-badge-info" id="calibDimNote">
-          Dimensi Target CAD 2D: <b>52 × 25 × 25 mm</b><br>
-          Panah Merah (+X) = Arah Poros Keluar | Panah Biru (+Z) = Arah Depan
+          Kotak Biru (Dimension Box): <b>Body Motor 52 × 25 × 25 mm</b><br>
+          Sesuaikan Skala/Rotasi agar model pas di dalam kotak acuan.
         </div>
       </div>
 
-      <!-- KOLOM KANAN: KONTROL KOMPONEN, ROTASI/SKALA, & PUSH GITHUB -->
       <div class="calib-controls">
         <div class="c-group">
           <div class="c-title">
@@ -364,7 +367,7 @@ canvas#calibCanvas:active{cursor:grabbing}
             <div class="c-field">
               <label>Database GitHub (./assets/)</label>
               <button type="button" class="hdr-btn primary" style="height:32px;width:100%;" onclick="openAssetExplorerModal(activeEditSlot)">
-                🗂️ Jelajahi GLB
+                <span>🗂️ Jelajahi GLB</span>
               </button>
             </div>
           </div>
@@ -373,7 +376,13 @@ canvas#calibCanvas:active{cursor:grabbing}
         <div class="c-group">
           <div class="c-title">
             <span>2. Orientasi Rotasi, Skala &amp; Offset</span>
-            <button type="button" class="c-mini-btn" style="height:24px;padding:0 8px;" onclick="resetSlotTransform(activeEditSlot)">↺ Reset</button>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <label style="font-size:10px;color:var(--text-muted);display:inline-flex;align-items:center;gap:4px;cursor:pointer;">
+                <input type="checkbox" id="chkCalibDimBox" checked onchange="renderCalibPreview()" style="width:13px;height:13px;accent-color:var(--accent);">
+                <span>Dimension Box</span>
+              </label>
+              <button type="button" class="c-mini-btn" style="height:24px;padding:0 8px;" onclick="resetSlotTransform(activeEditSlot)">↺ Reset</button>
+            </div>
           </div>
           <div class="c-row-3">
             <div class="c-field"><label>Rot X (°)</label><input type="number" id="modalTfRotX" step="15" value="0" oninput="setSlotTransformProp(activeEditSlot,'rx',parseFloat(this.value)||0)"></div>
@@ -403,7 +412,7 @@ canvas#calibCanvas:active{cursor:grabbing}
             <span style="font-family:var(--font-mono);font-size:9.5px;">GITHUB API</span>
           </div>
           <div class="c-row-2">
-            <div class="c-field"><label>Repository (owner/repo)</label><input type="text" id="calibGhRepo" placeholder="dmarchx/robocad"></div>
+            <div class="c-field"><label>Repository (owner/repo)</label><input type="text" id="calibGhRepo" placeholder="dreborn2k/RoboCad"></div>
             <div class="c-field"><label>Branch</label><input type="text" id="calibGhBranch" value="main"></div>
           </div>
           <div class="c-field">
@@ -728,68 +737,127 @@ function createWheelMesh(dia, width, tireType) {
   const grp = new THREE.Group();
   grp.userData.partLabel = `Roda ${tireType.toUpperCase()} Ø${dia}×${width} mm`;
   grp.userData.slotKey = "wheel";
-  const r = dia / 2, tireColors = { silicone: 0x059669, foam: 0x0284c7, rubber: 0x1e293b, omni: 0x1e293b }, rimColors = { silicone: 0xcbd5e1, foam: 0x94a3b8, rubber: 0xd97706, omni: 0xb45309 };
-  const tireGeo = new THREE.CylinderGeometry(r, r, width, 36);
+  const tireMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.72, metalness: 0.1 });
+  const rimCol = { silicone: 0x10b981, foam: 0x38bdf8, rubber: 0xf59e0b, omni: 0xf97316 }[tireType] || 0x10b981;
+  const rimMat = new THREE.MeshStandardMaterial({ color: rimCol, roughness: 0.35, metalness: 0.35 });
+
+  const tireGeo = new THREE.CylinderGeometry(dia / 2, dia / 2, width, 28);
   tireGeo.rotateZ(Math.PI / 2);
-  const tireMesh = new THREE.Mesh(tireGeo, new THREE.MeshStandardMaterial({ color: tireColors[tireType] || 0x1e293b, roughness: tireType === "foam" ? 0.88 : 0.62, metalness: 0.06 }));
+  const tireMesh = new THREE.Mesh(tireGeo, tireMat);
   tireMesh.castShadow = true;
   grp.add(tireMesh);
-  const rimGeo = new THREE.CylinderGeometry(r * 0.62, r * 0.62, width + 0.6, 24);
+
+  const rimGeo = new THREE.CylinderGeometry(dia * 0.32, dia * 0.32, width + 0.6, 20);
   rimGeo.rotateZ(Math.PI / 2);
-  grp.add(new THREE.Mesh(rimGeo, new THREE.MeshStandardMaterial({ color: rimColors[tireType] || 0xb45309, roughness: 0.45, metalness: 0.25 })));
-  const hubGeo = new THREE.CylinderGeometry(r * 0.18, r * 0.18, width + 1.4, 14);
-  hubGeo.rotateZ(Math.PI / 2);
-  grp.add(new THREE.Mesh(hubGeo, new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.72, roughness: 0.32 })));
+  const rimMesh = new THREE.Mesh(rimGeo, rimMat);
+  grp.add(rimMesh);
+
+  if (tireType === "omni") {
+    const rollerMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.55 });
+    for (let i = 0; i < 8; i++) {
+      const ang = (Math.PI * 2 * i) / 8;
+      const rGeo = new THREE.CylinderGeometry(width * 0.22, width * 0.22, dia * 0.26, 12);
+      const rMesh = new THREE.Mesh(rGeo, rollerMat);
+      rMesh.position.set(0, Math.cos(ang) * (dia * 0.44), Math.sin(ang) * (dia * 0.44));
+      rMesh.rotation.x = ang + Math.PI / 2;
+      grp.add(rMesh);
+    }
+  }
   return grp;
 }
 
 function createMotorMesh(motorKey, side, wheelCenterX, mountEdgeX, flipDir = 1) {
-  const specs = {
-    n20: { l: 24, d: 12, gb: 9, sd: 3 },
-    ga12_enc: { l: 32, d: 12, gb: 10, sd: 3 },
-    jga25_370: { l: 52, d: 25, gb: 21, sd: 4 },
-    jgb37_520: { l: 65, d: 37, gb: 26, sd: 6 },
-    tt_motor_lurus: { l: 65, d: 22.5, gb: 37, sd: 5.5 },
-    tt_motor_siku: { l: 50.5, d: 37, gb: 24, sd: 5.5 },
-    tt_motor_vertikal: { l: 22.3, d: 64.4, gb: 22.3, sd: 5.5 },
-    custom_motor: { l: 48, d: 24, gb: 18, sd: 4 }
-  }[motorKey] || { l: 52, d: 25, gb: 21, sd: 4 };
-  slotBaseDimensions.motor = { x: specs.l, y: specs.d, z: specs.d };
+  const mSpec = loadedDesign?.cadPolygons?.exactLayout?.motorSpec;
+  const specs = mSpec
+    ? { l: mSpec.l, d: mSpec.w, h: mSpec.h || mSpec.w, gb: mSpec.gbLen || Math.round(mSpec.l * 0.38), sd: mSpec.shaftD || 4 }
+    : ({
+        n20: { l: 24, d: 12, h: 10, gb: 9, sd: 3 },
+        ga12_enc: { l: 32, d: 12, h: 10, gb: 10, sd: 3 },
+        jga25_370: { l: 52, d: 25, h: 25, gb: 21, sd: 4 },
+        jgb37_520: { l: 65, d: 37, h: 37, gb: 26, sd: 6 },
+        tt_motor_lurus: { l: 65, d: 22.5, h: 18, gb: 37, sd: 5.5 },
+        tt_motor_siku: { l: 50.5, d: 37, h: 18, gb: 24, sd: 5.5 },
+        tt_motor_vertikal: { l: 22.3, d: 18.7, h: 64.4, gb: 22.3, sd: 5.5 },
+        custom_motor: { l: 48, d: 24, h: 24, gb: 18, sd: 4 }
+      }[motorKey] || { l: 52, d: 25, h: 25, gb: 21, sd: 4 });
+  slotBaseDimensions.motor = { x: specs.l, y: specs.h || specs.d, z: specs.d };
 
   if (customPartModels.motor) {
     const sign = side === "L" ? -1 : 1;
-    const mCustom = cloneCustomSlotMesh("motor", { x: specs.l, y: specs.d, z: specs.d }, `Dinamo (${customPartModels.motor.name})`, true);
+    const mCustom = cloneCustomSlotMesh("motor", { x: specs.l, y: specs.h || specs.d, z: specs.d }, `Dinamo (${customPartModels.motor.name})`, true);
     mCustom.position.x = -sign * (specs.l / 2);
     if (side === "R") mCustom.rotation.y += Math.PI;
     return mCustom;
   }
+
   const grp = new THREE.Group();
-  grp.userData.partLabel = `Dinamo ${motorKey.toUpperCase()}`;
+  grp.userData.partLabel = `Dinamo ${motorKey.toUpperCase()} (${specs.l}×${specs.d} mm)`;
   grp.userData.slotKey = "motor";
-  const sign = side === "L" ? -1 : 1, goldMat = new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.58, roughness: 0.38 }), steelMat = new THREE.MeshStandardMaterial({ color: 0x10b981, metalness: 0.35, roughness: 0.48 });
-  const r = specs.d / 2, shaftDist = Math.max(4, Math.abs(wheelCenterX - mountEdgeX));
-  const gbMesh = new THREE.Mesh(new THREE.CylinderGeometry(r, r, specs.gb, 24), goldMat);
-  gbMesh.rotation.z = Math.PI / 2;
-  gbMesh.position.set(-sign * (specs.gb / 2), r, 0);
+  const sign = side === "L" ? -1 : 1;
+  const isTT = motorKey.startsWith("tt_motor");
+  const bodyMat = new THREE.MeshStandardMaterial({ color: isTT ? 0xfacc15 : 0x64748b, roughness: 0.35, metalness: isTT ? 0.12 : 0.72 });
+  const gbMat = new THREE.MeshStandardMaterial({ color: isTT ? 0xeab308 : 0xb45309, roughness: 0.32, metalness: isTT ? 0.15 : 0.78 });
+  const shaftMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.22, metalness: 0.9 });
+
+  const bodyLen = Math.max(6, specs.l - specs.gb);
+  const bodyGeo = isTT ? new THREE.BoxGeometry(bodyLen, specs.h || specs.d, specs.d) : new THREE.CylinderGeometry(specs.d / 2, specs.d / 2, bodyLen, 20);
+  if (!isTT) bodyGeo.rotateZ(Math.PI / 2);
+  const bodyMesh = new THREE.Mesh(bodyGeo, bodyMat);
+  bodyMesh.position.set(-sign * (specs.gb + bodyLen / 2), (specs.h || specs.d) / 2, 0);
+  bodyMesh.castShadow = true;
+  grp.add(bodyMesh);
+
+  const gbGeo = isTT ? new THREE.BoxGeometry(specs.gb, specs.h || specs.d, specs.d) : new THREE.CylinderGeometry(specs.d / 2, specs.d / 2, specs.gb, 20);
+  if (!isTT) gbGeo.rotateZ(Math.PI / 2);
+  const gbMesh = new THREE.Mesh(gbGeo, gbMat);
+  gbMesh.position.set(-sign * (specs.gb / 2), (specs.h || specs.d) / 2, 0);
+  gbMesh.castShadow = true;
   grp.add(gbMesh);
-  const canLen = specs.l - specs.gb;
-  const canMesh = new THREE.Mesh(new THREE.BoxGeometry(canLen, specs.d * 0.94, specs.d * 0.94), steelMat);
-  canMesh.position.set(-sign * (specs.gb + canLen / 2), r, 0);
-  grp.add(canMesh);
-  const shaftMesh = new THREE.Mesh(new THREE.CylinderGeometry(specs.sd / 2, specs.sd / 2, shaftDist + 3, 14), new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.75, roughness: 0.32 }));
-  shaftMesh.rotation.z = Math.PI / 2;
-  shaftMesh.position.set(sign * (shaftDist / 2), r, 0);
+
+  const shaftReach = Math.abs(wheelCenterX - mountEdgeX) + 4;
+  const shaftGeo = new THREE.CylinderGeometry(specs.sd / 2, specs.sd / 2, shaftReach, 14);
+  shaftGeo.rotateZ(Math.PI / 2);
+  const shaftMesh = new THREE.Mesh(shaftGeo, shaftMat);
+  shaftMesh.position.set(sign * (shaftReach / 2), (specs.h || specs.d) / 2, 0);
   grp.add(shaftMesh);
+
   return grp;
 }
 
-const WALL_MAT_STYLES = {
-  acrylic: { opacity: 0.78, roughness: 0.24, metalness: 0.04, clearcoat: 0.45 },
-  plywood: { opacity: 1.0, roughness: 0.85, metalness: 0.02, clearcoat: 0.0 },
-  "3dprint": { opacity: 1.0, roughness: 0.58, metalness: 0.08, clearcoat: 0.1 }
-};
+function createElectronicModuleMesh(key, w, l) {
+  const slotKey = key === "driver2" ? "driver" : key;
+  const batSpec = loadedDesign?.cadPolygons?.exactLayout?.batterySpec;
+  const targetH = key === "battery" ? (batSpec?.h || 18.4) : 8;
+  slotBaseDimensions[slotKey] = { x: w, y: targetH, z: l };
+  if (customPartModels[slotKey]) {
+    return cloneCustomSlotMesh(slotKey, { x: w, y: targetH, z: l }, `${key.toUpperCase()} (${customPartModels[slotKey].name})`, true);
+  }
 
-function intersectLines2D(pA, dA, pB, dB) {
+  const grp = new THREE.Group();
+  grp.userData.partLabel = `Modul ${key.toUpperCase()} (${w.toFixed(1)}×${l.toFixed(1)} mm)`;
+  grp.userData.slotKey = slotKey;
+  if (key === "battery") {
+    const h = batSpec?.h || 18.4;
+    const batMesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, l), new THREE.MeshStandardMaterial({ color: 0x7e22ce, roughness: 0.42, metalness: 0.15 }));
+    batMesh.position.y = h / 2;
+    batMesh.castShadow = true;
+    grp.add(batMesh);
+    return grp;
+  }
+
+  const pcbCol = key === "mcu" ? 0x1e293b : (key.startsWith("driver") ? 0x0e7490 : 0x0369a1);
+  const pcb = new THREE.Mesh(new THREE.BoxGeometry(w, 1.8, l), new THREE.MeshStandardMaterial({ color: pcbCol, roughness: 0.48 }));
+  pcb.position.y = 0.9;
+  pcb.castShadow = true;
+  grp.add(pcb);
+
+  const chip = new THREE.Mesh(new THREE.BoxGeometry(w * 0.52, 3.2, l * 0.46), new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.35, metalness: 0.5 }));
+  chip.position.y = 3.2;
+  grp.add(chip);
+  return grp;
+}
+
+function intersectLines2D3D(pA, dA, pB, dB) {
   const det = dA.x * dB.y - dA.y * dB.x;
   if (Math.abs(det) < 1e-5) return null;
   const dx = pB.x - pA.x, dy = pB.y - pA.y;
@@ -797,12 +865,13 @@ function intersectLines2D(pA, dA, pB, dB) {
   return { x: pA.x + dA.x * t, y: pA.y + dA.y * t };
 }
 
-function computeWallCornerRoles3D(walls, defaultCornerJoint = "tslot_corner") {
+function computeWallCornerJoints3D(walls, defaultCornerJoint = "tslot_corner") {
   const segs = [];
   (walls || []).forEach((w, wIdx) => {
     if (w.visible === false || !Array.isArray(w.points) || w.points.length < 2) return;
     const thick = parseFloat(w.thickness) || 3;
     const clear = parseFloat(w.clearance) || 0.2;
+    const wallH = parseFloat(w.height) || 25;
     const align = w.align || "center";
     const cType = w.cornerJoint || defaultCornerJoint;
     for (let i = 0; i < w.points.length - 1; i++) {
@@ -812,16 +881,17 @@ function computeWallCornerRoles3D(walls, defaultCornerJoint = "tslot_corner") {
       const ux = dx / len, uy = dy / len, nx = -uy, ny = ux;
       const alignShift = align === "left" ? (thick / 2) : (align === "right" ? -(thick / 2) : 0);
       segs.push({
-        wallId: w.id, segIdx: i, wIdx,
-        p0, p1,
+        wallId: w.id, segIdx: i, wIdx, p0, p1,
         c0: { x: p0.x + nx * alignShift, y: p0.y + ny * alignShift },
         c1: { x: p1.x + nx * alignShift, y: p1.y + ny * alignShift },
-        ux, uy, nx, ny, len, thick, clear, cType
+        ux, uy, nx, ny, len, thick, clear, wallH, align, cType
       });
     }
   });
 
   const endRoles = new Map();
+  const cornerBolts = [];
+
   for (let i = 0; i < segs.length; i++) {
     for (let j = i + 1; j < segs.length; j++) {
       const A = segs[i], B = segs[j];
@@ -836,436 +906,337 @@ function computeWallCornerRoles3D(walls, defaultCornerJoint = "tslot_corner") {
         const dRef = Math.hypot(pr.ptA.x - pr.ptB.x, pr.ptA.y - pr.ptB.y);
         const dOff = Math.hypot(pr.cPtA.x - pr.cPtB.x, pr.cPtA.y - pr.cPtB.y);
         if (Math.min(dRef, dOff) > tol) return;
+
         const dot = pr.dirA.x * pr.dirB.x + pr.dirA.y * pr.dirB.y;
         const sinTheta = Math.abs(pr.dirA.x * pr.dirB.y - pr.dirA.y * pr.dirB.x);
         if (Math.abs(dot) > 0.90 || sinTheta < 0.42) return;
+
         const jMode = A.cType || B.cType || defaultCornerJoint;
         if (jMode === "butt_joint") return;
 
         const keyA = `${A.wallId}:${A.segIdx}:${pr.endA}`;
         const keyB = `${B.wallId}:${B.segIdx}:${pr.endB}`;
-        if (!endRoles.has(keyA) && !endRoles.has(keyB)) {
-          const inter = intersectLines2D(pr.cPtA, pr.dirA, pr.cPtB, pr.dirB) || {
-            x: (pr.cPtA.x + pr.cPtB.x) / 2,
-            y: (pr.cPtA.y + pr.cPtB.y) / 2
-          };
-          const tA = (inter.x - pr.cPtA.x) * pr.dirA.x + (inter.y - pr.cPtA.y) * pr.dirA.y;
-          const tB = (inter.x - pr.cPtB.x) * pr.dirB.x + (inter.y - pr.cPtB.y) * pr.dirB.y;
-          const halfMiterA = (B.thick * 0.5) / sinTheta;
-          const halfMiterB = (A.thick * 0.5) / sinTheta;
-          const cotTermA = (A.thick * 0.5) * Math.abs(dot) / sinTheta;
-          const cotTermB = (B.thick * 0.5) * Math.abs(dot) / sinTheta;
+        if (endRoles.has(keyA) || endRoles.has(keyB)) return;
 
-          const trimTabA = tA + halfMiterA - cotTermA;
-          const trimSlotB = tB - halfMiterB - cotTermB;
-          const projThickA = Math.max(B.thick, (B.thick + cotTermA * 2) / sinTheta);
-          const projThickB = Math.max(A.thick, (A.thick + cotTermB * 2) / sinTheta);
+        const inter = intersectLines2D3D(pr.cPtA, pr.dirA, pr.cPtB, pr.dirB) || {
+          x: (pr.cPtA.x + pr.cPtB.x) / 2,
+          y: (pr.cPtA.y + pr.cPtB.y) / 2
+        };
+        const tA = (inter.x - pr.cPtA.x) * pr.dirA.x + (inter.y - pr.cPtA.y) * pr.dirA.y;
+        const tB = (inter.x - pr.cPtB.x) * pr.dirB.x + (inter.y - pr.cPtB.y) * pr.dirB.y;
 
-          endRoles.set(keyA, { role: "tab", trimOffset: trimTabA, mateThick: projThickA, rawMateThick: B.thick, mateClear: B.clear, mode: jMode });
-          endRoles.set(keyB, { role: "slot", trimOffset: trimSlotB, mateThick: projThickB, rawMateThick: A.thick, mateClear: A.clear, mode: jMode });
+        const halfMiterA = (B.thick * 0.5) / sinTheta;
+        const halfMiterB = (A.thick * 0.5) / sinTheta;
+        const cotTermA = (A.thick * 0.5) * Math.abs(dot) / sinTheta;
+        const cotTermB = (B.thick * 0.5) * Math.abs(dot) / sinTheta;
+
+        const trimTabA = tA + halfMiterA - cotTermA;
+        const trimSlotB = tB - halfMiterB - cotTermB;
+        const projThickA = Math.max(B.thick, (B.thick + cotTermA * 2) / sinTheta);
+
+        endRoles.set(keyA, { role: "tab", trimOffset: trimTabA, mateThick: projThickA, mateClear: B.clear, mode: jMode });
+        endRoles.set(keyB, { role: "slot", trimOffset: trimSlotB, mateThick: Math.max(A.thick, (A.thick + cotTermB * 2) / sinTheta), mateClear: A.clear, mode: jMode });
+
+        if (jMode === "tslot_corner") {
+          cornerBolts.push({
+            x: inter.x,
+            y: inter.y,
+            ux: pr.dirA.x,
+            uy: pr.dirA.y,
+            wallH: Math.min(A.wallH, B.wallH),
+            thickB: B.thick
+          });
         }
       });
     }
   }
-  return endRoles;
+  return { endRoles, cornerBolts };
 }
 
-function buildVerticalWallMesh(wall, deckThickness, defaultJointType = "tslot", defaultCornerJoint = "tslot_corner", endRoles = null) {
-  const grp = new THREE.Group();
-  grp.userData.partLabel = `${wall.name || "Vertical Wall"} (${wall.align === "left" ? "Rata Kiri" : (wall.align === "right" ? "Rata Kanan" : "Tengah")})`;
-  const thick = parseFloat(wall.thickness) || 3;
-  const clear = parseFloat(wall.clearance) || 0.2;
-  const h = parseFloat(wall.height) || 25;
-  const align = wall.align || "center";
-  const jType = wall.jointType || defaultJointType;
-  const matKey = wall.material || "acrylic";
-  const st = WALL_MAT_STYLES[matKey] || WALL_MAT_STYLES.acrylic;
-  const wallHex = wallColorMode === "custom" ? customWallHex3D : (wallColorMode === "acrylic_clear" ? "#e2e8f0" : (wall.color || "#10b981"));
-  const isClear = wallColorMode === "acrylic_clear" || (wallTranslucent3D && matKey === "acrylic");
+function buildVerticalWalls3D(walls, deckTopZ, deckThick, explodeOffset) {
+  if (!Array.isArray(walls) || !walls.length) return;
+  const hardwareMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.25, metalness: 0.85 });
+  const defaultCornerJoint = loadedDesign?.inputs?.wallCornerJoint || "tslot_corner";
+  const cornerData = computeWallCornerJoints3D(walls, defaultCornerJoint);
 
-  const mat = new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color(wallHex),
-    roughness: wallColorMode === "acrylic_clear" ? 0.16 : st.roughness,
-    metalness: st.metalness,
-    transparent: isClear,
-    opacity: wallColorMode === "acrylic_clear" ? 0.44 : (isClear ? st.opacity : 1.0),
-    clearcoat: st.clearcoat
+  walls.forEach(w => {
+    if (w.visible === false || !Array.isArray(w.points) || w.points.length < 2) return;
+    const thick = parseFloat(w.thickness) || 3;
+    const clear = parseFloat(w.clearance) || 0.2;
+    const wallH = parseFloat(w.height) || 25;
+    const jType = w.jointType || "tslot";
+    const align = w.align || "center";
+    const wallColorHex = wallColorMode === "custom" ? customWallHex3D : (wallColorMode === "acrylic_clear" ? "#bae6fd" : (w.color || "#10b981"));
+    const isClearMode = wallColorMode === "acrylic_clear" || (wallColorMode === "sync" && wallTranslucent3D);
+
+    const wallMat = isClearMode
+      ? new THREE.MeshPhysicalMaterial({ color: new THREE.Color(wallColorHex), roughness: 0.22, metalness: 0.04, transparent: true, opacity: 0.78, clearcoat: 0.45 })
+      : new THREE.MeshStandardMaterial({ color: new THREE.Color(wallColorHex), roughness: 0.35, metalness: 0.12 });
+
+    for (let i = 0; i < w.points.length - 1; i++) {
+      const p0 = w.points[i], p1 = w.points[i + 1];
+      const dx = p1.x - p0.x, dy = p1.y - p0.y, rawLen = Math.hypot(dx, dy);
+      if (rawLen < 2) continue;
+      const ux = dx / rawLen, uy = dy / rawLen;
+      const nx = -uy, ny = ux;
+      const alignShift = align === "left" ? (thick / 2) : (align === "right" ? -(thick / 2) : 0);
+      const c0 = { x: p0.x + nx * alignShift, y: p0.y + ny * alignShift };
+
+      const startCorner = cornerData.endRoles.get(`${w.id}:${i}:start`);
+      const endCorner = cornerData.endRoles.get(`${w.id}:${i}:end`);
+
+      const trimStart = startCorner ? startCorner.trimOffset : 0;
+      const trimEnd = endCorner ? endCorner.trimOffset : 0;
+      const effLen = Math.max(2, rawLen - trimStart - trimEnd);
+      const effC0 = { x: c0.x + ux * trimStart, y: c0.y + uy * trimStart };
+
+      const shape = new THREE.Shape();
+      shape.moveTo(0, 0);
+
+      const usable = effLen - 6;
+      const tabs = [];
+      if (usable >= 8) {
+        const cnt = usable >= 65 ? 3 : (usable >= 34 ? 2 : 1);
+        const tLen = Math.max(6, Math.min(18, usable / (cnt * 2.2)));
+        for (let k = 0; k < cnt; k++) {
+          const mid = cnt === 1 ? effLen / 2 : effLen * (0.2 + (0.6 * k) / (cnt - 1));
+          const s = Math.max(3, mid - tLen / 2), e = Math.min(effLen - 3, mid + tLen / 2);
+          if (e > s + 2) tabs.push({ s, e, mid: (s + e) / 2 });
+        }
+      }
+
+      tabs.forEach(tb => {
+        shape.lineTo(tb.s, 0);
+        shape.lineTo(tb.s, -deckThick);
+        shape.lineTo(tb.e, -deckThick);
+        shape.lineTo(tb.e, 0);
+      });
+      shape.lineTo(effLen, 0);
+
+      if (endCorner && endCorner.role === "tab" && wallH >= 12) {
+        const tabDepth = endCorner.mateThick;
+        const z1 = wallH * 0.28, z2 = wallH * 0.72;
+        shape.lineTo(effLen, z1);
+        shape.lineTo(effLen + tabDepth, z1);
+        shape.lineTo(effLen + tabDepth, z2);
+        shape.lineTo(effLen, z2);
+      }
+      shape.lineTo(effLen, wallH);
+      shape.lineTo(0, wallH);
+
+      if (startCorner && startCorner.role === "tab" && wallH >= 12) {
+        const tabDepth = startCorner.mateThick;
+        const z1 = wallH * 0.28, z2 = wallH * 0.72;
+        shape.lineTo(0, z2);
+        shape.lineTo(-tabDepth, z2);
+        shape.lineTo(-tabDepth, z1);
+        shape.lineTo(0, z1);
+      }
+      shape.closePath();
+
+      if (jType === "tslot" && effLen >= 14 && wallH >= 12) {
+        const tCount = effLen >= 60 ? 2 : 1;
+        for (let k = 0; k < tCount; k++) {
+          const mid = tCount === 1 ? effLen / 2 : effLen * (0.3 + 0.4 * k);
+          const bLen = Math.min(wallH - 3, 10.5);
+          const hole = new THREE.Path();
+          hole.moveTo(mid - 1.5, 0.2);
+          hole.lineTo(mid - 1.5, 3.4);
+          hole.lineTo(mid - 2.8, 3.4);
+          hole.lineTo(mid - 2.8, 5.9);
+          hole.lineTo(mid - 1.5, 5.9);
+          hole.lineTo(mid - 1.5, bLen);
+          hole.lineTo(mid + 1.5, bLen);
+          hole.lineTo(mid + 1.5, 5.9);
+          hole.lineTo(mid + 2.8, 5.9);
+          hole.lineTo(mid + 2.8, 3.4);
+          hole.lineTo(mid + 1.5, 3.4);
+          hole.lineTo(mid + 1.5, 0.2);
+          hole.closePath();
+          shape.holes.push(hole);
+
+          const bolt = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, bLen + deckThick + 1.5, 10), hardwareMat);
+          const wx = effC0.x + ux * mid, wy = effC0.y + uy * mid;
+          bolt.position.set(wx, deckTopZ + explodeOffset * 1.3 + (bLen - deckThick) / 2, -wy);
+          bolt.userData.partLabel = "Baut & Mur T-Slot M3 (Vertical Wall)";
+          layerGroups.hardware.add(bolt);
+        }
+      }
+
+      if (endCorner && endCorner.role === "slot" && wallH >= 12) {
+        const slotCut = new THREE.Path();
+        const z1 = wallH * 0.28 - endCorner.mateClear, z2 = wallH * 0.72 + endCorner.mateClear;
+        const inset = Math.min(effLen - 2, endCorner.mateThick + 1.5);
+        slotCut.moveTo(effLen - inset, z1);
+        slotCut.lineTo(effLen - 1.5, z1);
+        slotCut.lineTo(effLen - 1.5, z2);
+        slotCut.lineTo(effLen - inset, z2);
+        slotCut.closePath();
+        shape.holes.push(slotCut);
+      }
+      if (startCorner && startCorner.role === "slot" && wallH >= 12) {
+        const slotCut = new THREE.Path();
+        const z1 = wallH * 0.28 - startCorner.mateClear, z2 = wallH * 0.72 + startCorner.mateClear;
+        const inset = Math.min(effLen - 2, startCorner.mateThick + 1.5);
+        slotCut.moveTo(1.5, z1);
+        slotCut.lineTo(inset, z1);
+        slotCut.lineTo(inset, z2);
+        slotCut.lineTo(1.5, z2);
+        slotCut.closePath();
+        shape.holes.push(slotCut);
+      }
+
+      const geo = new THREE.ExtrudeGeometry(shape, { depth: thick, bevelEnabled: false });
+      geo.translate(0, 0, -thick / 2);
+      const mesh = new THREE.Mesh(geo, wallMat);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      mesh.position.set(effC0.x, deckTopZ + explodeOffset * 1.3, -effC0.y);
+      mesh.rotation.y = Math.atan2(uy, ux);
+      mesh.userData.partLabel = `${w.name || "Vertical Wall"} (${effLen.toFixed(1)}×${wallH}×${thick} mm • ${jType.toUpperCase()})`;
+      layerGroups.walls.add(mesh);
+      addWireframeOverlay(mesh, 0x34d399, 0.35);
+    }
   });
-  const boltMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.78, roughness: 0.3 });
-  const nutMat = new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.65, roughness: 0.35 });
 
-  for (let i = 0; i < wall.points.length - 1; i++) {
-    const p0 = wall.points[i], p1 = wall.points[i + 1];
-    const dx = p1.x - p0.x, dy = p1.y - p0.y, rawLen = Math.hypot(dx, dy);
-    if (rawLen < 2) continue;
-    const ux = dx / rawLen, uy = dy / rawLen, nx = -uy, ny = ux;
-    const alignShift = align === "left" ? (thick / 2) : (align === "right" ? -(thick / 2) : 0);
-    const baseC0 = { x: p0.x + nx * alignShift, y: p0.y + ny * alignShift };
-
-    const sc = endRoles ? endRoles.get(`${wall.id}:${i}:start`) : null;
-    const ec = endRoles ? endRoles.get(`${wall.id}:${i}:end`) : null;
-    const trimStart = sc ? sc.trimOffset : 0;
-    const trimEnd = ec ? ec.trimOffset : 0;
-    const len = Math.max(4, rawLen - trimStart - trimEnd);
-    const c0 = { x: baseC0.x + ux * trimStart, y: baseC0.y + uy * trimStart };
-
-    const usable = len - 6;
-    const tabs = [];
-    if (usable >= 8) {
-      const cnt = usable >= 65 ? 3 : (usable >= 34 ? 2 : 1);
-      const tLen = Math.max(6, Math.min(18, usable / (cnt * 2.2)));
-      for (let k = 0; k < cnt; k++) {
-        const mid = cnt === 1 ? len / 2 : len * (0.2 + (0.6 * k) / (cnt - 1));
-        const s = Math.max(3, mid - tLen / 2), e = Math.min(len - 3, mid + tLen / 2);
-        if (e > s + 2) tabs.push({ s, e, mid: (s + e) / 2 });
-      }
-    }
-
-    const shp = new THREE.Shape();
-    shp.moveTo(0, 0);
-    tabs.forEach(tb => {
-      shp.lineTo(tb.s, 0);
-      shp.lineTo(tb.s, -deckThickness);
-      shp.lineTo(tb.e, -deckThickness);
-      shp.lineTo(tb.e, 0);
-    });
-    shp.lineTo(len, 0);
-
-    if (ec && ec.role === "tab" && h >= 12) {
-      const tabReach = ec.mateThick;
-      const z1 = h * 0.22, z2 = h * 0.44, z3 = h * 0.56, z4 = h * 0.78;
-      shp.lineTo(len, z1);
-      shp.lineTo(len + tabReach, z1);
-      shp.lineTo(len + tabReach, z2);
-      shp.lineTo(len, z2);
-      shp.lineTo(len, z3);
-      shp.lineTo(len + tabReach, z3);
-      shp.lineTo(len + tabReach, z4);
-      shp.lineTo(len, z4);
-      shp.lineTo(len, h);
-    } else {
-      shp.lineTo(len, h);
-    }
-
-    if (sc && sc.role === "tab" && h >= 12) {
-      const tabReach = sc.mateThick;
-      const z1 = h * 0.22, z2 = h * 0.44, z3 = h * 0.56, z4 = h * 0.78;
-      shp.lineTo(0, h);
-      shp.lineTo(0, z4);
-      shp.lineTo(-tabReach, z4);
-      shp.lineTo(-tabReach, z3);
-      shp.lineTo(0, z3);
-      shp.lineTo(0, z2);
-      shp.lineTo(-tabReach, z2);
-      shp.lineTo(-tabReach, z1);
-      shp.lineTo(0, z1);
-      shp.lineTo(0, 0);
-    } else {
-      shp.lineTo(0, h);
-      shp.lineTo(0, 0);
-    }
-
-    if (jType === "tslot" && len >= 14 && h >= 12) {
-      const tCount = len >= 60 ? 2 : 1;
-      for (let k = 0; k < tCount; k++) {
-        const mid = tCount === 1 ? len / 2 : len * (0.3 + 0.4 * k);
-        const hole = new THREE.Path();
-        const bR = 1.5, nW = 2.8, nH = 2.5, bTop = Math.min(h - 3, 10.5);
-        hole.moveTo(mid - bR, 0.2);
-        hole.lineTo(mid - bR, 3.4);
-        hole.lineTo(mid - nW, 3.4);
-        hole.lineTo(mid - nW, 3.4 + nH);
-        hole.lineTo(mid - bR, 3.4 + nH);
-        hole.lineTo(mid - bR, bTop);
-        hole.lineTo(mid + bR, bTop);
-        hole.lineTo(mid + bR, 3.4 + nH);
-        hole.lineTo(mid + nW, 3.4 + nH);
-        hole.lineTo(mid + nW, 3.4);
-        hole.lineTo(mid + bR, 3.4);
-        hole.lineTo(mid + bR, 0.2);
-        hole.closePath();
-        shp.holes.push(hole);
-      }
-    }
-
-    const addCornerSlotCavity = (endRole, isStartEnd) => {
-      if (!endRole || endRole.role !== "slot" || h < 12) return;
-      const mInset = (endRole.rawMateThick || endRole.mateThick) * 0.5;
-      const mHalfW = ((endRole.rawMateThick || endRole.mateThick) + endRole.mateClear * 2) * 0.5;
-      const cxSlot = isStartEnd ? mInset : (len - mInset);
-      [[h * 0.22, h * 0.44], [h * 0.56, h * 0.78]].forEach(([za, zb]) => {
-        const mHole = new THREE.Path();
-        mHole.moveTo(cxSlot - mHalfW, za);
-        mHole.lineTo(cxSlot + mHalfW, za);
-        mHole.lineTo(cxSlot + mHalfW, zb);
-        mHole.lineTo(cxSlot - mHalfW, zb);
-        mHole.closePath();
-        shp.holes.push(mHole);
-      });
-
-      if (endRole.mode === "tslot_corner") {
-        const boltHalf = 1.55, nutHalf = 2.8, nutThick = 2.5;
-        const zMid = h * 0.5;
-        const tCut = new THREE.Path();
-        if (isStartEnd) {
-          tCut.moveTo(0.1, zMid - boltHalf);
-          tCut.lineTo(3.4, zMid - boltHalf);
-          tCut.lineTo(3.4, zMid - nutHalf);
-          tCut.lineTo(3.4 + nutThick, zMid - nutHalf);
-          tCut.lineTo(3.4 + nutThick, zMid - boltHalf);
-          tCut.lineTo(Math.min(len - 2, 11), zMid - boltHalf);
-          tCut.lineTo(Math.min(len - 2, 11), zMid + boltHalf);
-          tCut.lineTo(3.4 + nutThick, zMid + boltHalf);
-          tCut.lineTo(3.4 + nutThick, zMid + nutHalf);
-          tCut.lineTo(3.4, zMid + nutHalf);
-          tCut.lineTo(3.4, zMid + boltHalf);
-          tCut.lineTo(0.1, zMid + boltHalf);
-        } else {
-          tCut.moveTo(len - 0.1, zMid - boltHalf);
-          tCut.lineTo(len - 3.4, zMid - boltHalf);
-          tCut.lineTo(len - 3.4, zMid - nutHalf);
-          tCut.lineTo(len - (3.4 + nutThick), zMid - nutHalf);
-          tCut.lineTo(len - (3.4 + nutThick), zMid - boltHalf);
-          tCut.lineTo(Math.max(2, len - 11), zMid - boltHalf);
-          tCut.lineTo(Math.max(2, len - 11), zMid + boltHalf);
-          tCut.lineTo(len - (3.4 + nutThick), zMid + boltHalf);
-          tCut.lineTo(len - (3.4 + nutThick), zMid + nutHalf);
-          tCut.lineTo(len - 3.4, zMid + nutHalf);
-          tCut.lineTo(len - 3.4, zMid + boltHalf);
-          tCut.lineTo(len - 0.1, zMid + boltHalf);
-        }
-        tCut.closePath();
-        shp.holes.push(tCut);
-      }
-    };
-    addCornerSlotCavity(sc, true);
-    addCornerSlotCavity(ec, false);
-
-    const geo = new THREE.ExtrudeGeometry(shp, { depth: thick, bevelEnabled: false });
-    geo.translate(0, 0, -thick / 2);
-    const mesh = new THREE.Mesh(geo, mat);
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-
-    const segGrp = new THREE.Group();
-    segGrp.add(mesh);
-
-    if (jType === "tslot" && len >= 14 && h >= 12 && opts.hardware) {
-      const tCount = len >= 60 ? 2 : 1;
-      for (let k = 0; k < tCount; k++) {
-        const mid = tCount === 1 ? len / 2 : len * (0.3 + 0.4 * k);
-        const nut = new THREE.Mesh(new THREE.BoxGeometry(5.4, 2.3, 5.4), nutMat);
-        nut.position.set(mid, 4.6, 0);
-        segGrp.add(nut);
-        const bolt = new THREE.Mesh(new THREE.CylinderGeometry(1.45, 1.45, 10 + deckThickness, 12), boltMat);
-        bolt.position.set(mid, (10 - deckThickness) / 2, 0);
-        segGrp.add(bolt);
-      }
-    }
-
-    if (opts.hardware && h >= 12) {
-      if (sc && sc.role === "slot" && sc.mode === "tslot_corner") {
-        const cNut = new THREE.Mesh(new THREE.BoxGeometry(2.3, 5.4, 5.4), nutMat);
-        cNut.position.set(4.6, h * 0.5, 0);
-        segGrp.add(cNut);
-        const cBolt = new THREE.Mesh(new THREE.CylinderGeometry(1.45, 1.45, 11 + sc.mateThick, 12), boltMat);
-        cBolt.rotation.z = Math.PI / 2;
-        cBolt.position.set((11 - sc.mateThick) / 2, h * 0.5, 0);
-        segGrp.add(cBolt);
-      }
-      if (ec && ec.role === "slot" && ec.mode === "tslot_corner") {
-        const cNut = new THREE.Mesh(new THREE.BoxGeometry(2.3, 5.4, 5.4), nutMat);
-        cNut.position.set(len - 4.6, h * 0.5, 0);
-        segGrp.add(cNut);
-        const cBolt = new THREE.Mesh(new THREE.CylinderGeometry(1.45, 1.45, 11 + ec.mateThick, 12), boltMat);
-        cBolt.rotation.z = Math.PI / 2;
-        cBolt.position.set(len - (11 - ec.mateThick) / 2, h * 0.5, 0);
-        segGrp.add(cBolt);
-      }
-    }
-
-    segGrp.position.set(c0.x, 0, -c0.y);
-    segGrp.rotation.y = Math.atan2(uy, ux);
-    grp.add(segGrp);
-  }
-  return grp;
+  cornerData.cornerBolts.forEach(cb => {
+    const boltLen = 11.5;
+    const cBolt = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, boltLen, 10), hardwareMat);
+    cBolt.rotation.z = Math.PI / 2;
+    cBolt.rotation.y = Math.atan2(cb.uy, cb.ux);
+    const bx = cb.x + cb.ux * (boltLen / 2 - cb.thickB / 2);
+    const by = cb.y + cb.uy * (boltLen / 2 - cb.thickB / 2);
+    cBolt.position.set(bx, deckTopZ + explodeOffset * 1.3 + cb.wallH * 0.5, -by);
+    cBolt.userData.partLabel = "Baut & Mur T-Slot Sudut 45°/90° (M3)";
+    layerGroups.hardware.add(cBolt);
+  });
 }
 
-function createElectronicModuleMesh(key, w, l) {
-  const slotKey = key === "driver2" ? "driver" : key;
-  const targetH = key === "battery" ? 18 : 8;
-  slotBaseDimensions[slotKey] = { x: w, y: targetH, z: l };
-  if (customPartModels[slotKey]) {
-    return cloneCustomSlotMesh(slotKey, { x: w, y: targetH, z: l }, `${key.toUpperCase()} (${customPartModels[slotKey].name})`, true);
-  }
-  const grp = new THREE.Group();
-  grp.userData.partLabel = `${key.toUpperCase()} (${w.toFixed(0)}×${l.toFixed(0)} mm)`;
-  grp.userData.slotKey = slotKey;
-  if (key === "battery") {
-    const pack = new THREE.Mesh(new THREE.BoxGeometry(w, 16, l), new THREE.MeshStandardMaterial({ color: 0x6d28d9, roughness: 0.52, metalness: 0.12 }));
-    pack.position.y = 8;
-    pack.castShadow = true;
-    grp.add(pack);
-    return grp;
-  }
-  const pcbColors = { mcu: 0x1e293b, driver: 0x0e7490, driver2: 0x0e7490, reg: 0xb45309 };
-  const pcb = new THREE.Mesh(new THREE.BoxGeometry(w, 1.6, l), new THREE.MeshStandardMaterial({ color: pcbColors[key] || 0x1e293b, roughness: 0.52, metalness: 0.2 }));
-  pcb.position.y = 3.2;
-  grp.add(pcb);
-  const chip = new THREE.Mesh(new THREE.BoxGeometry(Math.max(4, w * 0.55), 2.8, Math.max(4, l * 0.45)), new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.45, metalness: 0.35 }));
-  chip.position.y = 5.2;
-  grp.add(chip);
-  return grp;
-}
-
-function rebuild3DRobot(payload) {
+function buildRobot3D(design) {
+  loadedDesign = design;
   Object.values(layerGroups).forEach(clearGroup);
-  const inp = payload?.inputs || {};
-  const polys = payload?.cadPolygons || buildFallbackPolygons(inp);
+
+  const inp = design.inputs || {};
+  const polys = design.cadPolygons || buildFallbackPolygons(inp);
   const lay = polys.exactLayout || buildFallbackPolygons(inp).exactLayout;
-  const W = parseFloat(inp.chassisWidth) || 165, L = parseFloat(inp.chassisLength) || 175, thick = parseFloat(inp.chassisThickness) || 3;
-  const wheelDia = parseFloat(inp.wheelDia) || 48, wheelWidth = parseFloat(inp.wheelWidth) || 19, tireType = inp.tireType || "omni";
-  const stacked = Boolean(inp.stackedChassis), spacerH = parseFloat(inp.spacerHeight) || 25, exp = explodeDist;
+
+  const thickness = parseFloat(inp.chassisThickness) || 3;
+  const wheelDia = parseFloat(inp.wheelDia) || 48;
+  const wheelWidth = parseFloat(inp.wheelWidth) || 19;
+  const tireType = inp.tireType || "omni";
+  const motorKey = inp.motorPreset || "jga25_370";
   const tireElev = lay.tireElev || { axleCenterZ: wheelDia / 2, groundClearance: Math.max(2, wheelDia / 2 - 12.5) };
-  const deckBotY = tireElev.groundClearance, deckTopY = deckBotY + thick, upperDeckBotY = deckTopY + spacerH, upperDeckTopY = upperDeckBotY + thick;
+  const deckBotZ = tireElev.groundClearance;
+  const deckTopZ = deckBotZ + thickness;
 
   const plateMat = getChassisMaterial3D(currentMatKey);
-  const lowerMesh = createExtrudedPlateMesh(polys.outer, polys.inner, polys.holes, thick, plateMat);
-  lowerMesh.position.y = deckBotY;
-  lowerMesh.userData.partLabel = `Plat Sasis Utama (${W}×${L}×${thick} mm)`;
+  const lowerMesh = createExtrudedPlateMesh(polys.outer, polys.inner, polys.holes, thickness, plateMat);
+  lowerMesh.position.y = deckTopZ;
+  lowerMesh.userData.partLabel = `Plat Sasis Utama (${inp.chassisWidth || 165}×${inp.chassisLength || 175}×${thickness} mm)`;
   layerGroups.chassis.add(lowerMesh);
-  addWireframeOverlay(lowerMesh, currentMatKey === "acrylic" ? 0x38bdf8 : 0x94a3b8, 0.32);
+  addWireframeOverlay(lowerMesh, 0x38bdf8, 0.35);
 
-  if (stacked && polys.upper && polys.upper.outer) {
-    const upperMesh = createExtrudedPlateMesh(polys.upper.outer, polys.upper.cutouts || [], polys.upper.holes || [], thick, plateMat);
-    upperMesh.position.y = upperDeckBotY + exp * 1.4;
-    upperMesh.userData.partLabel = `Plat Sasis Atas (Deck 2)`;
+  const wallsList = polys.verticalWalls || design.verticalWalls || [];
+  buildVerticalWalls3D(wallsList, deckTopZ, thickness, explodeDist);
+
+  if (polys.upper && inp.stackedChassis) {
+    const spH = parseFloat(inp.spacerHeight) || 25;
+    const upperTopZ = deckTopZ + spH + thickness + explodeDist * 1.8;
+    const upperMesh = createExtrudedPlateMesh(polys.upper.outer, polys.upper.cutouts, polys.upper.holes, thickness, plateMat);
+    upperMesh.position.y = upperTopZ;
+    upperMesh.userData.partLabel = `Plat Sasis Atas / Deck 2 (+${spH} mm)`;
     layerGroups.chassis.add(upperMesh);
-    addWireframeOverlay(upperMesh, 0x38bdf8, 0.32);
+    addWireframeOverlay(upperMesh, 0x38bdf8, 0.35);
 
-    const spMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.72, roughness: 0.35 });
+    const spMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.25, metalness: 0.85 });
     (polys.upper.holes || []).forEach(h => {
-      const sp = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.6, spacerH + exp * 1.4, 8), spMat);
-      sp.position.set(h.x, deckTopY + (spacerH + exp * 1.4) / 2, -h.y);
-      layerGroups.hardware.add(sp);
+      if (!h.isSpacer) return;
+      const spMesh = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.6, spH, 6), spMat);
+      spMesh.position.set(h.x, deckTopZ + spH / 2 + explodeDist * 0.9, -h.y);
+      spMesh.userData.partLabel = `Spacer Kuningan M3 (${spH} mm)`;
+      layerGroups.hardware.add(spMesh);
     });
   }
 
-  const wallsList = polys.verticalWalls || payload?.verticalWalls || [];
-  const defaultJType = inp.wallJointType || "tslot";
-  const defaultCJoint = inp.wallCornerJoint || "tslot_corner";
-  const endRoles = computeWallCornerRoles3D(wallsList, defaultCJoint);
-  wallsList.forEach(w => {
-    if (w.visible === false || !Array.isArray(w.points) || w.points.length < 2) return;
-    const wMesh = buildVerticalWallMesh(w, thick, defaultJType, defaultCJoint, endRoles);
-    wMesh.position.y = deckTopY + exp * 0.9;
-    layerGroups.walls.add(wMesh);
-  });
+  const axlesY = lay.axlesY || [0];
+  const hw = (parseFloat(inp.chassisWidth) || 165) / 2;
+  const mountEdgeX = hw - (lay.wellWidth || 0);
 
-  (lay.axlesY || []).forEach((ay, idx) => {
-    const wx = (lay.wheelCenterXByAxle && lay.wheelCenterXByAxle[idx]) ?? lay.wheelCenterX;
+  axlesY.forEach((ay, idx) => {
+    const wx = (lay.wheelCenterXByAxle && lay.wheelCenterXByAxle[idx]) || lay.wheelCenterX || (hw + wheelWidth / 2);
     [-1, 1].forEach(sign => {
+      const side = sign < 0 ? "L" : "R";
       const wMesh = createWheelMesh(wheelDia, wheelWidth, tireType);
-      wMesh.position.set(sign * (wx + exp * 0.8), tireElev.axleCenterZ, -ay);
+      wMesh.position.set(sign * (wx + explodeDist * 0.65), tireElev.axleCenterZ, -ay);
       applyUnifiedSlotTransform(wMesh, "wheel", sign);
       layerGroups.wheels.add(wMesh);
-    });
-  });
 
-  const mountEdgeX = (W / 2) - (lay.wellWidth || 0);
-  if (Array.isArray(lay.motorBoxes) && lay.motorBoxes.length) {
-    lay.motorBoxes.forEach((mb, idx) => {
-      const sign = mb.side === "L" ? -1 : 1;
-      const wx = (lay.wheelCenterXByAxle && lay.wheelCenterXByAxle[Math.floor(idx / 2)]) ?? lay.wheelCenterX;
-      const mMesh = createMotorMesh(inp.motorPreset || "jga25_370", mb.side, wx, mountEdgeX, mb.flipDir || 1);
-      mMesh.position.set(sign * (mountEdgeX + exp * 0.45), deckTopY + exp * 0.3, -mb.ay);
+      const mMesh = createMotorMesh(motorKey, side, wx, mountEdgeX, 1);
+      mMesh.position.set(sign * mountEdgeX, deckTopZ + explodeDist * 0.35, -ay);
       applyUnifiedSlotTransform(mMesh, "motor", sign);
       layerGroups.motors.add(mMesh);
     });
-  } else {
-    (lay.axlesY || []).forEach((ay, idx) => {
-      const wx = (lay.wheelCenterXByAxle && lay.wheelCenterXByAxle[idx]) ?? lay.wheelCenterX;
-      ["L", "R"].forEach(side => {
-        const sign = side === "L" ? -1 : 1;
-        const mMesh = createMotorMesh(inp.motorPreset || "jga25_370", side, wx, mountEdgeX, 1);
-        mMesh.position.set(sign * (mountEdgeX + exp * 0.45), deckTopY + exp * 0.3, -ay);
-        applyUnifiedSlotTransform(mMesh, "motor", sign);
-        layerGroups.motors.add(mMesh);
-      });
-    });
-  }
+  });
 
   (lay.elecBoxes || []).forEach(eb => {
+    const spH = parseFloat(inp.spacerHeight) || 25;
+    const baseZ = (inp.stackedChassis && eb.deckLevel === "upper")
+      ? (deckTopZ + spH + thickness + explodeDist * 2.1)
+      : (deckTopZ + explodeDist * 0.75);
     const modMesh = createElectronicModuleMesh(eb.key, eb.w, eb.l);
-    const baseY = (stacked && eb.deckLevel === "upper") ? (upperDeckTopY + exp * 1.4) : deckTopY;
+    modMesh.position.set(eb.cx, baseZ, -eb.cy);
     const slotKey = eb.key === "driver2" ? "driver" : eb.key;
-    modMesh.position.set(eb.cx, baseY + exp * 0.65, -eb.cy);
     applyUnifiedSlotTransform(modMesh, slotKey, 1);
     layerGroups.elec.add(modMesh);
   });
 
-  $("hudDesignName").textContent = payload?.name || "RoboCAD_Design";
-  $("hudSpecsText").textContent = `${W} × ${L} × ${thick.toFixed(1)} mm • ${(inp.driveType || "4WD").toUpperCase()} • ${stacked ? "2-Deck Tumpuk" : "Single Deck"}`;
-  $("hudWallBadge").textContent = `🧱 ${wallsList.filter(w => w.visible !== false).length} Dinding`;
-  $("hudCornerBadge").textContent = `🔩 ${defaultCJoint === "finger_joint" ? "Finger Joint" : (defaultCJoint === "butt_joint" ? "Butt Joint" : "T-Slot Sudut 45°/90°")}`;
-  syncLayerVisibility();
+  const wallCount = wallsList.filter(w => w.visible !== false).length;
+  $("hudDesignName").textContent = design.name || "RoboCAD_3D_Assembly";
+  $("hudSpecsText").textContent = `${inp.chassisWidth || 165} × ${inp.chassisLength || 175} × ${thickness} mm • ${(inp.driveType || "4wd").toUpperCase()} • ${wallCount} Vertical Wall`;
+  $("hudWallBadge").textContent = `🧱 ${wallCount} Dinding`;
+  const cJointMap = { tslot_corner: "🔩 T-Slot Sudut 45°/90°", finger_joint: "🧩 Finger Joint", butt_joint: "📐 Butt Joint" };
+  $("hudCornerBadge").textContent = cJointMap[inp.wallCornerJoint] || "🔩 T-Slot Sudut";
+  applyLayerVisibility();
+  updateAssetsHudBadge();
 }
 
-function syncLayerVisibility() {
+function applyLayerVisibility() {
   Object.keys(layerGroups).forEach(k => { layerGroups[k].visible = Boolean(opts[k]); });
   gridHelper.visible = Boolean(opts.grid);
 }
-function toggleLayer3D(key, btnEl) {
-  opts[key] = !opts[key];
-  if (btnEl) btnEl.classList.toggle("on", opts[key]);
-  syncLayerVisibility();
+
+function toggleLayer3D(k, btn) {
+  opts[k] = !opts[k];
+  if (btn) btn.classList.toggle("on", opts[k]);
+  applyLayerVisibility();
 }
+
 function setExplodeDistance(val) {
   explodeDist = parseFloat(val) || 0;
-  $("explodeValLbl").textContent = `${explodeDist} mm`;
-  if ($("btnQuickExplode")) $("btnQuickExplode").classList.toggle("snap", explodeDist > 0);
-  if (loadedDesign) rebuild3DRobot(loadedDesign);
+  if ($("explodeValLbl")) $("explodeValLbl").textContent = `${explodeDist} mm`;
+  if ($("explodeSlider")) $("explodeSlider").value = explodeDist;
+  if (loadedDesign) buildRobot3D(loadedDesign);
 }
-function toggleQuickExplode() {
-  const nextVal = explodeDist > 0 ? 0 : 24;
-  if ($("explodeSlider")) $("explodeSlider").value = String(nextVal);
-  setExplodeDistance(nextVal);
-}
-function setChassisMaterial(k) {
-  currentMatKey = k;
+function toggleQuickExplode() { setExplodeDistance(explodeDist > 0 ? 0 : 24); }
+function setChassisMaterial(matKey) { currentMatKey = matKey; if (loadedDesign) buildRobot3D(loadedDesign); closeAllMenus(); }
+function setWallColorMode3D(mode) { wallColorMode = mode; if (loadedDesign) buildRobot3D(loadedDesign); closeAllMenus(); }
+function applyStudioPreset(preset) {
+  if (preset === "blueprint") { scene.background = new THREE.Color(0x07192e); scene.fog = new THREE.FogExp2(0x07192e, 0.0014); }
+  else if (preset === "warm") { scene.background = new THREE.Color(0x141210); scene.fog = new THREE.FogExp2(0x141210, 0.0014); }
+  else { scene.background = new THREE.Color(0x070b14); scene.fog = new THREE.FogExp2(0x070b14, 0.0014); }
   closeAllMenus();
-  if (loadedDesign) rebuild3DRobot(loadedDesign);
 }
-function setWallColorMode3D(m) {
-  wallColorMode = m;
-  closeAllMenus();
-  if (loadedDesign) rebuild3DRobot(loadedDesign);
-}
-function applyStudioPreset(p) {
-  closeAllMenus();
-  if (p === "warm") {
-    scene.background = new THREE.Color(0x16110d);
-    scene.fog.color.setHex(0x16110d);
-  } else if (p === "blueprint") {
-    scene.background = new THREE.Color(0x061629);
-    scene.fog.color.setHex(0x061629);
-  } else {
-    scene.background = new THREE.Color(0x070b14);
-    scene.fog.color.setHex(0x070b14);
-  }
-}
-function toggleAutoSpin() {
-  opts.spin = !opts.spin;
-  $("spinStateLbl").textContent = opts.spin ? "ON" : "OFF";
-}
-function setCameraPreset(p) {
-  if (p === "top") { camState.theta = 0; camState.phi = 0.08; }
-  else if (p === "front") { camState.theta = 0; camState.phi = Math.PI * 0.46; }
-  else if (p === "side") { camState.theta = Math.PI * 0.5; camState.phi = Math.PI * 0.44; }
-  else { camState.theta = Math.PI * 0.24; camState.phi = Math.PI * 0.34; }
+function toggleAutoSpin() { opts.spin = !opts.spin; if ($("spinStateLbl")) $("spinStateLbl").textContent = opts.spin ? "ON" : "OFF"; closeAllMenus(); }
+
+function setCameraPreset(mode) {
+  if (mode === "top") { camState.theta = 0; camState.phi = 0.08; camState.radius = 320; }
+  else if (mode === "front") { camState.theta = 0; camState.phi = Math.PI * 0.44; camState.radius = 285; }
+  else if (mode === "side") { camState.theta = Math.PI * 0.5; camState.phi = Math.PI * 0.44; camState.radius = 285; }
+  else { camState.theta = Math.PI * 0.24; camState.phi = Math.PI * 0.34; camState.radius = 290; }
   updateCameraTransform();
+  closeCamPopup();
 }
-function zoomCamera(f) { camState.radius *= f; updateCameraTransform(); }
+function zoomCamera(factor) { camState.radius *= factor; updateCameraTransform(); }
 
 function toggleCamPopup(ev) {
   if (ev) ev.stopPropagation();
@@ -1284,335 +1255,510 @@ function closeCamPopup() {
   if (trig) trig.classList.remove("active");
 }
 
-function toggleDropMenu(id, btn, ev) {
+function toggleDropMenu(menuId, btn, ev) {
   if (ev) ev.stopPropagation();
-  const el = $(id), was = el.classList.contains("open");
+  const menu = $(menuId);
+  const wasOpen = menu.classList.contains("open");
   closeAllMenus();
-  if (!was) {
+  if (!wasOpen) {
     const r = btn.getBoundingClientRect();
-    el.style.top = `${r.bottom + 6}px`;
-    if (el.classList.contains("align-right")) el.style.right = `${Math.max(10, window.innerWidth - r.right)}px`;
-    else el.style.left = `${Math.max(10, r.left)}px`;
-    el.classList.add("open");
+    menu.style.top = `${r.bottom + 6}px`;
+    if (menu.classList.contains("align-right")) { menu.style.right = `${Math.max(10, window.innerWidth - r.right)}px`; menu.style.left = "auto"; }
+    else { menu.style.left = `${Math.max(10, r.left)}px`; menu.style.right = "auto"; }
+    menu.classList.add("open");
   }
 }
 function closeAllMenus() {
-  document.querySelectorAll(".dropdown-panel").forEach(d => d.classList.remove("open"));
+  document.querySelectorAll(".dropdown-panel").forEach(m => m.classList.remove("open"));
   closeCamPopup();
 }
 window.addEventListener("click", closeAllMenus);
 
-const ptrs = new Map();
-let pinchLast = 0, tapStart = null;
+const pointers3D = new Map();
+let lastPinch3D = 0, downPos3D = { x: 0, y: 0 }, moved3D = false;
 canvas.addEventListener("pointerdown", e => {
-  closeCamPopup();
-  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  tapStart = { x: e.clientX, y: e.clientY, t: Date.now() };
-  if (ptrs.size === 2) {
-    const a = [...ptrs.values()];
-    pinchLast = Math.hypot(a[1].x - a[0].x, a[1].y - a[0].y);
-  }
+  closeAllMenus();
+  pointers3D.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  downPos3D = { x: e.clientX, y: e.clientY }; moved3D = false;
+  try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
 });
 canvas.addEventListener("pointermove", e => {
-  if (!ptrs.has(e.pointerId)) return;
-  const prev = ptrs.get(e.pointerId);
-  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  if (ptrs.size === 1) {
-    camState.theta -= (e.clientX - prev.x) * 0.008;
-    camState.phi -= (e.clientY - prev.y) * 0.008;
-    updateCameraTransform();
-  } else if (ptrs.size === 2) {
-    const a = [...ptrs.values()], d = Math.hypot(a[1].x - a[0].x, a[1].y - a[0].y);
-    if (pinchLast > 5 && d > 5) {
-      camState.radius *= pinchLast / d;
-      updateCameraTransform();
-    }
-    pinchLast = d;
+  if (!pointers3D.has(e.pointerId)) return;
+  const prev = pointers3D.get(e.pointerId);
+  pointers3D.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (Math.hypot(e.clientX - downPos3D.x, e.clientY - downPos3D.y) > 5) moved3D = true;
+
+  if (pointers3D.size >= 2) {
+    const pts = [...pointers3D.values()];
+    const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+    if (lastPinch3D > 5 && dist > 5) { camState.radius *= lastPinch3D / dist; updateCameraTransform(); }
+    lastPinch3D = dist;
+    return;
   }
+  camState.theta -= (e.clientX - prev.x) * 0.008;
+  camState.phi -= (e.clientY - prev.y) * 0.008;
+  updateCameraTransform();
 });
 canvas.addEventListener("pointerup", e => {
-  ptrs.delete(e.pointerId);
-  if (tapStart && Math.hypot(e.clientX - tapStart.x, e.clientY - tapStart.y) < 6 && Date.now() - tapStart.t < 300) {
-    inspectTappedPart(e.clientX, e.clientY);
-  }
-  tapStart = null;
+  pointers3D.delete(e.pointerId);
+  if (pointers3D.size < 2) lastPinch3D = 0;
+  if (!moved3D && pointers3D.size === 0) inspectTappedPart(e.clientX, e.clientY);
 });
-canvas.addEventListener("wheel", e => { e.preventDefault(); zoomCamera(e.deltaY > 0 ? 1.1 : 0.9); }, { passive: false });
-
-function showToast(msg) {
-  const t = $("toast");
-  if (!t) return;
-  t.textContent = msg;
-  t.classList.add("show");
-  clearTimeout(t._tm);
-  t._tm = setTimeout(() => t.classList.remove("show"), 2600);
-}
-function captureScreenshot() {
-  renderer.render(scene, camera);
-  const a = document.createElement("a");
-  a.href = canvas.toDataURL("image/png");
-  a.download = `${(loadedDesign?.name || "RoboCAD_3D")}.png`;
-  a.click();
-  showToast("📸 Screenshot 3D diunduh!");
-}
-function reloadFromLocalStorage() {
-  try {
-    const raw = localStorage.getItem(STORAGE_LAST_KEY);
-    if (raw) {
-      loadedDesign = JSON.parse(raw);
-      rebuild3DRobot(loadedDesign);
-      autoSyncAllAssetsFromDatabase(false);
-      showToast("🔄 Desain 3D tersinkron dari Editor 2D!");
-      return;
-    }
-  } catch (e) {}
-  loadedDesign = { name: "Soccer_Bot_4WD_Demo", inputs: {} };
-  rebuild3DRobot(loadedDesign);
-  autoSyncAllAssetsFromDatabase(false);
-}
-function openCloudModal3D() {
-  let cfg = { owner: "", repo: "" };
-  try { cfg = { ...cfg, ...JSON.parse(localStorage.getItem(STORAGE_CLOUD_CFG_KEY) || "{}") }; } catch (e) {}
-  $("ghOwner3D").value = cfg.owner || "";
-  $("ghRepo3D").value = cfg.repo || "";
-  $("cloudModal3D").classList.add("show");
-}
-function closeCloudModal3D() { $("cloudModal3D").classList.remove("show"); }
-async function fetchCloudDesigns3D() {
-  const owner = $("ghOwner3D").value.trim(), repo = $("ghRepo3D").value.trim(), listEl = $("cloudList3D");
-  if (!owner || !repo) return;
-  try {
-    const res = await fetch(`https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/Save`);
-    const items = await res.json();
-    const files = (Array.isArray(items) ? items : []).filter(it => it.name.endsWith(".json"));
-    listEl.innerHTML = files.map(f => `<div class="saved-item"><span>☁️ ${f.name}</span><button type="button" class="hdr-btn primary" onclick="loadCloudDesign3D('${f.download_url}')">Buka</button></div>`).join("") || `<div class="spec-box">Folder Save/ kosong.</div>`;
-  } catch (e) { listEl.innerHTML = `<div class="spec-box">Gagal memuat dari GitHub.</div>`; }
-}
-async function loadCloudDesign3D(url) {
-  try {
-    const res = await fetch(url);
-    loadedDesign = await res.json();
-    rebuild3DRobot(loadedDesign);
-    autoSyncAllAssetsFromDatabase(false);
-    closeCloudModal3D();
-    showToast("☁️ Desain Cloud berhasil dimuat ke 3D!");
-  } catch (e) {}
-}
-function handleImport3DJson(event) {
-  const file = event.target.files && event.target.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = e => {
-    try {
-      loadedDesign = JSON.parse(e.target.result);
-      rebuild3DRobot(loadedDesign);
-      autoSyncAllAssetsFromDatabase(false);
-      showToast(`📂 "${file.name}" dimuat ke 3D!`);
-    } catch (err) {}
-  };
-  reader.readAsText(file);
-}
+canvas.addEventListener("wheel", e => { e.preventDefault(); zoomCamera(e.deltaY > 0 ? 1.09 : 0.91); }, { passive: false });
 
 /* ============================================================================
-   CUSTOM 3D COMPONENT LOADER & UNIFIED CALIBRATION STUDIO (ADAPTASI FILE LAMA)
+   SISTEM AUTO-SYNC DATABASE GLB DARI FOLDER GITHUB ASSETS/ & EXPLORE ASSETS
    ============================================================================ */
-const CUSTOM_3D_SLOTS = [
-  { key: "wheel", label: "🛞 Ban & Roda" },
-  { key: "motor", label: "⚙️ Dinamo & Gearbox" },
-  { key: "battery", label: "🔋 Paket Baterai" },
-  { key: "mcu", label: "🧠 Mikrokontroler (MCU)" },
-  { key: "driver", label: "🔌 Driver Motor" },
-  { key: "reg", label: "⚡ Regulator Daya" }
-];
+const DEFAULT_ASSET_REPO = "dreborn2k/RoboCad";
+let githubAssetsCatalog = [];
+let explorerTargetSlot = "motor";
 
-function getSlotDescriptiveTitle(slotKey) {
-  const inp = (loadedDesign && loadedDesign.inputs) || {};
-  if (slotKey === "motor") return `⚙️ Dinamo (${(inp.motorPreset || "jga25_370").toUpperCase()})`;
-  if (slotKey === "wheel") return `🛞 Ban & Roda (Ø${inp.wheelDia || 48}×${inp.wheelWidth || 19}mm)`;
-  if (slotKey === "battery") return `🔋 Baterai (${(inp.batteryType || "liion_18650").toUpperCase()})`;
-  if (slotKey === "mcu") return `🧠 MCU (${(inp.mcuPreset || "esp32_devkit").toUpperCase()})`;
-  if (slotKey === "driver") return `🔌 Driver (${(inp.driverPreset || "tb6612").toUpperCase()})`;
-  if (slotKey === "reg") return `⚡ Regulator (${(inp.regPreset || "mt3608").toUpperCase()})`;
-  return slotKey;
+const ASSET_SLOT_LABELS = {
+  motor: "⚙️ Dinamo / Gearbox",
+  wheel: "🛞 Ban & Roda",
+  battery: "🔋 Paket Baterai",
+  mcu: "🧠 Mikrokontroler (MCU)",
+  driver: "🔌 Driver Motor",
+  reg: "⚡ Step-Up / Step-Down Reg"
+};
+
+function getGitHubRepoSettings() {
+  let owner = "dreborn2k", repo = "RoboCad", branch = "main", token = "";
+  try {
+    const cfg = JSON.parse(localStorage.getItem(STORAGE_CLOUD_CFG_KEY) || "{}");
+    if (cfg.owner) owner = cfg.owner;
+    if (cfg.repo) repo = cfg.repo;
+    if (cfg.branch) branch = cfg.branch;
+    if (cfg.token) token = cfg.token;
+  } catch (e) {}
+  if (window.location.hostname.endsWith(".github.io")) {
+    const hostOwner = window.location.hostname.split(".")[0];
+    const seg = window.location.pathname.split("/").filter(Boolean);
+    if (hostOwner) {
+      owner = hostOwner;
+      if (seg.length) repo = seg[0];
+    }
+  }
+  const modalRepo = ($("calibGhRepo")?.value || $("explorerGhRepo")?.value || "").trim();
+  if (modalRepo && modalRepo.includes("/")) {
+    const parts = modalRepo.split("/");
+    if (parts[0] && parts[1]) {
+      owner = parts[0].trim();
+      repo = parts[1].trim();
+    }
+  }
+  const modalBranch = ($("calibGhBranch")?.value || $("explorerGhBranch")?.value || "").trim();
+  if (modalBranch) branch = modalBranch;
+  const modalToken = ($("calibGhToken")?.value || $("explorerGhToken")?.value || "").trim();
+  if (modalToken) token = modalToken;
+
+  if ($("calibGhRepo") && !$("calibGhRepo").value) $("calibGhRepo").value = `${owner}/${repo}`;
+  if ($("explorerGhRepo") && !$("explorerGhRepo").value) $("explorerGhRepo").value = `${owner}/${repo}`;
+  if ($("calibGhBranch") && !$("calibGhBranch").value) $("calibGhBranch").value = branch;
+  if ($("explorerGhBranch") && !$("explorerGhBranch").value) $("explorerGhBranch").value = branch;
+  return { owner, repo, branch, token };
 }
 
-function renderCustom3DSlotList() {
-  const sel = $("calibSlotSelect");
-  if (!sel) return;
-  sel.innerHTML = CUSTOM_3D_SLOTS.map(s => {
-    const loadedName = customPartModels[s.key]?.name;
-    const desc = getSlotDescriptiveTitle(s.key);
-    return `<option value="${s.key}" ${s.key === activeEditSlot ? "selected" : ""}>${desc}${loadedName ? ` [${loadedName}]` : ""}</option>`;
+function getSlotCandidateSlugs(slotKey) {
+  const inp = (loadedDesign && loadedDesign.inputs) || {};
+  const list = [];
+  if (slotKey === "motor") {
+    const m = inp.motorPreset || "jga25_370";
+    list.push(m, `motor_${m}`);
+    if (m.startsWith("tt_motor")) list.push("tt_motor", "tt_yellow");
+  } else if (slotKey === "wheel") {
+    const tp = inp.tirePreset || "omni_48";
+    const dia = inp.wheelDia || 48;
+    const tt = inp.tireType || "omni";
+    list.push(tp, `wheel_${dia}mm`, `${tt}_${dia}`, `tire_${dia}mm`);
+  } else if (slotKey === "battery") {
+    const bt = inp.batteryType || "liion_18650";
+    const cnt = inp.batteryCount || 2;
+    list.push(`${bt}_${cnt}s`, bt, `battery_${bt}`);
+  } else if (slotKey === "mcu") {
+    const mcu = inp.mcuPreset || "esp32_devkit";
+    list.push(mcu, `mcu_${mcu}`);
+  } else if (slotKey === "driver") {
+    const drv = inp.driverPreset || "tb6612";
+    list.push(drv, `driver_${drv}`);
+  } else if (slotKey === "reg") {
+    const reg = inp.regPreset || "mt3608";
+    list.push(reg, `reg_${reg}`);
+  }
+  return list.map(s => String(s).toLowerCase().replace(/[^a-z0-9_-]/g, "_"));
+}
+
+function getTargetRepoAssetFilename(slotKey) {
+  const slugs = getSlotCandidateSlugs(slotKey);
+  return `${slugs[0] || slotKey}.glb`;
+}
+
+function parseGLTFArrayBuffer(arrayBuffer, displayName, slotKey, callback) {
+  const loader = new THREE.GLTFLoader();
+  loader.parse(arrayBuffer, "", gltf => {
+    const box = new THREE.Box3().setFromObject(gltf.scene);
+    const size = new THREE.Vector3(), center = new THREE.Vector3();
+    box.getSize(size); box.getCenter(center);
+    customPartModels[slotKey] = {
+      name: displayName,
+      template: gltf.scene,
+      rawSize: size,
+      rawCenter: center,
+      rawMinY: box.min.y
+    };
+    if (loadedDesign) buildRobot3D(loadedDesign);
+    if ($("custom3DModal")?.classList.contains("show") && activeEditSlot === slotKey) {
+      syncModalTfUI();
+      renderCalibPreview();
+    }
+    if (callback) callback(true);
+  }, err => {
+    console.warn("Gagal parse GLB:", displayName, err);
+    if (callback) callback(false);
+  });
+}
+
+async function loadAssetFromUrlIntoSlot(assetItem, slotKey, silent = false) {
+  try {
+    const res = await fetch(assetItem.downloadUrl, { cache: "no-cache" });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const buf = await res.arrayBuffer();
+    return await new Promise(resolve => {
+      parseGLTFArrayBuffer(buf, assetItem.name, slotKey, ok => {
+        if (ok && !silent) showToast(`✅ ${assetItem.name} dipasang ke ${ASSET_SLOT_LABELS[slotKey] || slotKey}`);
+        resolve(ok);
+      });
+    });
+  } catch (err) {
+    if (!silent) showToast(`⚠️ Gagal memuat ${assetItem.name}`);
+    return false;
+  }
+}
+
+async function fetchGitHubAssetsList(showNotification = false) {
+  const { owner, repo, branch, token } = getGitHubRepoSettings();
+  const statusEl = $("assetExplorerStatus");
+  if (statusEl) statusEl.textContent = `⏳ Memindai folder assets/ di ${owner}/${repo} (${branch})...`;
+
+  const headers = { "Accept": "application/vnd.github+json" };
+  if (token) headers["Authorization"] = `Bearer ${token}`;
+
+  const foundMap = new Map();
+  let lastHttpErr = "";
+
+  for (const folderName of ["assets", "Assets"]) {
+    try {
+      const apiUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${folderName}?ref=${encodeURIComponent(branch)}`;
+      const res = await fetch(apiUrl, { headers });
+      if (!res.ok) {
+        lastHttpErr = `HTTP ${res.status}`;
+        continue;
+      }
+      const items = await res.json();
+      if (Array.isArray(items)) {
+        items.filter(it => it.type === "file" && /\.(glb|gltf)$/i.test(it.name)).forEach(it => {
+          const cleanName = it.name.toLowerCase();
+          if (!foundMap.has(cleanName)) {
+            foundMap.set(cleanName, {
+              name: it.name,
+              path: it.path,
+              sizeKB: Math.max(1, Math.round((it.size || 0) / 1024)),
+              downloadUrl: it.download_url || `https://raw.githubusercontent.com/${owner}/${repo}/${branch}/${it.path}`
+            });
+          }
+        });
+      }
+    } catch (e) {
+      lastHttpErr = e.message || "Network Error";
+    }
+  }
+
+  if (foundMap.size === 0) {
+    try {
+      const treeUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/git/trees/${encodeURIComponent(branch)}?recursive=1`;
+      const tRes = await fetch(treeUrl, { headers });
+      if (tRes.ok) {
+        const tData = await tRes.json();
+        (tData.tree || []).filter(n => n.type === "blob" && /^assets\/.+\.(glb|gltf)$/i.test(n.path)).forEach(n => {
+          const fileName = n.path.split("/").pop();
+          const cleanName = fileName.toLowerCase();
+          if (!foundMap.has(cleanName)) {
+            foundMap.set(cleanName, {
+              name: fileName,
+              path: n.path,
+              sizeKB: Math.max(1, Math.round((n.size || 0) / 1024)),
+              downloadUrl: `https://raw.githubusercontent.com/${owner}/${repo}/${branch}/${n.path}`
+            });
+          }
+        });
+      } else if (!lastHttpErr) {
+        lastHttpErr = `HTTP ${tRes.status}`;
+      }
+    } catch (e) {}
+  }
+
+  githubAssetsCatalog = [...foundMap.values()];
+
+  if ($("assetExplorerModal")?.classList.contains("show")) renderExplorerAssetsList();
+  updateAssetsHudBadge();
+
+  if (githubAssetsCatalog.length > 0) {
+    if (statusEl) statusEl.textContent = `✓ Ditemukan ${githubAssetsCatalog.length} file .GLB di ${owner}/${repo}/assets/`;
+    if (showNotification) showToast(`🗂️ ${githubAssetsCatalog.length} aset GLB dimuat dari GitHub!`);
+  } else {
+    const rateHint = lastHttpErr.includes("403") ? " (Rate Limit API — masukkan GitHub Token di atas)" : (lastHttpErr.includes("404") ? " (Repo/folder assets/ tidak ditemukan atau Private)" : "");
+    if (statusEl) statusEl.textContent = `⚠️ 0 file ditemukan di ${owner}/${repo}/assets/ ${lastHttpErr ? `[${lastHttpErr}]` : ""}${rateHint}`;
+  }
+  return githubAssetsCatalog;
+}
+
+async function autoSyncAllAssetsFromDatabase(notify = false) {
+  const catalog = githubAssetsCatalog.length ? githubAssetsCatalog : await fetchGitHubAssetsList(false);
+  if (!catalog.length) {
+    if (notify) showToast("⚠️ Tidak ada file .GLB ditemukan di folder assets/.");
+    return 0;
+  }
+  let syncedCount = 0;
+  for (const slotKey of Object.keys(slotTransforms)) {
+    const candidates = getSlotCandidateSlugs(slotKey);
+    const match = catalog.find(item => {
+      const base = item.name.replace(/\.(glb|gltf)$/i, "").toLowerCase();
+      return candidates.some(c => base === c || base.includes(c) || c.includes(base));
+    });
+    if (match) {
+      const currentName = customPartModels[slotKey]?.name;
+      if (currentName !== match.name) {
+        const ok = await loadAssetFromUrlIntoSlot(match, slotKey, true);
+        if (ok) syncedCount++;
+      } else {
+        syncedCount++;
+      }
+    }
+  }
+  updateAssetsHudBadge();
+  if (notify) showToast(syncedCount > 0 ? `⚡ ${syncedCount} komponen otomatis tersinkron dengan database GLB!` : "ℹ️ Belum ada nama file .GLB di assets/ yang cocok dengan komponen aktif.");
+  return syncedCount;
+}
+
+function updateAssetsHudBadge() {
+  const badge = $("hudAssetsBadge");
+  if (!badge) return;
+  const loadedCnt = Object.keys(customPartModels).length;
+  const dbCnt = githubAssetsCatalog.length;
+  badge.textContent = dbCnt > 0 ? `📦 Assets GLB (${loadedCnt}/${dbCnt})` : `📦 Database Assets`;
+}
+
+function openAssetExplorerModal(targetSlot = null) {
+  if (targetSlot && slotTransforms[targetSlot]) explorerTargetSlot = targetSlot;
+  else explorerTargetSlot = activeEditSlot || "motor";
+
+  const { owner, repo, branch, token } = getGitHubRepoSettings();
+  if ($("explorerGhRepo")) $("explorerGhRepo").value = `${owner}/${repo}`;
+  if ($("explorerGhBranch")) $("explorerGhBranch").value = branch;
+  if ($("explorerGhToken") && token) $("explorerGhToken").value = token;
+
+  const sel = $("explorerSlotSelect");
+  if (sel) {
+    sel.innerHTML = Object.keys(ASSET_SLOT_LABELS).map(k => `<option value="${k}" ${k === explorerTargetSlot ? "selected" : ""}>${ASSET_SLOT_LABELS[k]}</option>`).join("");
+  }
+  $("assetExplorerModal").classList.add("show");
+  if (githubAssetsCatalog.length > 0) renderExplorerAssetsList();
+  fetchGitHubAssetsList(false);
+}
+
+function closeAssetExplorerModal() {
+  $("assetExplorerModal").classList.remove("show");
+}
+
+function selectExplorerSlot(slotKey) {
+  explorerTargetSlot = slotKey;
+  renderExplorerAssetsList();
+}
+
+function filterExplorerAssets() {
+  renderExplorerAssetsList();
+}
+
+function renderExplorerAssetsList() {
+  const listEl = $("assetExplorerList");
+  if (!listEl) return;
+  const q = ($("explorerSearchInput")?.value || "").trim().toLowerCase();
+  const filtered = githubAssetsCatalog.filter(it => !q || it.name.toLowerCase().includes(q));
+  if (!filtered.length) {
+    listEl.innerHTML = `<div class="spec-box" style="text-align:center;">Tidak ada file .GLB yang cocok. Pastikan file sudah di-push ke folder <code>assets/</code> di GitHub.</div>`;
+    return;
+  }
+  const activeFile = customPartModels[explorerTargetSlot]?.name;
+  listEl.innerHTML = filtered.map((it, idx) => {
+    const isApplied = activeFile === it.name;
+    return `<div class="saved-item">
+      <div style="display:flex;flex-direction:column;min-width:0;flex:1;">
+        <span style="font-size:11.5px;font-weight:700;color:#f1f5f9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">📦 ${it.name}</span>
+        <span style="font-size:9.5px;font-family:var(--font-mono);color:var(--text-muted);">${it.path} • ${it.sizeKB} KB</span>
+      </div>
+      <button type="button" class="hdr-btn ${isApplied ? "success" : "primary"}" style="height:26px;font-size:10px;" onclick="applyCatalogAssetByIndex(${idx})">${isApplied ? "✓ Terpasang" : "Pasang"}</button>
+    </div>`;
   }).join("");
 }
 
-function triggerCustom3DUpload(slotKey) {
-  activeUploadSlot = slotKey || activeEditSlot;
-  const inp = $("custom3DPartInput");
-  if (inp) {
-    inp.value = "";
-    inp.click();
-  }
-}
-
-function parseGlbBufferToGroup(arrayBuffer) {
-  return new Promise((resolve, reject) => {
-    if (!THREE.GLTFLoader) return reject(new Error("GLTFLoader tidak tersedia."));
-    const loader = new THREE.GLTFLoader();
-    loader.parse(arrayBuffer, "", gltf => {
-      resolve(gltf.scene || (gltf.scenes && gltf.scenes[0]) || new THREE.Group());
-    }, err => reject(err || new Error("Gagal mem-parsing file GLB/GLTF.")));
-  });
-}
-
-async function parseStepBufferToGroup(arrayBuffer) {
-  if (typeof occtimportjs !== "function") throw new Error("Library OCCT STEP importer belum termuat.");
-  if (!occtInstancePromise) {
-    occtInstancePromise = occtimportjs({
-      locateFile: name => `https://cdn.jsdelivr.net/npm/occt-import-js@0.0.12/dist/${name}`
-    });
-  }
-  const occt = await occtInstancePromise;
-  const fileBuffer = new Uint8Array(arrayBuffer);
-  const res = occt.ReadStepFile(fileBuffer, null);
-  if (!res || !res.meshes || !res.meshes.length) throw new Error("File STEP tidak memiliki mesh geometri valid.");
-
-  const group = new THREE.Group();
-  res.meshes.forEach(m => {
-    const geo = new THREE.BufferGeometry();
-    if (m.attributes?.position?.array) {
-      geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(m.attributes.position.array), 3));
-    }
-    if (m.attributes?.normal?.array) {
-      geo.setAttribute("normal", new THREE.BufferAttribute(new Float32Array(m.attributes.normal.array), 3));
-    }
-    if (m.index?.array) {
-      geo.setIndex(new THREE.BufferAttribute(new Uint32Array(m.index.array), 1));
-    }
-    if (!geo.attributes.normal) geo.computeVertexNormals();
-
-    let colorHex = 0x94a3b8;
-    if (Array.isArray(m.color) && m.color.length >= 3) {
-      colorHex = new THREE.Color(m.color[0], m.color[1], m.color[2]).getHex();
-    }
-    const mat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.42, metalness: 0.35 });
-    const mesh = new THREE.Mesh(geo, mat);
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    group.add(mesh);
-  });
-  return group;
-}
-
-async function handleCustom3DPartUpload(event) {
-  const file = event.target.files && event.target.files[0];
-  const slotKey = activeUploadSlot || activeEditSlot;
-  if (!file || !slotKey) return;
-  const ext = (file.name.split(".").pop() || "").toLowerCase();
-  showToast(`⏳ Memproses model 3D "${file.name}"...`);
-
-  try {
-    const buf = await file.arrayBuffer();
-    let sceneGroup = null;
-    if (ext === "glb" || ext === "gltf") {
-      sceneGroup = await parseGlbBufferToGroup(buf);
-    } else if (ext === "step" || ext === "stp") {
-      sceneGroup = await parseStepBufferToGroup(buf);
-    } else {
-      throw new Error("Format tidak didukung. Gunakan .GLB, .GLTF, atau .STEP");
-    }
-
-    const box = new THREE.Box3().setFromObject(sceneGroup);
-    const rawSize = new THREE.Vector3();
-    const rawCenter = new THREE.Vector3();
-    box.getSize(rawSize);
-    box.getCenter(rawCenter);
-
-    customPartModels[slotKey] = {
-      name: file.name,
-      template: sceneGroup,
-      rawSize,
-      rawCenter,
-      rawMinY: box.min.y,
-      fromAssetDb: false
-    };
-
-    if (loadedDesign) rebuild3DRobot(loadedDesign);
-    renderCustom3DSlotList();
-    syncModalTfUI();
-    renderCalibPreview();
-    updateAssetsHudBadge();
-    showToast(`✅ Model "${file.name}" dimuat ke slot ${slotKey.toUpperCase()}!`);
-  } catch (err) {
-    showToast(`⚠️ Gagal memuat 3D: ${err.message}`);
+async function applyCatalogAssetByIndex(filteredIdx) {
+  const q = ($("explorerSearchInput")?.value || "").trim().toLowerCase();
+  const filtered = githubAssetsCatalog.filter(it => !q || it.name.toLowerCase().includes(q));
+  const item = filtered[filteredIdx];
+  if (!item) return;
+  $("assetExplorerStatus").textContent = `⏳ Mengunduh & memasang ${item.name}...`;
+  const ok = await loadAssetFromUrlIntoSlot(item, explorerTargetSlot, false);
+  if (ok) {
+    $("assetExplorerStatus").textContent = `✅ ${item.name} aktif pada ${ASSET_SLOT_LABELS[explorerTargetSlot]}.`;
+    renderExplorerAssetsList();
   }
 }
 
 /* ============================================================================
-   CALIBRATION STUDIO MINI 3D PREVIEW ENGINE (DENGAN ZOOM & ORBIT INTERAKTIF)
+   MODAL CEK 3D KOMPONEN, PREVIEW 3D INTERAKTIF & PUSH GLB KE GITHUB
    ============================================================================ */
-let calibRenderer = null, calibScene = null, calibCamera = null, calibPivot = null;
-const calibCam = { theta: Math.PI * 0.25, phi: Math.PI * 0.35, radius: 95 };
+let calibRenderer = null, calibScene = null, calibCamera = null, calibPivot = null, calibAnimId = null;
+const calibCam = { theta: 0.65, phi: 1.05, radius: 95, dragging: false, lx: 0, ly: 0 };
 
-function initCalibPreviewScene() {
-  const cCanvas = $("calibCanvas");
-  if (!cCanvas) return;
-  const w = Math.max(200, cCanvas.clientWidth || 380);
-  const h = Math.max(200, cCanvas.clientHeight || 320);
+function initCalibPreviewEngine() {
+  const c = $("calibCanvas");
+  if (!c || calibRenderer) return;
+  calibRenderer = new THREE.WebGLRenderer({ canvas: c, antialias: true });
+  calibRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  calibScene = new THREE.Scene();
+  calibScene.background = new THREE.Color(0x080c14);
+  calibCamera = new THREE.PerspectiveCamera(40, 1, 0.5, 1000);
 
-  if (!calibRenderer) {
-    calibRenderer = new THREE.WebGLRenderer({ canvas: cCanvas, antialias: true, alpha: true });
-    calibRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    calibScene = new THREE.Scene();
-    calibCamera = new THREE.PerspectiveCamera(40, w / h, 0.5, 800);
+  calibScene.add(new THREE.HemisphereLight(0xffffff, 0x1e293b, 0.85));
+  const dl = new THREE.DirectionalLight(0xffffff, 0.9);
+  dl.position.set(60, 100, 80);
+  calibScene.add(dl);
 
-    calibScene.add(new THREE.HemisphereLight(0xe2e8f0, 0x0f172a, 0.78));
-    const d1 = new THREE.DirectionalLight(0xffffff, 0.88);
-    d1.position.set(60, 90, 70);
-    calibScene.add(d1);
-    const d2 = new THREE.DirectionalLight(0x38bdf8, 0.35);
-    d2.position.set(-60, 40, -60);
-    calibScene.add(d2);
+  calibScene.add(new THREE.GridHelper(120, 12, 0x334155, 0x1e293b));
+  calibScene.add(new THREE.AxesHelper(36));
 
-    calibScene.add(new THREE.GridHelper(110, 11, 0x1e3a5f, 0x111827));
-    const axes = new THREE.AxesHelper(38);
-    calibScene.add(axes);
+  calibPivot = new THREE.Group();
+  calibScene.add(calibPivot);
 
-    calibPivot = new THREE.Group();
-    calibScene.add(calibPivot);
+  c.addEventListener("pointerdown", e => {
+    calibCam.dragging = true;
+    calibCam.lx = e.clientX;
+    calibCam.ly = e.clientY;
+    try { c.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+  c.addEventListener("pointermove", e => {
+    if (!calibCam.dragging) return;
+    calibCam.theta -= (e.clientX - calibCam.lx) * 0.012;
+    calibCam.phi = Math.max(0.15, Math.min(Math.PI - 0.15, calibCam.phi - (e.clientY - calibCam.ly) * 0.012));
+    calibCam.lx = e.clientX;
+    calibCam.ly = e.clientY;
+    renderCalibPreview();
+  });
+  c.addEventListener("pointerup", () => { calibCam.dragging = false; });
+  c.addEventListener("wheel", e => {
+    e.preventDefault();
+    calibCam.radius = Math.max(25, Math.min(280, calibCam.radius * (e.deltaY > 0 ? 1.1 : 0.9)));
+    renderCalibPreview();
+  }, { passive: false });
+}
 
-    let drag = false, lx = 0, ly = 0;
-    cCanvas.addEventListener("pointerdown", e => { drag = true; lx = e.clientX; ly = e.clientY; try { cCanvas.setPointerCapture(e.pointerId); } catch (err) {} });
-    cCanvas.addEventListener("pointermove", e => {
-      if (!drag) return;
-      calibCam.theta -= (e.clientX - lx) * 0.012;
-      calibCam.phi = Math.max(0.1, Math.min(Math.PI * 0.48, calibCam.phi - (e.clientY - ly) * 0.012));
-      lx = e.clientX; ly = e.clientY;
-      renderCalibPreview();
-    });
-    cCanvas.addEventListener("pointerup", e => { drag = false; try { cCanvas.releasePointerCapture(e.pointerId); } catch (err) {} });
-    cCanvas.addEventListener("wheel", e => {
-      e.preventDefault();
-      calibCam.radius = Math.max(30, Math.min(260, calibCam.radius * (e.deltaY > 0 ? 1.1 : 0.9)));
-      renderCalibPreview();
-    }, { passive: false });
+function getSlotReferenceDimensions(slotKey) {
+  const inp = (loadedDesign && loadedDesign.inputs) || {};
+  const lay = loadedDesign?.cadPolygons?.exactLayout || {};
+
+  if (slotKey === "wheel") {
+    const w = parseFloat(inp.wheelWidth) || 19;
+    const d = parseFloat(inp.wheelDia) || 48;
+    return { x: w, y: d, z: d, alignBottom: false, note: `Ban Ø${d} × Lebar ${w} mm` };
   }
+  if (slotKey === "motor") {
+    const ms = lay.motorSpec;
+    if (ms) return { x: ms.l, y: ms.h || ms.w, z: ms.w, alignBottom: true, note: `Body Motor ${ms.l} × ${ms.w} × ${ms.h || ms.w} mm` };
+    const mKey = inp.motorPreset || "jga25_370";
+    const fb = {
+      n20: { x: 24, y: 10, z: 12 }, ga12_enc: { x: 32, y: 10, z: 12 },
+      jga25_370: { x: 52, y: 25, z: 25 }, jgb37_520: { x: 65, y: 37, z: 37 },
+      tt_motor_lurus: { x: 65, y: 18, z: 22.5 }, tt_motor_siku: { x: 50.5, y: 18, z: 37 },
+      tt_motor_vertikal: { x: 22.3, y: 64.4, z: 18.7 }, custom_motor: { x: parseFloat(inp.custMotorL) || 48, y: parseFloat(inp.custMotorW) || 24, z: parseFloat(inp.custMotorW) || 24 }
+    }[mKey] || { x: 52, y: 25, z: 25 };
+    return { ...fb, alignBottom: true, note: `Body Motor ${fb.x} × ${fb.z} × ${fb.y} mm` };
+  }
+  if (slotKey === "battery") {
+    const bs = lay.batterySpec;
+    if (bs) return { x: bs.w, y: bs.h || 18.4, z: bs.l, alignBottom: true, note: `Paket Baterai ${bs.w.toFixed(1)} × ${bs.l.toFixed(1)} × ${(bs.h || 18.4).toFixed(1)} mm` };
+    const eb = (lay.elecBoxes || []).find(b => b.key === "battery");
+    const bx = eb ? eb.w : 41.8, bz = eb ? eb.l : 70;
+    return { x: bx, y: 18.4, z: bz, alignBottom: true, note: `Paket Baterai ${bx.toFixed(1)} × ${bz.toFixed(1)} × 18.4 mm` };
+  }
+  const eb = (lay.elecBoxes || []).find(b => b.key === slotKey);
+  const mcuMap = { esp01: [14.3, 24.7], esp32_c3: [18, 22.5], wemos_d1_mini: [25.6, 34.2], arduino_nano: [18, 45], esp32_devkit: [28, 51.5], esp32_s3: [25.4, 62.7], stm32_bp: [22.8, 53], rpi_pico: [21, 51], arduino_uno: [53.4, 68.6] };
+  const drvMap = { drv8833: [16, 18.5], tb6612: [20.5, 20.5], mx1508: [21, 24.7], l298n: [43, 43], bts7960: [50, 50] };
+  const regMap = { mt3608: [17, 36], xl6009: [21, 43], lm2596: [21, 43], mini360: [11, 17], pololu_5v: [11.4, 17.8] };
+  let dx = 28, dz = 51.5;
+  if (eb) { dx = eb.w; dz = eb.l; }
+  else if (slotKey === "mcu") [dx, dz] = mcuMap[inp.mcuPreset] || [28, 51.5];
+  else if (slotKey === "driver") [dx, dz] = drvMap[inp.driverPreset] || [20.5, 20.5];
+  else if (slotKey === "reg") [dx, dz] = regMap[inp.regPreset] || [17, 36];
+  return { x: dx, y: 8, z: dz, alignBottom: true, note: `Footprint ${dx.toFixed(1)} × ${dz.toFixed(1)} × 8.0 mm` };
+}
 
-  calibCamera.aspect = w / h;
-  calibCamera.updateProjectionMatrix();
-  calibRenderer.setSize(w, h);
+function createDimensionBoxHelper(dims) {
+  const grp = new THREE.Group();
+  const boxGeo = new THREE.BoxGeometry(dims.x, dims.y, dims.z);
+  const edges = new THREE.EdgesGeometry(boxGeo);
+  const lineMat = new THREE.LineDashedMaterial({ color: 0x38bdf8, dashSize: 2.2, gapSize: 1.4, transparent: true, opacity: 0.92 });
+  const wireBox = new THREE.LineSegments(edges, lineMat);
+  wireBox.computeLineDistances();
+
+  const fillBox = new THREE.Mesh(
+    boxGeo,
+    new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.08, depthWrite: false, side: THREE.DoubleSide })
+  );
+
+  const yPos = dims.alignBottom ? (dims.y / 2) : 0;
+  wireBox.position.y = yPos;
+  fillBox.position.y = yPos;
+  grp.add(wireBox, fillBox);
+
+  const lblCanvas = document.createElement("canvas");
+  lblCanvas.width = 360;
+  lblCanvas.height = 64;
+  const lCtx = lblCanvas.getContext("2d");
+  lCtx.fillStyle = "rgba(9, 13, 22, 0.88)";
+  lCtx.strokeStyle = "#38bdf8";
+  lCtx.lineWidth = 3;
+  lCtx.beginPath();
+  lCtx.roundRect(6, 6, 348, 52, 12);
+  lCtx.fill();
+  lCtx.stroke();
+  lCtx.fillStyle = "#38bdf8";
+  lCtx.font = "bold 22px monospace";
+  lCtx.textAlign = "center";
+  lCtx.textBaseline = "middle";
+  lCtx.fillText(`REF: ${dims.x.toFixed(1)} × ${dims.z.toFixed(1)} × ${dims.y.toFixed(1)} mm`, 180, 33);
+
+  const tex = new THREE.CanvasTexture(lblCanvas);
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+  const spriteW = Math.max(36, Math.max(dims.x, dims.z) * 1.15);
+  sprite.scale.set(spriteW, spriteW * (64 / 360), 1);
+  sprite.position.set(0, (dims.alignBottom ? dims.y : dims.y / 2) + 7, 0);
+  grp.add(sprite);
+
+  return grp;
 }
 
 function buildCalibTargetObject() {
   const inp = (loadedDesign && loadedDesign.inputs) || {};
+  const refDims = getSlotReferenceDimensions(activeEditSlot);
+  slotBaseDimensions[activeEditSlot] = { x: refDims.x, y: refDims.y, z: refDims.z };
   let obj = null;
   if (activeEditSlot === "wheel") {
     obj = createWheelMesh(parseFloat(inp.wheelDia) || 48, parseFloat(inp.wheelWidth) || 19, inp.tireType || "omni");
   } else if (activeEditSlot === "motor") {
     obj = createMotorMesh(inp.motorPreset || "jga25_370", "R", 60, 40, 1);
+    if (!customPartModels.motor) obj.position.x = refDims.x / 2;
   } else {
-    const dim = slotBaseDimensions[activeEditSlot] || { x: 40, y: 12, z: 40 };
-    obj = createElectronicModuleMesh(activeEditSlot, dim.x, dim.z);
+    obj = createElectronicModuleMesh(activeEditSlot, refDims.x, refDims.z);
   }
   applyUnifiedSlotTransform(obj, activeEditSlot, 1);
   return obj;
@@ -1624,6 +1770,11 @@ function renderCalibPreview() {
   const targetObj = buildCalibTargetObject();
   calibPivot.add(targetObj);
 
+  if ($("chkCalibDimBox")?.checked) {
+    const refDims = getSlotReferenceDimensions(activeEditSlot);
+    calibPivot.add(createDimensionBoxHelper(refDims));
+  }
+
   calibCamera.position.set(
     calibCam.radius * Math.sin(calibCam.phi) * Math.sin(calibCam.theta),
     12 + calibCam.radius * Math.cos(calibCam.phi),
@@ -1633,67 +1784,131 @@ function renderCalibPreview() {
   calibRenderer.render(calibScene, calibCamera);
 }
 
-function openFloatingTfHud() {
-  hideCompPopup();
-  syncFloatingTfHudUI();
+function resizeCalibCanvas() {
+  const c = $("calibCanvas");
+  if (!c || !calibRenderer || !calibCamera) return;
+  const rect = c.getBoundingClientRect();
+  const w = Math.max(220, rect.width || 340);
+  const h = Math.max(200, rect.height || 260);
+  calibRenderer.setSize(w, h, false);
+  calibCamera.aspect = w / h;
+  calibCamera.updateProjectionMatrix();
+  renderCalibPreview();
+}
+
+function buildCalibSlotDropdown() {
+  const sel = $("calibSlotSelect");
+  if (!sel) return;
+  const inp = (loadedDesign && loadedDesign.inputs) || {};
+  const labels = {
+    motor: `⚙️ Dinamo (${(inp.motorPreset || "jga25_370").toUpperCase()})`,
+    wheel: `🛞 Ban & Roda (Ø${inp.wheelDia || 48}×${inp.wheelWidth || 19} mm)`,
+    battery: `🔋 Baterai (${(inp.batteryType || "liion_18650").toUpperCase()})`,
+    mcu: `🧠 MCU (${(inp.mcuPreset || "esp32_devkit").toUpperCase()})`,
+    driver: `🔌 Driver (${(inp.driverPreset || "tb6612").toUpperCase()})`,
+    reg: `⚡ Regulator (${(inp.regPreset || "mt3608").toUpperCase()})`
+  };
+  sel.innerHTML = Object.keys(labels).map(k => `<option value="${k}" ${k === activeEditSlot ? "selected" : ""}>${labels[k]}</option>`).join("");
+}
+
+function openCalibModal(slotKey = null) {
+  if (slotKey && slotTransforms[slotKey]) activeEditSlot = slotKey;
+  initCalibPreviewEngine();
+  buildCalibSlotDropdown();
+
+  const { owner, repo, branch, token } = getGitHubRepoSettings();
+  if ($("calibGhRepo")) $("calibGhRepo").value = `${owner}/${repo}`;
+  if ($("calibGhBranch")) $("calibGhBranch").value = branch;
+  if ($("calibGhToken") && token) $("calibGhToken").value = token;
+
+  syncModalTfUI();
+  $("custom3DModal").classList.add("show");
+  setTimeout(resizeCalibCanvas, 40);
+}
+
+function closeCalibModal() {
+  $("custom3DModal").classList.remove("show");
+  if (calibAnimId) { cancelAnimationFrame(calibAnimId); calibAnimId = null; }
+}
+
+function openFloatingTfHud(slotKey = null) {
+  if (slotKey && slotTransforms[slotKey]) activeEditSlot = slotKey;
+  syncFloatingTfUI();
   $("floatingTfHud").classList.add("show");
+  hideCompPopup();
 }
-function closeFloatingTfHud() {
-  const el = $("floatingTfHud");
-  if (el) el.classList.remove("show");
+function closeFloatingTfHud() { $("floatingTfHud").classList.remove("show"); }
+
+function selectEditSlot(slotKey) {
+  activeEditSlot = slotKey;
+  syncFloatingTfUI();
+  syncModalTfUI();
+  renderCalibPreview();
 }
-function syncFloatingTfHudUI() {
-  const slotObj = CUSTOM_3D_SLOTS.find(s => s.key === activeEditSlot) || CUSTOM_3D_SLOTS[1];
-  const tf = slotTransforms[activeEditSlot] || { scale: 1, px: 0, py: 0, pz: 0 };
+
+function syncFloatingTfUI() {
+  const tf = slotTransforms[activeEditSlot] || { scale: 1, px: 0, py: 0, pz: 0, rx: 0, ry: 0, rz: 0 };
   const cnt = getSlotInstanceCount(activeEditSlot);
-  if ($("hudTfTitle")) $("hudTfTitle").textContent = slotObj.label;
+  if ($("hudTfTitle")) $("hudTfTitle").textContent = ASSET_SLOT_LABELS[activeEditSlot] || activeEditSlot;
   if ($("hudTfCountBadge")) $("hudTfCountBadge").textContent = cnt > 1 ? `${cnt}× Kembaran` : "1× Unit";
-  if ($("hudTfScaleSlider")) $("hudTfScaleSlider").value = String(tf.scale);
+  if ($("hudTfScaleSlider")) $("hudTfScaleSlider").value = tf.scale;
   if ($("hudTfScaleVal")) $("hudTfScaleVal").textContent = `${Math.round(tf.scale * 100)}%`;
   if ($("hudTfPosX")) $("hudTfPosX").value = tf.px;
   if ($("hudTfPosY")) $("hudTfPosY").value = tf.py;
   if ($("hudTfPosZ")) $("hudTfPosZ").value = tf.pz;
 }
 
-function selectEditSlot(slotKey) {
-  if (!slotTransforms[slotKey]) return;
-  activeEditSlot = slotKey;
-  syncModalTfUI();
-  syncFloatingTfHudUI();
-  renderCalibPreview();
+function syncModalTfUI() {
+  const tf = slotTransforms[activeEditSlot] || { scale: 1, sx: 1, sy: 1, sz: 1, px: 0, py: 0, pz: 0, rx: 0, ry: 0, rz: 0 };
+  const refDims = getSlotReferenceDimensions(activeEditSlot);
+  slotBaseDimensions[activeEditSlot] = { x: refDims.x, y: refDims.y, z: refDims.z };
+  const cnt = getSlotInstanceCount(activeEditSlot);
+  const activeFile = customPartModels[activeEditSlot];
+  if ($("modalTfCountBadge")) $("modalTfCountBadge").textContent = cnt > 1 ? `${cnt}× Unit Ukuran Sama` : "1× Unit";
+  if ($("calibFileNameLabel")) $("calibFileNameLabel").textContent = activeFile ? activeFile.name : "Pilih File 3D...";
+  if ($("calibDimNote")) {
+    $("calibDimNote").innerHTML = `Kotak Biru (Dimension Box): <b>${refDims.note}</b><br>Sesuaikan Skala/Rotasi agar model pas di dalam kotak acuan.`;
+  }
+  const repoFile = `assets/${getTargetRepoAssetFilename(activeEditSlot)}`;
+  if ($("calibTargetRepoFile")) $("calibTargetRepoFile").textContent = repoFile;
+
+  if ($("modalTfRotX")) $("modalTfRotX").value = tf.rx;
+  if ($("modalTfRotY")) $("modalTfRotY").value = tf.ry;
+  if ($("modalTfRotZ")) $("modalTfRotZ").value = tf.rz;
+  if ($("modalTfScaleX")) $("modalTfScaleX").value = tf.sx || 1;
+  if ($("modalTfScaleY")) $("modalTfScaleY").value = tf.sy || 1;
+  if ($("modalTfScaleZ")) $("modalTfScaleZ").value = tf.sz || 1;
+  if ($("modalTfPosX")) $("modalTfPosX").value = tf.px;
+  if ($("modalTfPosY")) $("modalTfPosY").value = tf.py;
+  if ($("modalTfPosZ")) $("modalTfPosZ").value = tf.pz;
 }
 
 function setSlotTransformProp(slotKey, prop, val) {
   if (!slotTransforms[slotKey]) return;
-  if (prop === "scale") {
-    const s = Math.max(0.1, Math.min(5, Number(val) || 1));
-    slotTransforms[slotKey].scale = s;
-    slotTransforms[slotKey].sx = 1;
-    slotTransforms[slotKey].sy = 1;
-    slotTransforms[slotKey].sz = 1;
-  } else {
-    slotTransforms[slotKey][prop] = Number(val) || 0;
-  }
+  slotTransforms[slotKey][prop] = val;
   persistCalibProfiles();
-  syncFloatingTfHudUI();
-  if (loadedDesign) rebuild3DRobot(loadedDesign);
+  syncFloatingTfUI();
+  syncModalTfUI();
+  if (loadedDesign) buildRobot3D(loadedDesign);
   renderCalibPreview();
 }
 
-function setSlotAxisScale(slotKey, axisKey, val) {
+function setSlotAxisScale(slotKey, axisProp, val) {
   if (!slotTransforms[slotKey]) return;
-  slotTransforms[slotKey][axisKey] = Math.max(0.1, Math.min(5, Number(val) || 1));
-  persistCalibProfiles();
-  if (loadedDesign) rebuild3DRobot(loadedDesign);
-  renderCalibPreview();
-}
-
-function rotateSlotAxis(slotKey, axisProp, degDelta) {
-  if (!slotTransforms[slotKey]) return;
-  slotTransforms[slotKey][axisProp] = (slotTransforms[slotKey][axisProp] + degDelta) % 360;
+  slotTransforms[slotKey][axisProp] = Math.max(0.1, Math.min(5, val || 1));
   persistCalibProfiles();
   syncModalTfUI();
-  if (loadedDesign) rebuild3DRobot(loadedDesign);
+  if (loadedDesign) buildRobot3D(loadedDesign);
+  renderCalibPreview();
+}
+
+function rotateSlotAxis(slotKey, axisProp, deltaDeg) {
+  if (!slotTransforms[slotKey]) return;
+  slotTransforms[slotKey][axisProp] = ((slotTransforms[slotKey][axisProp] || 0) + deltaDeg) % 360;
+  persistCalibProfiles();
+  syncFloatingTfUI();
+  syncModalTfUI();
+  if (loadedDesign) buildRobot3D(loadedDesign);
   renderCalibPreview();
 }
 
@@ -1701,589 +1916,283 @@ function resetSlotTransform(slotKey) {
   if (!slotTransforms[slotKey]) return;
   slotTransforms[slotKey] = { scale: 1, sx: 1, sy: 1, sz: 1, px: 0, py: 0, pz: 0, rx: 0, ry: 0, rz: 0 };
   persistCalibProfiles();
+  syncFloatingTfUI();
   syncModalTfUI();
-  syncFloatingTfHudUI();
-  if (loadedDesign) rebuild3DRobot(loadedDesign);
+  if (loadedDesign) buildRobot3D(loadedDesign);
   renderCalibPreview();
-  showToast("↺ Transformasi slot dikembalikan ke 100% default.");
-}
-
-function syncModalTfUI() {
-  const tf = slotTransforms[activeEditSlot] || { scale: 1, sx: 1, sy: 1, sz: 1, px: 0, py: 0, pz: 0, rx: 0, ry: 0, rz: 0 };
-  const base = slotBaseDimensions[activeEditSlot] || { x: 52, y: 25, z: 25 };
-  const cnt = getSlotInstanceCount(activeEditSlot);
-  const activeFile = customPartModels[activeEditSlot];
-  if ($("modalTfCountBadge")) $("modalTfCountBadge").textContent = cnt > 1 ? `${cnt}× Unit Ukuran Sama` : "1× Unit";
-  if ($("calibFileNameLabel")) $("calibFileNameLabel").textContent = activeFile ? activeFile.name : "Pilih File 3D...";
-  if ($("calibDimNote")) {
-    $("calibDimNote").innerHTML = `Dimensi Target CAD 2D: <b>${base.x} × ${base.y} × ${base.z} mm</b><br>Panah Merah (+X) = Arah Poros Keluar | Panah Biru (+Z) = Arah Depan`;
-  }
-  const slugMap = {
-    motor: (loadedDesign?.inputs?.motorPreset || "jga25_370"),
-    wheel: `wheel_${loadedDesign?.inputs?.wheelDia || 48}mm`,
-    battery: (loadedDesign?.inputs?.batteryType || "battery_pack"),
-    mcu: (loadedDesign?.inputs?.mcuPreset || "mcu_board"),
-    driver: (loadedDesign?.inputs?.driverPreset || "motor_driver"),
-    reg: (loadedDesign?.inputs?.regPreset || "regulator")
-  };
-  if ($("calibTargetRepoFile")) $("calibTargetRepoFile").textContent = `assets/${slugMap[activeEditSlot] || activeEditSlot}.glb`;
-  if ($("modalTfScaleX")) $("modalTfScaleX").value = +(tf.sx * tf.scale).toFixed(2);
-  if ($("modalTfScaleY")) $("modalTfScaleY").value = +(tf.sy * tf.scale).toFixed(2);
-  if ($("modalTfScaleZ")) $("modalTfScaleZ").value = +(tf.sz * tf.scale).toFixed(2);
-  if ($("modalTfPosX")) $("modalTfPosX").value = tf.px;
-  if ($("modalTfPosY")) $("modalTfPosY").value = tf.py;
-  if ($("modalTfPosZ")) $("modalTfPosZ").value = tf.pz;
-  if ($("modalTfRotX")) $("modalTfRotX").value = tf.rx;
-  if ($("modalTfRotY")) $("modalTfRotY").value = tf.ry;
-  if ($("modalTfRotZ")) $("modalTfRotZ").value = tf.rz;
-}
-
-function openCalibModal(preselectSlot = null) {
-  if (preselectSlot && slotTransforms[preselectSlot]) activeEditSlot = preselectSlot;
-  closeFloatingTfHud();
-  const cfg = getResolvedGitHubRepoConfig();
-  if ($("calibGhRepo")) $("calibGhRepo").value = `${cfg.owner}/${cfg.repo}`;
-  if ($("calibGhBranch")) $("calibGhBranch").value = cfg.branch || "main";
-  if ($("calibGhToken") && cfg.token) $("calibGhToken").value = cfg.token;
-  renderCustom3DSlotList();
-  syncModalTfUI();
-  $("custom3DModal").classList.add("show");
-  setTimeout(() => { initCalibPreviewScene(); renderCalibPreview(); }, 30);
-}
-function openCustom3DModal(preselectSlot = null) { openCalibModal(preselectSlot); }
-function closeCalibModal() { $("custom3DModal").classList.remove("show"); }
-function closeCustom3DModal() { closeCalibModal(); }
-
-/* ============================================================================
-   AUTO-SYNC & EXPLORE DATABASE GLB DARI FOLDER GITHUB ASSETS/
-   ============================================================================ */
-let cachedGitHubAssets = [];
-const autoSyncedSlotSignatures = {};
-
-function getResolvedGitHubRepoConfig() {
-  let cfg = { owner: "", repo: "", branch: "main", token: "" };
-  try { cfg = { ...cfg, ...JSON.parse(localStorage.getItem(STORAGE_CLOUD_CFG_KEY) || "{}") }; } catch (e) {}
-  if ((!cfg.owner || !cfg.repo) && window.location.hostname.endsWith(".github.io")) {
-    cfg.owner = cfg.owner || window.location.hostname.split(".")[0];
-    const seg = window.location.pathname.split("/").filter(Boolean);
-    if (seg.length && !cfg.repo) cfg.repo = seg[0];
-  }
-  if (!cfg.owner) cfg.owner = "dmarchx";
-  if (!cfg.repo) cfg.repo = "RoboCad";
-  return cfg;
-}
-
-function getSlotCandidateAssetNames(slotKey) {
-  const inp = (loadedDesign && loadedDesign.inputs) || {};
-  if (slotKey === "motor") {
-    const m = (inp.motorPreset || "jga25_370").toLowerCase();
-    return [`${m}.glb`, `motor_${m}.glb`, `${m.replace(/_/g, "-")}.glb`];
-  }
-  if (slotKey === "wheel") {
-    const dia = inp.wheelDia || 48;
-    const tType = (inp.tireType || "omni").toLowerCase();
-    const pName = (inp.tirePreset || "").toLowerCase();
-    return [`wheel_${dia}mm.glb`, `${pName}.glb`, `${tType}_${dia}.glb`, `wheel_${dia}.glb`, `tire_${dia}mm.glb`];
-  }
-  if (slotKey === "battery") {
-    const b = (inp.batteryType || "liion_18650").toLowerCase();
-    const cnt = inp.batteryCount || 2;
-    return [`${b}_${cnt}s.glb`, `${b}.glb`, `battery_${b}.glb`, "battery_pack.glb"];
-  }
-  if (slotKey === "mcu") {
-    const mcu = (inp.mcuPreset || "esp32_devkit").toLowerCase();
-    return [`${mcu}.glb`, `mcu_${mcu}.glb`];
-  }
-  if (slotKey === "driver") {
-    const drv = (inp.driverPreset || "tb6612").toLowerCase();
-    return [`${drv}.glb`, `driver_${drv}.glb`];
-  }
-  if (slotKey === "reg") {
-    const reg = (inp.regPreset || "mt3608").toLowerCase();
-    if (reg === "none") return [];
-    return [`${reg}.glb`, `reg_${reg}.glb`];
-  }
-  return [];
-}
-
-async function fetchGitHubAssetsList(forceRefresh = false) {
-  if (!forceRefresh && cachedGitHubAssets.length > 0) return cachedGitHubAssets;
-  const cfg = getResolvedGitHubRepoConfig();
-  const modalRepo = ($("calibGhRepo")?.value || "").trim();
-  const repoInput = ($("explorerGhRepo")?.value || modalRepo || "").trim();
-  const branchInput = ($("explorerGhBranch")?.value || $("calibGhBranch")?.value || "").trim();
-  const owner = repoInput.includes("/") ? repoInput.split("/")[0].trim() : cfg.owner;
-  const repo = repoInput.includes("/") ? repoInput.split("/")[1].trim() : cfg.repo;
-  const branch = branchInput || cfg.branch || "main";
-
-  const headers = { "Accept": "application/vnd.github+json" };
-  if (cfg.token) headers["Authorization"] = `Bearer ${cfg.token}`;
-
-  let foundFiles = [];
-  let lastErrMsg = "";
-
-  // 1. Coba API GitHub Contents pada folder 'assets' maupun 'Assets'
-  for (const folderName of ["assets", "Assets"]) {
-    try {
-      const apiUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${folderName}?ref=${encodeURIComponent(branch)}`;
-      const res = await fetch(apiUrl, { headers });
-      if (res.ok) {
-        const data = await res.json();
-        if (Array.isArray(data)) {
-          foundFiles = data
-            .filter(f => f.type === "file" && /\.(glb|gltf)$/i.test(f.name))
-            .map(f => ({
-              name: f.name,
-              path: f.path,
-              sizeKB: Math.max(1, Math.round((f.size || 0) / 1024)),
-              url: f.download_url || `https://raw.githubusercontent.com/${owner}/${repo}/${branch}/${f.path}`
-            }));
-          if (foundFiles.length > 0) break;
-        }
-      } else {
-        lastErrMsg = `HTTP ${res.status} (${owner}/${repo}/${folderName})`;
-      }
-    } catch (e) {
-      lastErrMsg = e.message;
-    }
-  }
-
-  // 2. Fallback: Coba Git Tree API jika Contents API gagal atau nama cabang berbeda
-  if (foundFiles.length === 0) {
-    for (const tryBranch of [...new Set([branch, "main", "master"])]) {
-      try {
-        const treeUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/git/trees/${encodeURIComponent(tryBranch)}?recursive=1`;
-        const tRes = await fetch(treeUrl, { headers });
-        if (tRes.ok) {
-          const tData = await tRes.json();
-          if (Array.isArray(tData.tree)) {
-            foundFiles = tData.tree
-              .filter(item => item.type === "blob" && /^assets\/.+\.(glb|gltf)$/i.test(item.path))
-              .map(item => ({
-                name: item.path.split("/").pop(),
-                path: item.path,
-                sizeKB: Math.max(1, Math.round((item.size || 0) / 1024)),
-                url: `https://raw.githubusercontent.com/${owner}/${repo}/${tryBranch}/${item.path}`
-              }));
-            if (foundFiles.length > 0) break;
-          }
-        }
-      } catch (e) {}
-    }
-  }
-
-  // 3. Fallback Lokal / GitHub Pages: Periksa daftar kandidat file standar jika berada di hosting relatif
-  if (foundFiles.length === 0) {
-    const standardCatalog = [
-      "n20.glb", "ga12_enc.glb", "jga25_370.glb", "jgb37_520.glb",
-      "tt_motor_lurus.glb", "tt_motor_siku.glb", "tt_motor_vertikal.glb",
-      "wheel_32mm.glb", "wheel_34mm.glb", "wheel_48mm.glb", "wheel_58mm.glb", "wheel_65mm.glb",
-      "liion_18650.glb", "liion_14500.glb", "lipo_2s_500.glb", "lipo_2s_1000.glb", "lipo_3s_850.glb",
-      "esp01.glb", "esp32_c3.glb", "wemos_d1_mini.glb", "arduino_nano.glb", "esp32_devkit.glb", "esp32_s3.glb", "stm32_bp.glb", "rpi_pico.glb", "arduino_uno.glb",
-      "drv8833.glb", "tb6612.glb", "mx1508.glb", "l298n.glb", "bts7960.glb",
-      "mt3608.glb", "xl6009.glb", "lm2596.glb", "mini360.glb", "pololu_5v.glb"
-    ];
-    const checks = await Promise.all(standardCatalog.map(async fname => {
-      for (const relFolder of ["./assets/", "./Assets/"]) {
-        try {
-          const r = await fetch(relFolder + fname, { method: "HEAD" });
-          if (r.ok) {
-            const len = parseInt(r.headers.get("content-length") || "1024", 10);
-            return { name: fname, path: relFolder.replace("./", "") + fname, sizeKB: Math.max(1, Math.round(len / 1024)), url: relFolder + fname };
-          }
-        } catch (e) {}
-      }
-      return null;
-    }));
-    foundFiles = checks.filter(Boolean);
-  }
-
-  cachedGitHubAssets = foundFiles;
-  cachedGitHubAssets._lastErr = lastErrMsg;
-  return cachedGitHubAssets;
-}
-
-async function applyRemoteGlbToSlot(slotKey, fileUrl, fileName, silent = false) {
-  try {
-    const res = await fetch(fileUrl, { cache: "no-cache" });
-    if (!res.ok) return false;
-    const buf = await res.arrayBuffer();
-    const sceneGroup = await parseGlbBufferToGroup(buf);
-    const box = new THREE.Box3().setFromObject(sceneGroup);
-    const rawSize = new THREE.Vector3();
-    const rawCenter = new THREE.Vector3();
-    box.getSize(rawSize);
-    box.getCenter(rawCenter);
-
-    customPartModels[slotKey] = {
-      name: fileName,
-      template: sceneGroup,
-      rawSize,
-      rawCenter,
-      rawMinY: box.min.y,
-      fromAssetDb: true
-    };
-    if (loadedDesign) rebuild3DRobot(loadedDesign);
-    if ($("custom3DModal")?.classList.contains("show")) {
-      renderCustom3DSlotList();
-      syncModalTfUI();
-      renderCalibPreview();
-    }
-    updateAssetsHudBadge();
-    if (!silent) showToast(`📦 Model "${fileName}" dipasang ke ${slotKey.toUpperCase()}!`);
-    return true;
-  } catch (e) {
-    return false;
-  }
-}
-
-function updateAssetsHudBadge() {
-  const badge = $("hudAssetsBadge");
-  if (!badge) return;
-  const loadedCount = Object.keys(customPartModels).length;
-  badge.textContent = loadedCount > 0 ? `📦 ${loadedCount} GLB Aktif` : `📦 Auto-Sync Assets`;
-}
-
-async function autoSyncAllAssetsFromDatabase(forceNotify = false) {
-  const cfg = getResolvedGitHubRepoConfig();
-  const repoFiles = await fetchGitHubAssetsList(forceNotify);
-  const repoMap = new Map(repoFiles.map(f => [f.name.toLowerCase(), f]));
-  let syncedCount = 0;
-
-  for (const slot of CUSTOM_3D_SLOTS) {
-    const candidates = getSlotCandidateAssetNames(slot.key);
-    if (!candidates.length) continue;
-    const sig = candidates.join("|");
-    if (!forceNotify && autoSyncedSlotSignatures[slot.key] === sig && customPartModels[slot.key]) continue;
-
-    let matched = false;
-    for (const cand of candidates) {
-      const lowerCand = cand.toLowerCase();
-      if (repoMap.has(lowerCand)) {
-        const item = repoMap.get(lowerCand);
-        if (await applyRemoteGlbToSlot(slot.key, item.url, item.name, true)) {
-          autoSyncedSlotSignatures[slot.key] = sig;
-          syncedCount++;
-          matched = true;
-          break;
-        }
-      } else {
-        const localRelUrl = `./assets/${cand}`;
-        if (await applyRemoteGlbToSlot(slot.key, localRelUrl, cand, true)) {
-          autoSyncedSlotSignatures[slot.key] = sig;
-          syncedCount++;
-          matched = true;
-          break;
-        }
-      }
-    }
-    if (!matched && repoFiles.length > 0) {
-      const primaryPrefix = candidates[0].replace(".glb", "").split("_")[0];
-      if (primaryPrefix && primaryPrefix.length >= 3) {
-        const fuzzy = repoFiles.find(f => f.name.toLowerCase().includes(primaryPrefix));
-        if (fuzzy && await applyRemoteGlbToSlot(slot.key, fuzzy.url, fuzzy.name, true)) {
-          autoSyncedSlotSignatures[slot.key] = sig;
-          syncedCount++;
-        }
-      }
-    }
-  }
-
-  updateAssetsHudBadge();
-  if (forceNotify) {
-    showToast(syncedCount > 0 ? `⚡ Auto-Sync: ${syncedCount} model GLB berhasil dimuat dari assets/!` : `ℹ️ Tidak ada file GLB baru yang cocok di ${cfg.owner}/${cfg.repo}/assets.`);
-  }
-}
-
-async function openAssetExplorerModal(preselectSlot = null) {
-  hideCompPopup();
-  if (preselectSlot && slotTransforms[preselectSlot]) activeEditSlot = preselectSlot;
-  const cfg = getResolvedGitHubRepoConfig();
-  const currentModalRepo = ($("calibGhRepo")?.value || "").trim();
-  const currentModalBranch = ($("calibGhBranch")?.value || "").trim();
-  if ($("explorerGhRepo")) $("explorerGhRepo").value = currentModalRepo || `${cfg.owner}/${cfg.repo}`;
-  if ($("explorerGhBranch")) $("explorerGhBranch").value = currentModalBranch || cfg.branch || "main";
-
-  const slotSel = $("explorerSlotSelect");
-  if (slotSel) {
-    slotSel.innerHTML = CUSTOM_3D_SLOTS.map(s => `<option value="${s.key}" ${s.key === activeEditSlot ? "selected" : ""}>${s.label}</option>`).join("");
-  }
-  const slotObj = CUSTOM_3D_SLOTS.find(s => s.key === activeEditSlot) || CUSTOM_3D_SLOTS[1];
-  $("assetExplorerTitle").textContent = `🗂️ Explore Assets — ${slotObj.label}`;
-  $("assetExplorerList").innerHTML = `<div class="spec-box" style="text-align:center;">⏳ Memindai folder assets/ di ${$("explorerGhRepo").value}...</div>`;
-  $("assetExplorerModal").classList.add("show");
-
-  await fetchGitHubAssetsList(true);
-  filterExplorerAssets();
-}
-
-function closeAssetExplorerModal() {
-  const m = $("assetExplorerModal");
-  if (m) m.classList.remove("show");
-}
-
-function selectExplorerSlot(slotKey) {
-  activeEditSlot = slotKey;
-  const slotObj = CUSTOM_3D_SLOTS.find(s => s.key === activeEditSlot) || CUSTOM_3D_SLOTS[1];
-  $("assetExplorerTitle").textContent = `🗂️ Explore Assets — ${slotObj.label}`;
-  filterExplorerAssets();
-}
-
-function filterExplorerAssets() {
-  const listEl = $("assetExplorerList");
-  const statusEl = $("assetExplorerStatus");
-  if (!listEl) return;
-  const q = ($("explorerSearchInput")?.value || "").trim().toLowerCase();
-  const candidates = getSlotCandidateAssetNames(activeEditSlot).map(c => c.toLowerCase());
-
-  const filtered = cachedGitHubAssets
-    .filter(f => !q || f.name.toLowerCase().includes(q))
-    .sort((a, b) => {
-      const aMatch = candidates.some(c => a.name.toLowerCase().includes(c.replace(".glb", ""))) ? 1 : 0;
-      const bMatch = candidates.some(c => b.name.toLowerCase().includes(c.replace(".glb", ""))) ? 1 : 0;
-      return bMatch - aMatch || a.name.localeCompare(b.name);
-    });
-
-  if (!filtered.length) {
-    const repoTxt = ($("explorerGhRepo")?.value || "dmarchx/RoboCad").trim();
-    const errHint = cachedGitHubAssets._lastErr ? `<br><span style="color:#f59e0b;">Detail: ${cachedGitHubAssets._lastErr}</span>` : "";
-    listEl.innerHTML = `<div class="spec-box" style="text-align:center;">Belum ada file .GLB ditemukan di folder <b>assets/</b> pada repo <b>${repoTxt}</b>.${errHint}<br><br>Pastikan nama <b>GitHub Repo (owner/repo)</b> sesuai, atau unggah &amp; push file .GLB lewat menu <b>🧩 Cek 3D Komponen</b>.</div>`;
-    if (statusEl) statusEl.textContent = `0 file .GLB ditemukan di ${repoTxt}/assets.`;
-    return;
-  }
-
-  const activeName = customPartModels[activeEditSlot]?.name || "";
-  listEl.innerHTML = filtered.map(f => {
-    const isRecommended = candidates.some(c => f.name.toLowerCase().includes(c.replace(".glb", "")));
-    const isCurrent = activeName.toLowerCase() === f.name.toLowerCase();
-    return `<div class="saved-item" style="${isCurrent ? "border-color:#10b981;background:rgba(16,185,129,0.12);" : ""}">
-      <div style="display:flex;flex-direction:column;min-width:0;flex:1;">
-        <span style="font-size:11.5px;font-weight:700;color:#f1f5f9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
-          ${isCurrent ? "✅" : "📦"} ${f.name}
-        </span>
-        <span style="font-family:var(--font-mono);font-size:9.5px;color:#94a3b8;">
-          ${f.sizeKB} KB ${isRecommended ? "• <strong style='color:#38bdf8;'>Cocok dengan Desain</strong>" : ""}
-        </span>
-      </div>
-      <button type="button" class="hdr-btn ${isCurrent ? "success" : "primary"}" style="height:28px;padding:0 10px;" onclick="selectExplorerAssetFile('${encodeURIComponent(f.url)}','${encodeURIComponent(f.name)}')">
-        ${isCurrent ? "Terpasang" : "Pasang"}
-      </button>
-    </div>`;
-  }).join("");
-
-  if (statusEl) statusEl.textContent = `Ditemukan ${filtered.length} model .GLB di folder assets/. Klik "Pasang" untuk menerapkan.`;
-}
-
-async function selectExplorerAssetFile(encUrl, encName) {
-  const url = decodeURIComponent(encUrl);
-  const name = decodeURIComponent(encName);
-  showToast(`⏳ Mengunduh ${name}...`);
-  const ok = await applyRemoteGlbToSlot(activeEditSlot, url, name, false);
-  if (ok) {
-    filterExplorerAssets();
-  } else {
-    showToast(`⚠️ Gagal memuat ${name}.`);
-  }
-}
-
-function exportCalibratedGLBBuffer() {
-  return new Promise((resolve, reject) => {
-    if (!THREE.GLTFExporter) return reject(new Error("GLTFExporter tidak tersedia."));
-    const exporter = new THREE.GLTFExporter();
-    const exportObj = buildCalibTargetObject();
-    exporter.parse(exportObj, res => {
-      if (res instanceof ArrayBuffer) resolve(res);
-      else resolve(new TextEncoder().encode(JSON.stringify(res)).buffer);
-    }, { binary: true });
-  });
-}
-
-async function downloadCalibratedGLB() {
-  try {
-    const buf = await exportCalibratedGLBBuffer();
-    const targetName = ($("calibTargetRepoFile")?.textContent || "model.glb").split("/").pop();
-    const blob = new Blob([buf], { type: "model/gltf-binary" });
-    const url = URL.createObjectURL(blob), a = document.createElement("a");
-    a.href = url; a.download = targetName; document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-    showToast(`💾 File ${targetName} berhasil diunduh!`);
-  } catch (err) {
-    showToast(`⚠️ Gagal export GLB: ${err.message}`);
-  }
-}
-
-async function pushCalibratedAssetToGitHub() {
-  const repoFull = ($("calibGhRepo")?.value || "").trim();
-  const branch = ($("calibGhBranch")?.value || "main").trim() || "main";
-  const token = ($("calibGhToken")?.value || "").trim();
-  const filePath = ($("calibTargetRepoFile")?.textContent || "assets/model.glb").trim();
-  const btn = $("btnPushGlbGitHub");
-
-  if (!repoFull.includes("/") || !token) {
-    showToast("⚠️ Isi Repository (owner/repo) dan GitHub Token PAT.");
-    return;
-  }
-  const [owner, repo] = repoFull.split("/");
-  try { localStorage.setItem(STORAGE_CLOUD_CFG_KEY, JSON.stringify({ owner, repo, branch, token })); } catch (e) {}
-
-  if (btn) { btn.disabled = true; btn.textContent = "⏳ Mengunggah..."; }
-  showToast(`⏳ Mengunggah ${filePath} ke GitHub...`);
-  try {
-    const buf = await exportCalibratedGLBBuffer();
-    const bytes = new Uint8Array(buf);
-    let bin = "";
-    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-    const contentB64 = btoa(bin);
-    const apiUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${filePath}`;
-    const headers = { "Accept": "application/vnd.github+json", "Authorization": `Bearer ${token}`, "Content-Type": "application/json" };
-    let sha = null;
-    const chk = await fetch(`${apiUrl}?ref=${encodeURIComponent(branch)}`, { headers });
-    if (chk.ok) { const ex = await chk.json(); if (ex && ex.sha) sha = ex.sha; }
-    const body = { message: `RoboCAD 3D Asset: ${filePath}`, content: contentB64, branch };
-    if (sha) body.sha = sha;
-    const put = await fetch(apiUrl, { method: "PUT", headers, body: JSON.stringify(body) });
-    if (!put.ok) {
-      const errData = await put.json().catch(() => ({}));
-      throw new Error(errData.message || `HTTP ${put.status}`);
-    }
-    cachedGitHubAssets = [];
-    showToast(`🚀 Berhasil push ${filePath} ke GitHub Pages!`);
-  } catch (err) {
-    showToast(`⚠️ Gagal Push GitHub: ${err.message}`);
-  } finally {
-    if (btn) { btn.disabled = false; btn.textContent = "🚀 Push GLB ke GitHub"; }
-  }
+  showToast(`↺ Transformasi ${ASSET_SLOT_LABELS[slotKey]} direset`);
 }
 
 function exportCalibrationJSON() {
-  const payload = { app: "RoboCAD_3D_Calibration", savedAt: new Date().toISOString(), slotTransforms };
-  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
-  const url = URL.createObjectURL(blob), a = document.createElement("a");
-  a.href = url; a.download = "RoboCAD_3D_Calibration.json"; document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-  showToast("📤 Konfigurasi kalibrasi JSON diekspor!");
+  const blob = new Blob([JSON.stringify({ app: "RoboCAD_3D_Calibration", profiles: slotTransforms }, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "robocad_3d_calibration.json";
+  a.click();
+  showToast("📤 Profil kalibrasi 3D diekspor ke JSON!");
 }
 
 function importCalibrationJSON(event) {
-  const file = event.target.files && event.target.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = e => {
+  const f = event.target.files && event.target.files[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = e => {
     try {
-      const parsed = JSON.parse(e.target.result);
-      if (parsed && parsed.slotTransforms) {
-        Object.keys(slotTransforms).forEach(k => { if (parsed.slotTransforms[k]) slotTransforms[k] = { ...slotTransforms[k], ...parsed.slotTransforms[k] }; });
-        persistCalibProfiles();
-        if (loadedDesign) rebuild3DRobot(loadedDesign);
-        syncModalTfUI();
-        renderCalibPreview();
-        showToast("📂 Kalibrasi 3D JSON berhasil dimuat!");
-      }
-    } catch (err) { showToast("⚠️ Format JSON tidak valid."); }
+      const data = JSON.parse(e.target.result);
+      const prof = data.profiles || data;
+      Object.keys(slotTransforms).forEach(k => {
+        if (prof[k]) slotTransforms[k] = { ...slotTransforms[k], ...prof[k] };
+      });
+      persistCalibProfiles();
+      syncModalTfUI();
+      syncFloatingTfUI();
+      if (loadedDesign) buildRobot3D(loadedDesign);
+      renderCalibPreview();
+      showToast("📂 Profil kalibrasi 3D berhasil dimuat!");
+    } catch (err) {
+      showToast("⚠️ File JSON kalibrasi tidak valid.");
+    }
+    event.target.value = "";
   };
-  reader.readAsText(file);
+  r.readAsText(f);
 }
 
-/* ============================================================================
-   BINARY STL ASSEMBLY EXPORTER
-   ============================================================================ */
-function exportAssemblySTL() {
-  robotGroup.updateMatrixWorld(true);
-  const triangles = [];
-  const vA = new THREE.Vector3(), vB = new THREE.Vector3(), vC = new THREE.Vector3();
-  const cb = new THREE.Vector3(), ab = new THREE.Vector3();
+function exportCalibratedGroupToGLBBuffer(callback) {
+  const targetObj = buildCalibTargetObject();
+  const exporter = new THREE.GLTFExporter();
+  exporter.parse(targetObj, glbBuffer => {
+    callback(glbBuffer);
+  }, { binary: true });
+}
 
+function downloadCalibratedGLB() {
+  const fileName = getTargetRepoAssetFilename(activeEditSlot);
+  exportCalibratedGroupToGLBBuffer(buf => {
+    const blob = new Blob([buf], { type: "model/gltf-binary" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = fileName;
+    a.click();
+    showToast(`💾 File ${fileName} berhasil diunduh!`);
+  });
+}
+
+async function pushCalibratedAssetToGitHub() {
+  const repoRaw = ($("calibGhRepo")?.value || "").trim();
+  const branch = ($("calibGhBranch")?.value || "main").trim() || "main";
+  const token = ($("calibGhToken")?.value || "").trim();
+  if (!repoRaw.includes("/") || !token) {
+    showToast("⚠️ Isi Repository (owner/repo) dan GitHub Token terlebih dahulu.");
+    return;
+  }
+  const [owner, repo] = repoRaw.split("/");
+  try {
+    const prev = JSON.parse(localStorage.getItem(STORAGE_CLOUD_CFG_KEY) || "{}");
+    localStorage.setItem(STORAGE_CLOUD_CFG_KEY, JSON.stringify({ ...prev, owner, repo, branch, token }));
+  } catch (e) {}
+
+  const fileName = getTargetRepoAssetFilename(activeEditSlot);
+  const filePath = `assets/${fileName}`;
+  const btn = $("btnPushGlbGitHub");
+  if (btn) { btn.disabled = true; btn.textContent = "⏳ Mengunggah..."; }
+
+  exportCalibratedGroupToGLBBuffer(async buf => {
+    try {
+      const bytes = new Uint8Array(buf);
+      let bin = "";
+      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      const base64Content = btoa(bin);
+
+      const apiUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${filePath}`;
+      const headers = {
+        "Accept": "application/vnd.github+json",
+        "Authorization": `Bearer ${token}`,
+        "Content-Type": "application/json"
+      };
+      let sha = null;
+      const checkRes = await fetch(`${apiUrl}?ref=${encodeURIComponent(branch)}`, { headers });
+      if (checkRes.ok) {
+        const ex = await checkRes.json();
+        if (ex && ex.sha) sha = ex.sha;
+      }
+      const body = { message: `Upload calibrated 3D asset: ${filePath}`, content: base64Content, branch };
+      if (sha) body.sha = sha;
+
+      const putRes = await fetch(apiUrl, { method: "PUT", headers, body: JSON.stringify(body) });
+      if (!putRes.ok) throw new Error(`HTTP ${putRes.status}`);
+
+      showToast(`🚀 Sukses push ${filePath} ke GitHub!`);
+      await fetchGitHubAssetsList(false);
+    } catch (err) {
+      showToast(`⚠️ Gagal push ke GitHub: ${err.message}`);
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = "🚀 Push GLB ke GitHub"; }
+    }
+  });
+}
+
+function triggerCustom3DUpload(slotKey) {
+  activeUploadSlot = slotKey || activeEditSlot;
+  $("custom3DPartInput").click();
+}
+
+async function handleCustom3DPartUpload(event) {
+  const file = event.target.files && event.target.files[0];
+  const slotKey = activeUploadSlot || activeEditSlot;
+  if (!file || !slotKey) return;
+  const ext = file.name.split(".").pop().toLowerCase();
+
+  try {
+    const buf = await file.arrayBuffer();
+    if (ext === "glb" || ext === "gltf") {
+      parseGLTFArrayBuffer(buf, file.name, slotKey, ok => {
+        if (ok) showToast(`✅ ${file.name} berhasil dipasang ke ${ASSET_SLOT_LABELS[slotKey]}!`);
+      });
+    } else if (ext === "step" || ext === "stp") {
+      showToast("⏳ Mengonversi file STEP ke mesh 3D...");
+      if (!occtInstancePromise && typeof occtimportjs === "function") occtInstancePromise = occtimportjs();
+      const occt = await occtInstancePromise;
+      const res = occt.ReadStepFile(new Uint8Array(buf), null);
+      const grp = new THREE.Group();
+      (res.meshes || []).forEach(m => {
+        const g = new THREE.BufferGeometry();
+        g.setAttribute("position", new THREE.Float32BufferAttribute(m.attributes.position.array, 3));
+        if (m.attributes.normal) g.setAttribute("normal", new THREE.Float32BufferAttribute(m.attributes.normal.array, 3));
+        if (m.index) g.setIndex(new THREE.BufferAttribute(new Uint32Array(m.index.array), 1));
+        const col = m.color ? new THREE.Color(m.color[0], m.color[1], m.color[2]) : new THREE.Color(0x94a3b8);
+        grp.add(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: col, roughness: 0.4, metalness: 0.5 })));
+      });
+      const box = new THREE.Box3().setFromObject(grp);
+      const size = new THREE.Vector3(), center = new THREE.Vector3();
+      box.getSize(size); box.getCenter(center);
+      customPartModels[slotKey] = { name: file.name, template: grp, rawSize: size, rawCenter: center, rawMinY: box.min.y };
+      if (loadedDesign) buildRobot3D(loadedDesign);
+      syncModalTfUI();
+      renderCalibPreview();
+      showToast(`✅ STEP ${file.name} berhasil dipasang!`);
+    }
+  } catch (err) {
+    showToast("⚠️ Gagal memproses file 3D.");
+  } finally {
+    event.target.value = "";
+  }
+}
+
+function captureScreenshot() {
+  renderer.render(scene, camera);
+  const a = document.createElement("a");
+  a.href = canvas.toDataURL("image/png");
+  a.download = `${(loadedDesign?.name || "RoboCAD_3D").replace(/[^a-zA-Z0-9_-]/g, "_")}.png`;
+  a.click();
+  showToast("📸 Screenshot 3D disimpan!");
+}
+
+function exportAssemblySTL() {
+  let stl = "solid RoboCAD_Assembly\n";
+  const vA = new THREE.Vector3(), vB = new THREE.Vector3(), vC = new THREE.Vector3(), n = new THREE.Vector3();
+  robotGroup.updateMatrixWorld(true);
   robotGroup.traverse(obj => {
     if (!obj.isMesh || !obj.visible || !obj.geometry) return;
-    if (obj.parent === layerGroups.wire) return;
     const pos = obj.geometry.attributes.position;
     if (!pos) return;
     const idx = obj.geometry.index;
-    const mWorld = obj.matrixWorld;
-
-    const pushTri = (i0, i1, i2) => {
-      vA.fromBufferAttribute(pos, i0).applyMatrix4(mWorld);
-      vB.fromBufferAttribute(pos, i1).applyMatrix4(mWorld);
-      vC.fromBufferAttribute(pos, i2).applyMatrix4(mWorld);
-      cb.subVectors(vC, vB);
-      ab.subVectors(vA, vB);
-      cb.cross(ab).normalize();
-      triangles.push({ n: cb.clone(), a: vA.clone(), b: vB.clone(), c: vC.clone() });
-    };
-
-    if (idx) {
-      for (let i = 0; i < idx.count; i += 3) pushTri(idx.getX(i), idx.getX(i + 1), idx.getX(i + 2));
-    } else {
-      for (let i = 0; i < pos.count; i += 3) pushTri(i, i + 1, i + 2);
+    const triCount = idx ? idx.count / 3 : pos.count / 3;
+    for (let i = 0; i < triCount; i++) {
+      const i0 = idx ? idx.getX(i * 3) : i * 3;
+      const i1 = idx ? idx.getX(i * 3 + 1) : i * 3 + 1;
+      const i2 = idx ? idx.getX(i * 3 + 2) : i * 3 + 2;
+      vA.fromBufferAttribute(pos, i0).applyMatrix4(obj.matrixWorld);
+      vB.fromBufferAttribute(pos, i1).applyMatrix4(obj.matrixWorld);
+      vC.fromBufferAttribute(pos, i2).applyMatrix4(obj.matrixWorld);
+      n.subVectors(vB, vA).cross(vC.clone().sub(vA)).normalize();
+      stl += `facet normal ${n.x} ${n.y} ${n.z}\n  outer loop\n    vertex ${vA.x} ${vA.y} ${vA.z}\n    vertex ${vB.x} ${vB.y} ${vB.z}\n    vertex ${vC.x} ${vC.y} ${vC.z}\n  endloop\nendfacet\n`;
     }
   });
-
-  if (!triangles.length) {
-    showToast("⚠️ Tidak ada mesh 3D aktif untuk diekspor ke STL.");
-    return;
-  }
-
-  const buffer = new ArrayBuffer(84 + triangles.length * 50);
-  const view = new DataView(buffer);
-  const headerStr = "RoboCAD 3D Binary STL Export - By DmarchX Robotic";
-  for (let i = 0; i < 80; i++) view.setUint8(i, i < headerStr.length ? headerStr.charCodeAt(i) : 32);
-  view.setUint32(80, triangles.length, true);
-
-  let offset = 84;
-  triangles.forEach(tri => {
-    view.setFloat32(offset, tri.n.x, true);
-    view.setFloat32(offset + 4, tri.n.y, true);
-    view.setFloat32(offset + 8, tri.n.z, true);
-    view.setFloat32(offset + 12, tri.a.x, true);
-    view.setFloat32(offset + 16, tri.a.y, true);
-    view.setFloat32(offset + 20, tri.a.z, true);
-    view.setFloat32(offset + 24, tri.b.x, true);
-    view.setFloat32(offset + 28, tri.b.y, true);
-    view.setFloat32(offset + 32, tri.b.z, true);
-    view.setFloat32(offset + 36, tri.c.x, true);
-    view.setFloat32(offset + 40, tri.c.y, true);
-    view.setFloat32(offset + 44, tri.c.z, true);
-    view.setUint16(offset + 48, 0, true);
-    offset += 50;
-  });
-
-  const fileName = `${(loadedDesign?.name || "RoboCAD_3D").replace(/[^a-zA-Z0-9_-]/g, "_")}.stl`;
-  const blob = new Blob([buffer], { type: "application/sla" });
-  const url = URL.createObjectURL(blob), a = document.createElement("a");
-  a.href = url; a.download = fileName; document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-  showToast(`📦 File 3D Mesh "${fileName}" (${triangles.length} segitiga) berhasil diunduh!`);
+  stl += "endsolid RoboCAD_Assembly\n";
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([stl], { type: "application/sla" }));
+  a.download = `${(loadedDesign?.name || "RoboCAD_3D").replace(/[^a-zA-Z0-9_-]/g, "_")}.stl`;
+  a.click();
+  showToast("📦 File 3D STL berhasil diekspor!");
 }
 
-window.addEventListener("storage", e => {
-  if (e.key === STORAGE_LAST_KEY && e.newValue) {
+async function reloadFromLocalStorage() {
+  try {
+    const raw = localStorage.getItem(STORAGE_LAST_KEY);
+    if (raw) {
+      buildRobot3D(JSON.parse(raw));
+      showToast("🔄 Model 3D disinkronkan dengan Editor 2D.");
+      await autoSyncAllAssetsFromDatabase(false);
+      return;
+    }
+  } catch (e) {}
+  buildRobot3D({ name: "Soccer_Bot_4WD_Demo", inputs: {} });
+  await autoSyncAllAssetsFromDatabase(false);
+}
+
+function handleImport3DJson(event) {
+  const f = event.target.files && event.target.files[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = async e => {
     try {
-      loadedDesign = JSON.parse(e.newValue);
-      rebuild3DRobot(loadedDesign);
-      autoSyncAllAssetsFromDatabase(false);
-    } catch (err) {}
-  }
-});
-window.addEventListener("resize", () => {
-  const w = container.clientWidth, h = container.clientHeight;
-  camera.aspect = w / h;
-  camera.updateProjectionMatrix();
-  renderer.setSize(w, h);
-  if ($("custom3DModal")?.classList.contains("show")) {
-    initCalibPreviewScene();
-    renderCalibPreview();
-  }
-});
-function animate() {
-  requestAnimationFrame(animate);
-  if (opts.spin) { camState.theta += 0.006; updateCameraTransform(); }
+      buildRobot3D(JSON.parse(e.target.result));
+      showToast(`📂 Desain "${f.name}" dimuat!`);
+      await autoSyncAllAssetsFromDatabase(false);
+    } catch (err) {
+      showToast("⚠️ Gagal membaca JSON.");
+    }
+    event.target.value = "";
+  };
+  r.readAsText(f);
+}
+
+function openCloudModal3D() {
+  const { owner, repo } = getGitHubRepoSettings();
+  $("ghOwner3D").value = owner;
+  $("ghRepo3D").value = repo;
+  $("cloudModal3D").classList.add("show");
+}
+function closeCloudModal3D() { $("cloudModal3D").classList.remove("show"); }
+async function fetchCloudDesigns3D() {
+  const owner = $("ghOwner3D").value.trim(), repo = $("ghRepo3D").value.trim();
+  if (!owner || !repo) return;
+  const listEl = $("cloudList3D");
+  listEl.innerHTML = `<div class="spec-box">⏳ Memuat folder Save/...</div>`;
+  try {
+    const res = await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/Save`);
+    const items = await res.json();
+    const files = (Array.isArray(items) ? items : []).filter(it => it.name.endsWith(".json"));
+    listEl.innerHTML = files.length ? files.map(f => `<div class="saved-item"><span>☁️ ${f.name}</span><button type="button" class="hdr-btn primary" onclick="loadCloud3DFile('${f.download_url}')">Buka</button></div>`).join("") : `<div class="spec-box">Folder Save/ kosong.</div>`;
+  } catch (err) { listEl.innerHTML = `<div class="spec-box">⚠️ Gagal mengakses GitHub.</div>`; }
+}
+async function loadCloud3DFile(url) {
+  try {
+    const res = await fetch(url);
+    buildRobot3D(await res.json());
+    closeCloudModal3D();
+    showToast("☁️ Desain Cloud berhasil dimuat!");
+    await autoSyncAllAssetsFromDatabase(false);
+  } catch (err) { showToast("⚠️ Gagal memuat desain."); }
+}
+
+function showToast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(t._tm); t._tm = setTimeout(() => t.classList.remove("show"), 2600); }
+function onResize3D() {
+  const w = container.clientWidth || window.innerWidth, h = container.clientHeight || (window.innerHeight - 48);
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+  if ($("custom3DModal")?.classList.contains("show")) resizeCalibCanvas();
+}
+window.addEventListener("resize", onResize3D);
+
+function animate3D() {
+  requestAnimationFrame(animate3D);
+  if (opts.spin) { camState.theta += 0.005; updateCameraTransform(); }
   renderer.render(scene, camera);
 }
-window.addEventListener("load", () => {
-  renderer.setSize(container.clientWidth, container.clientHeight);
-  reloadFromLocalStorage();
-  animate();
-});
+
+onResize3D();
+reloadFromLocalStorage();
+animate3D();
 </script>
 </body>
 </html>
