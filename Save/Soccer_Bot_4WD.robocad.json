@@ -1,0 +1,713 @@
+{
+  "app": "RoboCAD_Design",
+  "version": "4.2",
+  "name": "Soccer_Bot_4WD",
+  "savedAt": "2026-12-04T10:50:51.198Z",
+  "inputs": {
+    "robotRole": "soccer",
+    "chassisShape": "chamfer",
+    "chassisLength": "150",
+    "chassisWidth": "150",
+    "chassisThickness": "3.0",
+    "cornerRadius": "12",
+    "frontTaperRatio": "50",
+    "stackedChassis": true,
+    "spacerHeight": "25",
+    "spacerHoleDia": "3.2",
+    "spacerPosMode": "auto_safe",
+    "spacerInsetX": "28",
+    "spacerInsetY": "10",
+    "sp1X": "-54",
+    "sp1Y": "-76",
+    "sp2X": "54",
+    "sp2Y": "-76",
+    "sp3X": "54",
+    "sp3Y": "76",
+    "sp4X": "-54",
+    "sp4Y": "76",
+    "engraveFrontMark": true,
+    "weightPattern": "none",
+    "weightRows": "1",
+    "weightCols": "2",
+    "zipTieSlots": true,
+    "wallAlign": "right",
+    "wallThickness": "3",
+    "wallClearance": "0.2",
+    "wallHeight": "25",
+    "wallJointType": "tab",
+    "wallCornerJoint": "finger_joint",
+    "wallMaterial": "acrylic",
+    "wallColor": "#10b981",
+    "driveType": "4wd",
+    "axleOffsetPct": "-5",
+    "wheelbase4wd": "70",
+    "independentWheelPos": true,
+    "frontAxleY": "26",
+    "rearAxleY": "-34",
+    "frontWheelOffsetX": "0",
+    "rearWheelOffsetX": "0",
+    "wheelMountPos": "inboard",
+    "endmillDia": "2.0",
+    "wheelClearance": "4",
+    "motorPreset": "tt_motor_vertikal",
+    "motorFlipY": "normal",
+    "custMotorL": "48",
+    "custMotorW": "24",
+    "custMotorShaft": "4",
+    "motorRpm": "300",
+    "motorRatedV": "6",
+    "extGearRatio": "1",
+    "tirePreset": "yellow_tt",
+    "tireType": "rubber",
+    "wheelDia": "65",
+    "wheelWidth": "26",
+    "genMotorMounts": true,
+    "pocketShape": "semicircle",
+    "ballDia": "40.0",
+    "pocketDepth": "16",
+    "pocketWidth": "60",
+    "sensorShape": "straight",
+    "sensorChannels": "8",
+    "lfHeadDepth": "18",
+    "lfDeckLength": "68",
+    "sensorOverhang": "62",
+    "lfNeckWidth": "30",
+    "sensorCurveDeg": "65",
+    "sensorCurveDir": "forward",
+    "lfNeckHoleOffsetY": "5",
+    "lfNeckHoleCount": "2",
+    "lfNeckHoleLen": "14",
+    "lfNeckHoleWidth": "18",
+    "lfNeckHoleGap": "4",
+    "lfBallCaster": true,
+    "lfCasterPattern": "rect_4",
+    "lfCasterOffsetY": "11",
+    "lfCasterPitchX": "15",
+    "lfCasterPitchY": "15",
+    "lfCasterBoltDia": "3",
+    "lfCasterCenterDia": "8",
+    "sensorBarWidth": "96",
+    "scoopLength": "16",
+    "sumoSensors": "5",
+    "sumoSideAngle": "35",
+    "batteryType": "liion_18650",
+    "batteryCount": "2",
+    "batteryLayout": "side_by_side",
+    "mcuPreset": "esp32_c3",
+    "driverPreset": "drv8833",
+    "driverCount": "1",
+    "regPreset": "mini360",
+    "realCogMode": true
+  },
+  "compTransform": {
+    "battery": {
+      "x": 0,
+      "y": 16,
+      "rot": 0,
+      "deck": "lower"
+    },
+    "mcu": {
+      "x": -10,
+      "y": -32,
+      "rot": 0,
+      "deck": "lower"
+    },
+    "driver": {
+      "x": 11,
+      "y": -30,
+      "rot": 0,
+      "deck": "lower"
+    },
+    "driver2": {
+      "x": -23,
+      "y": -55,
+      "rot": 0,
+      "deck": "lower"
+    },
+    "reg": {
+      "x": 0,
+      "y": -56,
+      "rot": 0,
+      "deck": "lower"
+    }
+  },
+  "verticalWalls": [],
+  "cadPolygons": {
+    "outer": [
+      {
+        "x": -63,
+        "y": -75
+      },
+      {
+        "x": 63,
+        "y": -75
+      },
+      {
+        "x": 75,
+        "y": -70.5
+      },
+      {
+        "x": 42.414,
+        "y": -70.5
+      },
+      {
+        "x": 41.966,
+        "y": -70.759
+      },
+      {
+        "x": 41.448,
+        "y": -70.759
+      },
+      {
+        "x": 41,
+        "y": -70.5
+      },
+      {
+        "x": 40.741,
+        "y": -70.052
+      },
+      {
+        "x": 40.741,
+        "y": -69.534
+      },
+      {
+        "x": 41,
+        "y": -69.086
+      },
+      {
+        "x": 41,
+        "y": 61.086
+      },
+      {
+        "x": 40.741,
+        "y": 61.534
+      },
+      {
+        "x": 40.741,
+        "y": 62.052
+      },
+      {
+        "x": 41,
+        "y": 62.5
+      },
+      {
+        "x": 41.448,
+        "y": 62.759
+      },
+      {
+        "x": 41.966,
+        "y": 62.759
+      },
+      {
+        "x": 42.414,
+        "y": 62.5
+      },
+      {
+        "x": 75,
+        "y": 62.5
+      },
+      {
+        "x": 75,
+        "y": 63
+      },
+      {
+        "x": 63,
+        "y": 75
+      },
+      {
+        "x": 30,
+        "y": 75
+      },
+      {
+        "x": 28.97777478867205,
+        "y": 70.85889527835967
+      },
+      {
+        "x": 25.98076211353316,
+        "y": 67
+      },
+      {
+        "x": 21.213203435596427,
+        "y": 63.68629150101524
+      },
+      {
+        "x": 15.000000000000004,
+        "y": 61.143593539448986
+      },
+      {
+        "x": 7.764571353075622,
+        "y": 59.54518677937491
+      },
+      {
+        "x": 1.83697019872103e-15,
+        "y": 59
+      },
+      {
+        "x": -7.764571353075619,
+        "y": 59.54518677937491
+      },
+      {
+        "x": -14.999999999999993,
+        "y": 61.14359353944898
+      },
+      {
+        "x": -21.213203435596423,
+        "y": 63.68629150101524
+      },
+      {
+        "x": -25.98076211353316,
+        "y": 67
+      },
+      {
+        "x": -28.977774788672047,
+        "y": 70.85889527835967
+      },
+      {
+        "x": -30,
+        "y": 75
+      },
+      {
+        "x": -63,
+        "y": 75
+      },
+      {
+        "x": -75,
+        "y": 63
+      }
+    ],
+    "inner": [
+      [
+        {
+          "x": -34.5,
+          "y": -67
+        },
+        {
+          "x": -31.5,
+          "y": -67
+        },
+        {
+          "x": -31.5,
+          "y": -59
+        },
+        {
+          "x": -34.5,
+          "y": -59
+        }
+      ],
+      [
+        {
+          "x": 31.5,
+          "y": -67
+        },
+        {
+          "x": 34.5,
+          "y": -67
+        },
+        {
+          "x": 34.5,
+          "y": -59
+        },
+        {
+          "x": 31.5,
+          "y": -59
+        }
+      ],
+      [
+        {
+          "x": -34.5,
+          "y": 55
+        },
+        {
+          "x": -31.5,
+          "y": 55
+        },
+        {
+          "x": -31.5,
+          "y": 63
+        },
+        {
+          "x": -34.5,
+          "y": 63
+        }
+      ],
+      [
+        {
+          "x": 31.5,
+          "y": 55
+        },
+        {
+          "x": 34.5,
+          "y": 55
+        },
+        {
+          "x": 34.5,
+          "y": 63
+        },
+        {
+          "x": 31.5,
+          "y": 63
+        }
+      ]
+    ],
+    "holes": [
+      {
+        "x": -37,
+        "y": 20,
+        "d": 3
+      },
+      {
+        "x": -37,
+        "y": 32,
+        "d": 3
+      },
+      {
+        "x": 37,
+        "y": 20,
+        "d": 3
+      },
+      {
+        "x": 37,
+        "y": 32,
+        "d": 3
+      },
+      {
+        "x": -37,
+        "y": -40,
+        "d": 3
+      },
+      {
+        "x": -37,
+        "y": -28,
+        "d": 3
+      },
+      {
+        "x": 37,
+        "y": -40,
+        "d": 3
+      },
+      {
+        "x": 37,
+        "y": -28,
+        "d": 3
+      },
+      {
+        "x": -34,
+        "y": -65,
+        "d": 3.2,
+        "isSpacer": true
+      },
+      {
+        "x": 34,
+        "y": -65,
+        "d": 3.2,
+        "isSpacer": true
+      },
+      {
+        "x": 34,
+        "y": 65,
+        "d": 3.2,
+        "isSpacer": true
+      },
+      {
+        "x": -34,
+        "y": 65,
+        "d": 3.2,
+        "isSpacer": true
+      }
+    ],
+    "verticalWalls": [],
+    "upper": {
+      "outer": [
+        {
+          "x": -63,
+          "y": -75
+        },
+        {
+          "x": 63,
+          "y": -75
+        },
+        {
+          "x": 75,
+          "y": -70.5
+        },
+        {
+          "x": 42.41399999999999,
+          "y": -70.5
+        },
+        {
+          "x": 41.96600000000001,
+          "y": -70.759
+        },
+        {
+          "x": 41.44800000000001,
+          "y": -70.759
+        },
+        {
+          "x": 41,
+          "y": -70.5
+        },
+        {
+          "x": 40.740999999999985,
+          "y": -70.052
+        },
+        {
+          "x": 40.740999999999985,
+          "y": -69.534
+        },
+        {
+          "x": 41,
+          "y": -69.086
+        },
+        {
+          "x": 41,
+          "y": 61.086
+        },
+        {
+          "x": 40.740999999999985,
+          "y": 61.534
+        },
+        {
+          "x": 40.740999999999985,
+          "y": 62.052
+        },
+        {
+          "x": 41,
+          "y": 62.5
+        },
+        {
+          "x": 41.44800000000001,
+          "y": 62.759
+        },
+        {
+          "x": 41.96600000000001,
+          "y": 62.759
+        },
+        {
+          "x": 42.41399999999999,
+          "y": 62.5
+        },
+        {
+          "x": 75,
+          "y": 62.5
+        },
+        {
+          "x": 75,
+          "y": 63
+        },
+        {
+          "x": 63,
+          "y": 75
+        },
+        {
+          "x": 30,
+          "y": 75
+        },
+        {
+          "x": 28.977774788672036,
+          "y": 70.85889527835967
+        },
+        {
+          "x": 25.98076211353316,
+          "y": 67
+        },
+        {
+          "x": 21.213203435596427,
+          "y": 63.68629150101524
+        },
+        {
+          "x": 15,
+          "y": 61.143593539448986
+        },
+        {
+          "x": 7.76457135307561,
+          "y": 59.54518677937491
+        },
+        {
+          "x": 0,
+          "y": 59
+        },
+        {
+          "x": -7.76457135307561,
+          "y": 59.54518677937491
+        },
+        {
+          "x": -15,
+          "y": 61.14359353944898
+        },
+        {
+          "x": -21.213203435596427,
+          "y": 63.68629150101524
+        },
+        {
+          "x": -25.98076211353316,
+          "y": 67
+        },
+        {
+          "x": -28.977774788672036,
+          "y": 70.85889527835967
+        },
+        {
+          "x": -30,
+          "y": 75
+        },
+        {
+          "x": -63,
+          "y": 75
+        },
+        {
+          "x": -75,
+          "y": 63
+        }
+      ],
+      "cutouts": [],
+      "holes": [
+        {
+          "x": -34,
+          "y": -65,
+          "d": 3.2,
+          "isSpacer": true,
+          "isUpper": true
+        },
+        {
+          "x": 34,
+          "y": -65,
+          "d": 3.2,
+          "isSpacer": true,
+          "isUpper": true
+        },
+        {
+          "x": 34,
+          "y": 65,
+          "d": 3.2,
+          "isSpacer": true,
+          "isUpper": true
+        },
+        {
+          "x": -34,
+          "y": 65,
+          "d": 3.2,
+          "isSpacer": true,
+          "isUpper": true
+        }
+      ]
+    },
+    "exactLayout": {
+      "wheelCenterX": 58,
+      "wheelCenterXByAxle": [
+        58,
+        58
+      ],
+      "axlesY": [
+        26,
+        -34
+      ],
+      "independentWheelPos": true,
+      "frontAxleY": 26,
+      "rearAxleY": -34,
+      "wellWidth": 34,
+      "wellLength": 73,
+      "tireElev": {
+        "axleCenterZ": 32.5,
+        "shaftOffsetAboveDeck": 14.5,
+        "groundClearance": 18
+      },
+      "verticalWalls": [],
+      "motorBoxes": [
+        {
+          "id": "M_L_0",
+          "side": "L",
+          "ay": 26,
+          "flipDir": 1,
+          "xMin": -41,
+          "xMax": -22.3,
+          "yMin": 14.85,
+          "yMax": 37.15
+        },
+        {
+          "id": "M_R_0",
+          "side": "R",
+          "ay": 26,
+          "flipDir": 1,
+          "xMin": 22.3,
+          "xMax": 41,
+          "yMin": 14.85,
+          "yMax": 37.15
+        },
+        {
+          "id": "M_L_1",
+          "side": "L",
+          "ay": -34,
+          "flipDir": 1,
+          "xMin": -41,
+          "xMax": -22.3,
+          "yMin": -45.15,
+          "yMax": -22.85
+        },
+        {
+          "id": "M_R_1",
+          "side": "R",
+          "ay": -34,
+          "flipDir": 1,
+          "xMin": 22.3,
+          "xMax": 41,
+          "yMin": -45.15,
+          "yMax": -22.85
+        }
+      ],
+      "motorSpec": {
+        "l": 18.7,
+        "w": 22.3,
+        "h": 64.4,
+        "gbLen": 22.3,
+        "shaftD": 5.5,
+        "form": "tt_vertikal"
+      },
+      "batterySpec": {
+        "w": 41,
+        "l": 70,
+        "h": 18.4,
+        "count": 2,
+        "layout": "side_by_side",
+        "isPack": false,
+        "cellW": 18.4,
+        "cellL": 65
+      },
+      "elecBoxes": [
+        {
+          "key": "battery",
+          "cx": 0,
+          "cy": 16,
+          "w": 41,
+          "l": 70,
+          "deckLevel": "lower"
+        },
+        {
+          "key": "mcu",
+          "cx": -10,
+          "cy": -32,
+          "w": 18,
+          "l": 22.5,
+          "deckLevel": "lower"
+        },
+        {
+          "key": "driver",
+          "cx": 11,
+          "cy": -30,
+          "w": 16,
+          "l": 18.5,
+          "deckLevel": "lower"
+        },
+        {
+          "key": "reg",
+          "cx": 0,
+          "cy": -56,
+          "w": 11,
+          "l": 17,
+          "deckLevel": "lower"
+        }
+      ]
+    }
+  },
+  "importedChassisPolygon": null,
+  "dxfFreshStart": false
+}
