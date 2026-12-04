@@ -1171,6 +1171,7 @@ function buildWallJointGeometry(p0, p1, thick, clear, deckThick, wallH, jointTyp
   const dx = p1.x - p0.x, dy = p1.y - p0.y, len = Math.hypot(dx, dy);
   if (len < 2) return null;
   const ux = dx / len, uy = dy / len, nx = -uy, ny = ux;
+  const c0 = { x: p0.x + nx * (thick / 2), y: p0.y + ny * (thick / 2) };
   const usable = len - 6;
   const tabs = [], tSlots = [], deckCutouts = [];
   const boltD = 3.0, nutW = 5.6, nutH = 2.5, boltLen = 10.5;
@@ -1188,10 +1189,10 @@ function buildWallJointGeometry(p0, p1, thick, clear, deckThick, wallH, jointTyp
   tabs.forEach(tb => {
     const s0 = Math.max(0, tb.s - clear), s1 = Math.min(len, tb.e + clear), hw = (thick + clear * 2) / 2;
     deckCutouts.push([
-      { x: p0.x + ux * s0 - nx * hw, y: p0.y + uy * s0 - ny * hw },
-      { x: p0.x + ux * s1 - nx * hw, y: p0.y + uy * s1 - ny * hw },
-      { x: p0.x + ux * s1 + nx * hw, y: p0.y + uy * s1 + ny * hw },
-      { x: p0.x + ux * s0 + nx * hw, y: p0.y + uy * s0 + ny * hw }
+      { x: c0.x + ux * s0 - nx * hw, y: c0.y + uy * s0 - ny * hw },
+      { x: c0.x + ux * s1 - nx * hw, y: c0.y + uy * s1 - ny * hw },
+      { x: c0.x + ux * s1 + nx * hw, y: c0.y + uy * s1 + ny * hw },
+      { x: c0.x + ux * s0 + nx * hw, y: c0.y + uy * s0 + ny * hw }
     ]);
   });
 
@@ -1216,15 +1217,15 @@ function buildWallJointGeometry(p0, p1, thick, clear, deckThick, wallH, jointTyp
       tSlots.push({ mid, boltD, nutW, nutH, boltLen: Math.min(wallH - 3, boltLen), poly: tSlotPoly });
       const bh = (boltD + clear * 2) / 2;
       deckCutouts.push([
-        { x: p0.x + ux * (mid - bh) - nx * bh, y: p0.y + uy * (mid - bh) - ny * bh },
-        { x: p0.x + ux * (mid + bh) - nx * bh, y: p0.y + uy * (mid + bh) - ny * bh },
-        { x: p0.x + ux * (mid + bh) + nx * bh, y: p0.y + uy * (mid + bh) + ny * bh },
-        { x: p0.x + ux * (mid - bh) + nx * bh, y: p0.y + uy * (mid - bh) + ny * bh }
+        { x: c0.x + ux * (mid - bh) - nx * bh, y: c0.y + uy * (mid - bh) - ny * bh },
+        { x: c0.x + ux * (mid + bh) - nx * bh, y: c0.y + uy * (mid + bh) - ny * bh },
+        { x: c0.x + ux * (mid + bh) + nx * bh, y: c0.y + uy * (mid + bh) + ny * bh },
+        { x: c0.x + ux * (mid - bh) + nx * bh, y: c0.y + uy * (mid - bh) + ny * bh }
       ]);
     }
   }
 
-  return { len, ux, uy, nx, ny, thick, clear, deckThick, wallH, jointType, tabs, tSlots, deckCutouts };
+  return { len, ux, uy, nx, ny, c0, thick, clear, deckThick, wallH, jointType, tabs, tSlots, deckCutouts };
 }
 
 function serializeDesign(name) {
@@ -2226,9 +2227,8 @@ function applyWheelWellsToPolygon(poly) {
   const halfWellL = wellLength / 2;
   const sortedAxles = [...axlesY].sort((a, b) => a - b);
   const dogR = (state.endmillDia || 0) > 0 ? (state.endmillDia / 2) : 0;
-  const openEdgeThreshold = 6.0; // Jika sisa dinding ujung < 6mm, buka penuh coakan ke tepi ujung
+  const openEdgeThreshold = 6.0;
 
-  // Hitung rentang coakan per sumbu ban; buka penuh sampai tepi ujung jika terlalu mepet
   const rawBands = sortedAxles.map(ay => {
     const rawY0 = ay - halfWellL;
     const rawY1 = ay + halfWellL;
@@ -2242,7 +2242,6 @@ function applyWheelWellsToPolygon(poly) {
     };
   }).filter(b => b.y1 > b.y0 + 2);
 
-  // Gabungkan coakan jika jarak antar ban 4WD saling tumpang tindih atau terlalu dekat (< 3mm)
   const bands = [];
   rawBands.forEach(b => {
     const last = bands[bands.length - 1];
@@ -2258,33 +2257,33 @@ function applyWheelWellsToPolygon(poly) {
 
   const buildNotchVertices = (edgeX, innerX, yStart, yEnd, goingUp, openStart, openEnd) => {
     const pts = [];
+    const inwardDir = innerX < edgeX ? 1 : -1;
+    const step = dogR * 0.7071;
+
     if (!openStart) pts.push({ x: edgeX, y: yStart });
 
     if (dogR > 0.1) {
       const dir = goingUp ? 1 : -1;
-      const step = dogR * 0.7071;
 
       if (!openStart) {
         pts.push({ x: innerX, y: yStart });
-        for (let s = 1; s <= 4; s++) {
-          const ang = (Math.PI * 1.25) - (Math.PI * 0.75 * s) / 4;
+        for (let s = 0; s <= 6; s++) {
+          const ang = (Math.PI * 1.25) - (Math.PI * 1.5 * s) / 6;
           pts.push({
-            x: innerX + step + Math.cos(ang) * dogR,
-            y: yStart + dir * step + Math.sin(ang) * dogR * dir
+            x: innerX + inwardDir * step + Math.cos(ang) * dogR,
+            y: yStart + dir * step + Math.sin(ang) * dogR
           });
         }
-        pts.push({ x: innerX, y: yStart + dir * dogR * 1.414 });
       } else {
         pts.push({ x: innerX, y: yStart });
       }
 
       if (!openEnd) {
-        pts.push({ x: innerX, y: yEnd - dir * dogR * 1.414 });
-        for (let s = 0; s <= 4; s++) {
-          const ang = (Math.PI * 0.5) - (Math.PI * 0.75 * s) / 4;
+        for (let s = 0; s <= 6; s++) {
+          const ang = (Math.PI * 0.75) - (Math.PI * 1.5 * s) / 6;
           pts.push({
-            x: innerX + step + Math.cos(ang) * dogR,
-            y: yEnd - dir * step + Math.sin(ang) * dogR * dir
+            x: innerX + inwardDir * step + Math.cos(ang) * dogR,
+            y: yEnd - dir * step + Math.sin(ang) * dogR
           });
         }
         pts.push({ x: innerX, y: yEnd });
@@ -2299,7 +2298,6 @@ function applyWheelWellsToPolygon(poly) {
     return pts;
   };
 
-  // Hitung batas Y sasis di posisi innerX (agar akurat meski sudut ber-chamfer/rounded/tapered)
   const getEdgeBoundsAtX = (targetX) => {
     let minY = -hl, maxY = hl;
     const ys = [];
@@ -2326,7 +2324,6 @@ function applyWheelWellsToPolygon(poly) {
   const rightBounds = getEdgeBoundsAtX(rightInnerX);
   const leftBounds = getEdgeBoundsAtX(leftInnerX);
 
-  // Filter titik terluar samping yang terpotong oleh coakan terbuka penuh
   const isCutByRightBand = (pt) => {
     if (pt.x <= rightInnerX + 0.05) return false;
     return bands.some(b => {
@@ -2345,7 +2342,6 @@ function applyWheelWellsToPolygon(poly) {
     });
   };
 
-  // Proses sisi kanan (arah bawah -> atas)
   const res = [];
   let rightInserted = false;
   for (let i = 0; i < poly.length; i++) {
@@ -2356,7 +2352,6 @@ function applyWheelWellsToPolygon(poly) {
 
     if (!aCut) res.push(a);
 
-    // Deteksi masuk ke zona coakan sisi kanan
     if (!rightInserted && !aCut && bCut) {
       rightInserted = true;
       bands.forEach(band => {
@@ -2378,7 +2373,6 @@ function applyWheelWellsToPolygon(poly) {
     }
   }
 
-  // Proses sisi kiri (arah atas -> bawah)
   const revBands = [...bands].reverse();
   const res2 = [];
   let leftInserted = false;
@@ -2706,12 +2700,14 @@ function drawVerticalWalls2D() {
       const info = buildWallJointGeometry(p0, p1, thick, clear, state.thickness, wallH, jType);
       if (!info) continue;
       const hw = thick / 2;
+      const base0 = info.c0 || p0;
+      const base1 = { x: base0.x + info.ux * info.len, y: base0.y + info.uy * info.len };
 
       ctx.beginPath();
-      ctx.moveTo(p0.x - info.nx * hw, p0.y - info.ny * hw);
-      ctx.lineTo(p1.x - info.nx * hw, p1.y - info.ny * hw);
-      ctx.lineTo(p1.x + info.nx * hw, p1.y + info.ny * hw);
-      ctx.lineTo(p0.x + info.nx * hw, p0.y + info.ny * hw);
+      ctx.moveTo(base0.x - info.nx * hw, base0.y - info.ny * hw);
+      ctx.lineTo(base1.x - info.nx * hw, base1.y - info.ny * hw);
+      ctx.lineTo(base1.x + info.nx * hw, base1.y + info.ny * hw);
+      ctx.lineTo(base0.x + info.nx * hw, base0.y + info.ny * hw);
       ctx.closePath();
       ctx.fillStyle = hexToRgba(wallHex, isSel ? 0.42 : 0.28);
       ctx.fill();
@@ -2728,8 +2724,8 @@ function drawVerticalWalls2D() {
       }
 
       info.tSlots.forEach(ts => {
-        const tx = p0.x + info.ux * ts.mid;
-        const ty = p0.y + info.uy * ts.mid;
+        const tx = base0.x + info.ux * ts.mid;
+        const ty = base0.y + info.uy * ts.mid;
         ctx.beginPath();
         ctx.arc(tx, ty, ts.nutW * 0.45, 0, Math.PI * 2);
         ctx.fillStyle = "#facc15";
@@ -3335,7 +3331,6 @@ canvas.addEventListener("pointerdown", e => {
   activePointers.set(e.pointerId, { x: sx, y: sy });
   try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
 
-  // Jika 2 jari menyentuh layar sekaligus -> aktifkan mode Multi-Touch Pinch Zoom & Pan
   if (activePointers.size >= 2) {
     if (view.mode === "drag_comp") autoSaveLastState();
     view.mode = "pinch";
@@ -3388,7 +3383,6 @@ canvas.addEventListener("pointermove", e => {
         view.panY += pm.mid.y - pinchMidLast.y;
       }
 
-      // Zoom terfokus pada titik tengah antara dua jari (focal pinch)
       const cx = w / 2 + view.panX;
       const cy = h / 2 + view.panY;
       const scaleRatio = nextZoom / prevZoom;
