@@ -19,8 +19,10 @@ header{height:48px;min-height:48px;background-color:var(--bg-panel);border-botto
 .icon-btn.snap{background-color:rgba(16,185,129,0.22);border-color:rgba(16,185,129,0.55);color:#34d399}
 .icon-btn.wa{background-color:rgba(16,185,129,0.12);border-color:rgba(16,185,129,0.38);color:#34d399}
 .hdr-btn{height:30px;padding:0 7px;border-radius:7px;background-color:var(--bg-card);border:1px solid var(--border);color:var(--text-main);font-size:11px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:3px;cursor:pointer;text-decoration:none;white-space:nowrap;flex-shrink:0}
+.hdr-btn:hover{border-color:var(--accent);background-color:var(--bg-card-hover)}
 .hdr-btn.primary{background-color:#0284c7;border-color:#0ea5e9;color:#ffffff}
 .hdr-btn.success{background-color:#059669;border-color:#10b981;color:#ffffff}
+.hdr-btn.gh{background-color:#238636;border-color:#2ea043;color:#ffffff}
 @media (max-width:420px){
   header{padding:0 6px;gap:3px}
   .brand-title{font-size:12.5px}
@@ -76,7 +78,7 @@ canvas#glCanvas:active{cursor:grabbing}
 .floating-tf-hud input[type="range"]{width:100%;height:20px;accent-color:var(--accent);cursor:pointer}
 .tf-sync-badge{font-family:var(--font-mono);font-size:9.5px;font-weight:800;padding:2px 6px;border-radius:4px;background:rgba(16,185,129,0.18);color:#34d399;border:1px solid rgba(16,185,129,0.4)}
 
-.modal-backdrop{position:fixed;inset:0;background-color:rgba(5,8,15,0.8);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;padding:12px;z-index:90}
+.modal-backdrop{position:fixed;inset:0;background-color:rgba(5,8,15,0.78);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;padding:12px;z-index:90}
 .modal-backdrop.show{display:flex}
 .modal-box{width:100%;max-width:440px;background-color:var(--bg-panel);border:1px solid var(--border);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:10px}
 .modal-header{display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:800}
@@ -88,25 +90,36 @@ canvas#glCanvas:active{cursor:grabbing}
 .saved-item{display:flex;align-items:center;justify-content:space-between;gap:8px;background-color:var(--bg-card);border:1px solid var(--border);border-radius:7px;padding:8px 10px}
 .spec-box{background-color:var(--bg-input);border:1px dashed var(--border);border-radius:6px;padding:7px 9px;font-family:var(--font-mono);font-size:10.5px;color:#cbd5e1}
 
-/* CALIBRATION STUDIO MODAL STYLES */
-.calib-modal-box{width:100%;max-width:460px;background-color:#0f172a;border:1px solid #1e293b;border-radius:14px;padding:0;display:flex;flex-direction:column;max-height:92vh;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,0.85)}
-.calib-modal-head{padding:11px 14px;background-color:#111827;border-bottom:1px solid #1e293b;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-shrink:0}
-.calib-modal-title{font-size:12.5px;font-weight:800;color:#f8fafc;display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.calib-scroll-body{padding:11px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;flex:1}
-.calib-preview-card{background-color:#090e1a;border:1px solid #1e293b;border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:7px}
-.calib-canvas-wrap{position:relative;width:100%;height:150px;border-radius:7px;overflow:hidden;background:radial-gradient(circle at center,#111c33 0%,#060911 100%);border:1px solid #1e293b}
-canvas#calibCanvas{display:block;width:100%;height:100%}
-.calib-note{background-color:#0c1322;border:1px solid #1e293b;border-radius:6px;padding:6px 8px;font-family:var(--font-mono);font-size:10px;color:#94a3b8;line-height:1.45}
-.calib-sec-card{background-color:#111827;border:1px solid #1e293b;border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px}
-.calib-sec-head{display:flex;align-items:center;justify-content:space-between;gap:6px}
-.calib-sec-title{font-size:10.5px;font-weight:800;color:#38bdf8;letter-spacing:0.3px;text-transform:uppercase}
-.calib-mini-reset{height:24px;padding:0 8px;background:#1e293b;border:1px solid #334155;border-radius:5px;color:#cbd5e1;font-size:10px;font-weight:700;cursor:pointer}
-.calib-file-bar{display:flex;align-items:center;gap:8px;background:#090d16;border:1px solid #1e293b;border-radius:7px;padding:5px 8px}
-.calib-file-btn{height:24px;padding:0 9px;background:#e2e8f0;color:#0f172a;border:none;border-radius:4px;font-size:10.5px;font-weight:800;cursor:pointer;flex-shrink:0}
-.calib-file-name{font-family:var(--font-mono);font-size:10.5px;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.calib-rot-btn{height:28px;background:#1e293b;border:1px solid #334155;border-radius:6px;color:#f1f5f9;font-size:10.5px;font-weight:700;cursor:pointer}
-.calib-rot-btn:hover{border-color:#38bdf8;color:#38bdf8}
-.calib-footer-bar{padding:9px 11px;background-color:#111827;border-top:1px solid #1e293b;display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:6px;flex-shrink:0}
+/* MODAL CEK 3D KOMPONEN & PUSH GLB KE GITHUB (ADAPTASI FILE LAMA) */
+.calib-modal{width:100%;max-width:850px;background:var(--bg-panel);border:1px solid var(--border);border-radius:12px;box-shadow:0 24px 60px rgba(0,0,0,0.8);display:flex;flex-direction:column;overflow:hidden;max-height:94vh}
+.calib-head{padding:10px 14px;background:#0e1422;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;font-size:13.5px;font-weight:800;gap:8px}
+.calib-body{display:grid;grid-template-columns:1.05fr 1.15fr;gap:12px;padding:12px;overflow-y:auto}
+.calib-preview-wrap{position:relative;background:#080c14;border:1px solid var(--border);border-radius:8px;min-height:330px;display:flex;flex-direction:column;overflow:hidden}
+canvas#calibCanvas{width:100%;height:100%;flex:1;display:block;cursor:grab;touch-action:none}
+canvas#calibCanvas:active{cursor:grabbing}
+.calib-badge-info{position:absolute;bottom:8px;left:8px;right:8px;background:rgba(11,15,25,0.9);border:1px solid var(--border);border-radius:6px;padding:6px 8px;font-family:var(--font-mono);font-size:10px;color:#cbd5e1;line-height:1.45;pointer-events:none}
+.calib-controls{display:flex;flex-direction:column;gap:8px}
+.c-group{background:var(--bg-card);border:1px solid var(--border);border-radius:8px;padding:9px;display:flex;flex-direction:column;gap:7px}
+.c-title{font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:0.4px;color:var(--accent);display:flex;justify-content:space-between;align-items:center;gap:6px}
+.c-row-2{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.c-row-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.c-field{display:flex;flex-direction:column;gap:3px}
+.c-field label{font-size:10.5px;font-weight:600;color:var(--text-muted)}
+.c-field select,.c-field input{width:100%;height:32px;background:#090d16;border:1px solid var(--border);border-radius:6px;color:var(--text-main);font-family:var(--font-mono);font-size:11.5px;padding:0 7px;outline:none}
+.c-field select{font-family:var(--font-sans)}
+.c-field input:focus,.c-field select:focus{border-color:var(--accent)}
+.c-rot-btns{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.c-mini-btn{height:28px;background:#1e293b;border:1px solid var(--border);border-radius:5px;color:var(--text-main);font-size:11px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:4px}
+.c-mini-btn:hover{background:#334155;border-color:var(--accent)}
+.gh-sync-box{background:rgba(56,189,248,0.08);border:1px solid rgba(56,189,248,0.35);border-radius:7px;padding:8px;display:flex;flex-direction:column;gap:6px}
+.asset-save-note{font-size:10px;color:#bae6fd;line-height:1.45}
+.asset-save-note code{background:rgba(0,0,0,0.35);padding:1px 4px;border-radius:3px;font-family:var(--font-mono);color:#38bdf8}
+.calib-foot{padding:10px 14px;background:#0e1422;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+
+@media (max-width:767px){
+  .calib-body{grid-template-columns:1fr}
+  .calib-preview-wrap{min-height:230px}
+}
 
 #toast{position:fixed;top:58px;right:12px;background-color:#0284c7;color:#ffffff;padding:8px 14px;border-radius:7px;font-size:11.5px;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,0.55);opacity:0;transform:translateY(-10px);pointer-events:none;transition:all 0.2s ease;z-index:99}
 #toast.show{opacity:1;transform:translateY(0)}
@@ -125,17 +138,17 @@ canvas#calibCanvas{display:block;width:100%;height:100%}
   <div class="header-actions">
     <button type="button" class="icon-btn snap" onclick="captureScreenshot()" title="Ambil Screenshot 3D (PNG)">📷</button>
     <button type="button" class="icon-btn" id="btnQuickExplode" onclick="toggleQuickExplode()" title="Toggle Exploded Assembly">🎛️</button>
-    <button type="button" class="icon-btn" onclick="openCustom3DModal()" title="Kalibrasi Objek 3D & Auto-Push GitHub">🧩</button>
+    <button type="button" class="hdr-btn" onclick="openCalibModal()" title="Cek, Putar, Upload GLB & Push ke GitHub"><span>🧩</span><span class="btn-lbl-hide-xs"> Cek 3D Komponen</span></button>
     <button type="button" class="icon-btn" onclick="reloadFromLocalStorage()" title="Sinkronkan Ulang dari Editor 2D">🔄</button>
     <a href="https://wa.me/628551291055?text=Halo%20DmarchX%20Robotic%2C%20saya%20sedang%20melihat%20desain%203D%20di%20RoboCAD" target="_blank" rel="noopener noreferrer" class="icon-btn wa" title="Hubungi DmarchX Robotic">💬</a>
     <div class="drop-pill-wrap">
       <button type="button" class="hdr-btn" id="btnFileDrop" onclick="toggleDropMenu('menuFile', this, event)">📁<span class="btn-lbl-hide-xs"> File</span> ▾</button>
       <div class="dropdown-panel align-right" id="menuFile">
         <div class="drop-sec-title">Proyek &amp; Ekspor 3D</div>
+        <button type="button" class="drop-item" onclick="closeAllMenus();openCalibModal()" style="color:#38bdf8;"><span>🎛️ Cek &amp; Push GLB ke GitHub</span></button>
         <button type="button" class="drop-item" onclick="closeAllMenus();reloadFromLocalStorage()"><span>🔄 Sync dari Editor 2D</span></button>
         <button type="button" class="drop-item" onclick="closeAllMenus();openCloudModal3D()"><span>☁️ Open from Cloud (Save/)</span></button>
         <button type="button" class="drop-item" onclick="closeAllMenus();document.getElementById('jsonImport3D').click()"><span>📂 Buka File .JSON...</span></button>
-        <button type="button" class="drop-item" onclick="closeAllMenus();openCustom3DModal()" style="color:#38bdf8;"><span>🧩 Kalibrasi Objek 3D &amp; GitHub...</span></button>
         <div class="drop-sep"></div>
         <button type="button" class="drop-item" onclick="closeAllMenus();exportAssemblySTL()"><span>📦 Export 3D Mesh (.STL)</span></button>
         <button type="button" class="drop-item" onclick="closeAllMenus();captureScreenshot()"><span>📸 Simpan Gambar (.PNG)</span></button>
@@ -222,7 +235,7 @@ canvas#calibCanvas{display:block;width:100%;height:100%}
     </div>
     <div class="grid-2">
       <button type="button" class="hdr-btn" style="height:26px;font-size:10px;" onclick="rotateSlotAxis(activeEditSlot,'ry',90)">🔄 Putar 90°</button>
-      <button type="button" class="hdr-btn primary" style="height:26px;font-size:10px;" onclick="openCustom3DModal(activeEditSlot)">🎛️ Kalibrasi Detail</button>
+      <button type="button" class="hdr-btn primary" style="height:26px;font-size:10px;" onclick="openCalibModal(activeEditSlot)">🎛️ Cek &amp; Push GLB</button>
     </div>
   </div>
 
@@ -312,94 +325,108 @@ canvas#calibCanvas{display:block;width:100%;height:100%}
   </div>
 </div>
 
-<!-- MODAL KALIBRASI OBJEK 3D & AUTO-PUSH GITHUB PAGES -->
-<div class="modal-backdrop" id="custom3DModal" onclick="if(event.target===this)closeCustom3DModal()">
-  <div class="calib-modal-box">
-    <div class="calib-modal-head">
-      <div class="calib-modal-title">🎛️ Kalibrasi Objek 3D &amp; Auto-Push GitHub Pages</div>
-      <button type="button" class="hdr-btn" style="height:26px;padding:0 8px;" onclick="closeCustom3DModal()">✕</button>
+<!-- MODAL CEK 3D KOMPONEN & PUSH GLB KE GITHUB PAGES (2-KOLOM STUDIO SEPERTI FILE LAMA) -->
+<div class="modal-backdrop" id="custom3DModal" onclick="if(event.target===this)closeCalibModal()">
+  <div class="calib-modal">
+    <div class="calib-head">
+      <span>🎛️ Kalibrasi Objek 3D &amp; Auto-Push GitHub Pages</span>
+      <button type="button" class="hdr-btn" style="height:28px;padding:0 9px;" onclick="closeCalibModal()">✕</button>
     </div>
 
-    <div class="calib-scroll-body">
-      <div class="calib-preview-card">
-        <div class="calib-canvas-wrap">
-          <canvas id="calibCanvas"></canvas>
-        </div>
-        <div class="calib-note" id="calibDimNote">
-          Dimensi Target CAD 2D: 52 × 25 × 25 mm<br>
+    <div class="calib-body">
+      <!-- KOLOM KIRI: PREVIEW 3D INTERAKTIF + SUMBU XYZ + INFO DIMENSI -->
+      <div class="calib-preview-wrap">
+        <canvas id="calibCanvas"></canvas>
+        <div class="calib-badge-info" id="calibDimNote">
+          Dimensi Target CAD 2D: <b>52 × 25 × 25 mm</b><br>
           Panah Merah (+X) = Arah Poros Keluar | Panah Biru (+Z) = Arah Depan
         </div>
       </div>
 
-      <div class="calib-sec-card">
-        <div class="calib-sec-head">
-          <span class="calib-sec-title">1. PILIH KOMPONEN &amp; FILE 3D</span>
-          <span class="tf-sync-badge" id="modalTfCountBadge">4× Unit Ukuran Sama</span>
-        </div>
-        <div class="field">
-          <select id="calibSlotSelect" onchange="selectEditSlot(this.value)"></select>
-        </div>
-        <div class="field">
-          <label>Database GitHub assets/ atau Upload Lokal</label>
-          <div class="calib-file-bar">
-            <button type="button" class="calib-file-btn" style="background:#38bdf8;color:#090d16;" onclick="openAssetExplorerModal(activeEditSlot)">🗂️ Explore</button>
-            <button type="button" class="calib-file-btn" onclick="triggerCustom3DUpload(activeEditSlot)">Pilih File</button>
-            <span class="calib-file-name" id="calibFileNameLabel">Tidak ada file dipilih</span>
+      <!-- KOLOM KANAN: KONTROL KOMPONEN, ROTASI/SKALA, & PUSH GITHUB -->
+      <div class="calib-controls">
+        <div class="c-group">
+          <div class="c-title">
+            <span>1. Pilih Komponen &amp; File 3D</span>
+            <span class="tf-sync-badge" id="modalTfCountBadge">4× Unit Ukuran Sama</span>
+          </div>
+          <div class="c-field">
+            <select id="calibSlotSelect" onchange="selectEditSlot(this.value)"></select>
+          </div>
+          <div class="c-row-2">
+            <div class="c-field">
+              <label>Unggah Model (.GLB / .STEP)</label>
+              <button type="button" class="hdr-btn" style="height:32px;width:100%;justify-content:flex-start;overflow:hidden;" onclick="triggerCustom3DUpload(activeEditSlot)">
+                <span>📁</span>
+                <span id="calibFileNameLabel" style="overflow:hidden;text-overflow:ellipsis;">Pilih File 3D...</span>
+              </button>
+            </div>
+            <div class="c-field">
+              <label>Database GitHub (./assets/)</label>
+              <button type="button" class="hdr-btn primary" style="height:32px;width:100%;" onclick="openAssetExplorerModal(activeEditSlot)">
+                🗂️ Jelajahi GLB
+              </button>
+            </div>
           </div>
         </div>
-      </div>
 
-      <div class="calib-sec-card">
-        <div class="calib-sec-head">
-          <span class="calib-sec-title">2. ORIENTASI ROTASI, SKALA &amp; OFFSET</span>
-          <button type="button" class="calib-mini-reset" onclick="resetSlotTransform(activeEditSlot)">↺ Reset</button>
+        <div class="c-group">
+          <div class="c-title">
+            <span>2. Orientasi Rotasi, Skala &amp; Offset</span>
+            <button type="button" class="c-mini-btn" style="height:24px;padding:0 8px;" onclick="resetSlotTransform(activeEditSlot)">↺ Reset</button>
+          </div>
+          <div class="c-row-3">
+            <div class="c-field"><label>Rot X (°)</label><input type="number" id="modalTfRotX" step="15" value="0" oninput="setSlotTransformProp(activeEditSlot,'rx',parseFloat(this.value)||0)"></div>
+            <div class="c-field"><label>Rot Y (°)</label><input type="number" id="modalTfRotY" step="15" value="0" oninput="setSlotTransformProp(activeEditSlot,'ry',parseFloat(this.value)||0)"></div>
+            <div class="c-field"><label>Rot Z (°)</label><input type="number" id="modalTfRotZ" step="15" value="0" oninput="setSlotTransformProp(activeEditSlot,'rz',parseFloat(this.value)||0)"></div>
+          </div>
+          <div class="c-rot-btns">
+            <button type="button" class="c-mini-btn" onclick="rotateSlotAxis(activeEditSlot,'rx',90)">+90° X</button>
+            <button type="button" class="c-mini-btn" onclick="rotateSlotAxis(activeEditSlot,'ry',90)">+90° Y</button>
+            <button type="button" class="c-mini-btn" onclick="rotateSlotAxis(activeEditSlot,'rz',90)">+90° Z</button>
+          </div>
+          <div class="c-row-3">
+            <div class="c-field"><label>Scale X</label><input type="number" id="modalTfScaleX" min="0.1" max="5" step="0.05" value="1" oninput="setSlotAxisScale(activeEditSlot,'sx',parseFloat(this.value)||1)"></div>
+            <div class="c-field"><label>Scale Y</label><input type="number" id="modalTfScaleY" min="0.1" max="5" step="0.05" value="1" oninput="setSlotAxisScale(activeEditSlot,'sy',parseFloat(this.value)||1)"></div>
+            <div class="c-field"><label>Scale Z</label><input type="number" id="modalTfScaleZ" min="0.1" max="5" step="0.05" value="1" oninput="setSlotAxisScale(activeEditSlot,'sz',parseFloat(this.value)||1)"></div>
+          </div>
+          <div class="c-row-3">
+            <div class="c-field"><label>Offset X</label><input type="number" id="modalTfPosX" step="0.5" value="0" oninput="setSlotTransformProp(activeEditSlot,'px',parseFloat(this.value)||0)"></div>
+            <div class="c-field"><label>Offset Y</label><input type="number" id="modalTfPosY" step="0.5" value="0" oninput="setSlotTransformProp(activeEditSlot,'py',parseFloat(this.value)||0)"></div>
+            <div class="c-field"><label>Offset Z</label><input type="number" id="modalTfPosZ" step="0.5" value="0" oninput="setSlotTransformProp(activeEditSlot,'pz',parseFloat(this.value)||0)"></div>
+          </div>
         </div>
-        <div class="grid-3">
-          <div class="field"><label>Rot X (°)</label><input type="number" id="modalTfRotX" step="15" value="0" oninput="setSlotTransformProp(activeEditSlot,'rx',parseFloat(this.value)||0)"></div>
-          <div class="field"><label>Rot Y (°)</label><input type="number" id="modalTfRotY" step="15" value="0" oninput="setSlotTransformProp(activeEditSlot,'ry',parseFloat(this.value)||0)"></div>
-          <div class="field"><label>Rot Z (°)</label><input type="number" id="modalTfRotZ" step="15" value="0" oninput="setSlotTransformProp(activeEditSlot,'rz',parseFloat(this.value)||0)"></div>
-        </div>
-        <div class="grid-3">
-          <button type="button" class="calib-rot-btn" onclick="rotateSlotAxis(activeEditSlot,'rx',90)">+90° X</button>
-          <button type="button" class="calib-rot-btn" onclick="rotateSlotAxis(activeEditSlot,'ry',90)">+90° Y</button>
-          <button type="button" class="calib-rot-btn" onclick="rotateSlotAxis(activeEditSlot,'rz',90)">+90° Z</button>
-        </div>
-        <div class="grid-3">
-          <div class="field"><label>Scale X</label><input type="number" id="modalTfScaleX" min="0.1" max="5" step="0.05" value="1" oninput="setSlotAxisScale(activeEditSlot,'sx',parseFloat(this.value)||1)"></div>
-          <div class="field"><label>Scale Y</label><input type="number" id="modalTfScaleY" min="0.1" max="5" step="0.05" value="1" oninput="setSlotAxisScale(activeEditSlot,'sy',parseFloat(this.value)||1)"></div>
-          <div class="field"><label>Scale Z</label><input type="number" id="modalTfScaleZ" min="0.1" max="5" step="0.05" value="1" oninput="setSlotAxisScale(activeEditSlot,'sz',parseFloat(this.value)||1)"></div>
-        </div>
-        <div class="grid-3">
-          <div class="field"><label>Offset X</label><input type="number" id="modalTfPosX" step="0.5" value="0" oninput="setSlotTransformProp(activeEditSlot,'px',parseFloat(this.value)||0)"></div>
-          <div class="field"><label>Offset Y</label><input type="number" id="modalTfPosY" step="0.5" value="0" oninput="setSlotTransformProp(activeEditSlot,'py',parseFloat(this.value)||0)"></div>
-          <div class="field"><label>Offset Z</label><input type="number" id="modalTfPosZ" step="0.5" value="0" oninput="setSlotTransformProp(activeEditSlot,'pz',parseFloat(this.value)||0)"></div>
-        </div>
-      </div>
 
-      <div class="calib-sec-card">
-        <div class="calib-sec-head">
-          <span class="calib-sec-title">3. DIRECT PUSH KE GITHUB REPO (./ASSETS/)</span>
-          <span style="font-family:var(--font-mono);font-size:9px;font-weight:800;color:#38bdf8;">GITHUB API</span>
-        </div>
-        <div class="grid-2">
-          <div class="field"><label>Repository (owner/repo)</label><input type="text" id="calibGhRepo" placeholder="dmarchx/robocad"></div>
-          <div class="field"><label>Branch</label><input type="text" id="calibGhBranch" value="main"></div>
-        </div>
-        <div class="field"><label>GitHub Token (PAT - Contents: Read &amp; Write)</label><input type="password" id="calibGhToken" placeholder="github_pat_xxxx atau ghp_xxxx"></div>
-        <div style="font-size:10px;color:var(--text-muted);line-height:1.4;">
-          Target file di repo: <code id="calibTargetRepoFile" style="color:#38bdf8;font-family:var(--font-mono);">assets/jga25_370.glb</code> (Otomatis commit &amp; deploy GitHub Pages)
-        </div>
-        <div class="grid-2">
-          <button type="button" class="hdr-btn success" style="height:32px;" onclick="pushCalibratedAssetToGitHub()">🚀 Push GLB ke GitHub</button>
-          <button type="button" class="hdr-btn success" style="height:32px;background:#0d9488;border-color:#14b8a6;" onclick="downloadCalibratedGLB()">💾 Download .GLB</button>
+        <div class="gh-sync-box">
+          <div class="c-title">
+            <span>3. Direct Push ke GitHub Repo (./assets/)</span>
+            <span style="font-family:var(--font-mono);font-size:9.5px;">GITHUB API</span>
+          </div>
+          <div class="c-row-2">
+            <div class="c-field"><label>Repository (owner/repo)</label><input type="text" id="calibGhRepo" placeholder="dmarchx/robocad"></div>
+            <div class="c-field"><label>Branch</label><input type="text" id="calibGhBranch" value="main"></div>
+          </div>
+          <div class="c-field">
+            <label>GitHub Token (PAT - Contents: Read &amp; Write)</label>
+            <input type="password" id="calibGhToken" placeholder="github_pat_xxxx atau ghp_xxxx">
+          </div>
+          <div class="asset-save-note">
+            Target file di repo: <code id="calibTargetRepoFile">assets/jga25_370.glb</code> (Otomatis commit &amp; deploy GitHub Pages)
+          </div>
+          <div class="c-row-2">
+            <button type="button" class="hdr-btn gh" id="btnPushGlbGitHub" style="height:32px;width:100%;" onclick="pushCalibratedAssetToGitHub()">🚀 Push GLB ke GitHub</button>
+            <button type="button" class="hdr-btn success" style="height:32px;width:100%;" onclick="downloadCalibratedGLB()">💾 Download .GLB</button>
+          </div>
         </div>
       </div>
     </div>
 
-    <div class="calib-footer-bar">
-      <button type="button" class="hdr-btn" onclick="exportCalibrationJSON()">📤 Export JSON</button>
-      <button type="button" class="hdr-btn" onclick="document.getElementById('calibJsonImportInput').click()">📂 Import JSON</button>
-      <button type="button" class="hdr-btn primary" onclick="closeCustom3DModal()">✓ Terapkan ke Robot 3D</button>
+    <div class="calib-foot">
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button type="button" class="hdr-btn" onclick="exportCalibrationJSON()">📤 Export JSON</button>
+        <button type="button" class="hdr-btn" onclick="document.getElementById('calibJsonImportInput').click()">📂 Import JSON</button>
+      </div>
+      <button type="button" class="hdr-btn primary" onclick="closeCalibModal()">✓ Terapkan ke Robot 3D</button>
     </div>
   </div>
 </div>
@@ -411,7 +438,11 @@ canvas#calibCanvas{display:block;width:100%;height:100%}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/exporters/GLTFExporter.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/occt-import-js@0.0.12/dist/occt-import-js.js"></script>
 <script>
-const STORAGE_LAST_KEY = "robocad2d_last_active_v1", STORAGE_CLOUD_CFG_KEY = "robocad2d_cloud_cfg_v1", $ = id => document.getElementById(id);
+const STORAGE_LAST_KEY = "robocad2d_last_active_v1",
+STORAGE_CLOUD_CFG_KEY = "robocad2d_cloud_cfg_v1",
+STORAGE_CALIB_CFG_KEY = "robocad3d_calib_profiles_v1",
+$ = id => document.getElementById(id);
+
 const opts = { chassis: true, walls: true, wheels: true, motors: true, elec: true, hardware: true, wire: true, grid: true, spin: false };
 let currentMatKey = "acrylic", customAcrylicHex = "#0ea5e9", wallColorMode = "sync", customWallHex3D = "#10b981", wallTranslucent3D = true, explodeDist = 0, loadedDesign = null;
 
@@ -433,6 +464,21 @@ const slotBaseDimensions = {
   reg: { x: 17, y: 8, z: 36 }
 };
 let activeEditSlot = "motor", activeUploadSlot = null, occtInstancePromise = null;
+
+function persistCalibProfiles() {
+  try { localStorage.setItem(STORAGE_CALIB_CFG_KEY, JSON.stringify(slotTransforms)); } catch (e) {}
+}
+function loadPersistedCalibProfiles() {
+  try {
+    const raw = localStorage.getItem(STORAGE_CALIB_CFG_KEY);
+    if (!raw) return;
+    const parsed = JSON.parse(raw);
+    Object.keys(slotTransforms).forEach(k => {
+      if (parsed[k]) slotTransforms[k] = { ...slotTransforms[k], ...parsed[k] };
+    });
+  } catch (e) {}
+}
+loadPersistedCalibProfiles();
 
 const container = $("viewport3D"), canvas = $("glCanvas");
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
@@ -1221,7 +1267,6 @@ function setCameraPreset(p) {
 }
 function zoomCamera(f) { camState.radius *= f; updateCameraTransform(); }
 
-/* KAPSUL POP-UP KAMERA & ZOOM KANAN BAWAH */
 function toggleCamPopup(ev) {
   if (ev) ev.stopPropagation();
   const pop = $("camPopupMenu"), trig = $("camCapsuleTrigger");
@@ -1369,7 +1414,7 @@ function handleImport3DJson(event) {
 }
 
 /* ============================================================================
-   CUSTOM 3D COMPONENT LOADER & UNIFIED CALIBRATION STUDIO (STEP / GLB / GITHUB)
+   CUSTOM 3D COMPONENT LOADER & UNIFIED CALIBRATION STUDIO (ADAPTASI FILE LAMA)
    ============================================================================ */
 const CUSTOM_3D_SLOTS = [
   { key: "wheel", label: "🛞 Ban & Roda" },
@@ -1380,12 +1425,24 @@ const CUSTOM_3D_SLOTS = [
   { key: "reg", label: "⚡ Regulator Daya" }
 ];
 
+function getSlotDescriptiveTitle(slotKey) {
+  const inp = (loadedDesign && loadedDesign.inputs) || {};
+  if (slotKey === "motor") return `⚙️ Dinamo (${(inp.motorPreset || "jga25_370").toUpperCase()})`;
+  if (slotKey === "wheel") return `🛞 Ban & Roda (Ø${inp.wheelDia || 48}×${inp.wheelWidth || 19}mm)`;
+  if (slotKey === "battery") return `🔋 Baterai (${(inp.batteryType || "liion_18650").toUpperCase()})`;
+  if (slotKey === "mcu") return `🧠 MCU (${(inp.mcuPreset || "esp32_devkit").toUpperCase()})`;
+  if (slotKey === "driver") return `🔌 Driver (${(inp.driverPreset || "tb6612").toUpperCase()})`;
+  if (slotKey === "reg") return `⚡ Regulator (${(inp.regPreset || "mt3608").toUpperCase()})`;
+  return slotKey;
+}
+
 function renderCustom3DSlotList() {
   const sel = $("calibSlotSelect");
   if (!sel) return;
   sel.innerHTML = CUSTOM_3D_SLOTS.map(s => {
     const loadedName = customPartModels[s.key]?.name;
-    return `<option value="${s.key}" ${s.key === activeEditSlot ? "selected" : ""}>${s.label}${loadedName ? ` [${loadedName}]` : ""}</option>`;
+    const desc = getSlotDescriptiveTitle(s.key);
+    return `<option value="${s.key}" ${s.key === activeEditSlot ? "selected" : ""}>${desc}${loadedName ? ` [${loadedName}]` : ""}</option>`;
   }).join("");
 }
 
@@ -1492,7 +1549,7 @@ async function handleCustom3DPartUpload(event) {
 }
 
 /* ============================================================================
-   CALIBRATION STUDIO MINI 3D PREVIEW ENGINE
+   CALIBRATION STUDIO MINI 3D PREVIEW ENGINE (DENGAN ZOOM & ORBIT INTERAKTIF)
    ============================================================================ */
 let calibRenderer = null, calibScene = null, calibCamera = null, calibPivot = null;
 const calibCam = { theta: Math.PI * 0.25, phi: Math.PI * 0.35, radius: 95 };
@@ -1501,7 +1558,7 @@ function initCalibPreviewScene() {
   const cCanvas = $("calibCanvas");
   if (!cCanvas) return;
   const w = Math.max(200, cCanvas.clientWidth || 380);
-  const h = Math.max(120, cCanvas.clientHeight || 150);
+  const h = Math.max(200, cCanvas.clientHeight || 320);
 
   if (!calibRenderer) {
     calibRenderer = new THREE.WebGLRenderer({ canvas: cCanvas, antialias: true, alpha: true });
@@ -1509,28 +1566,36 @@ function initCalibPreviewScene() {
     calibScene = new THREE.Scene();
     calibCamera = new THREE.PerspectiveCamera(40, w / h, 0.5, 800);
 
-    calibScene.add(new THREE.HemisphereLight(0xe2e8f0, 0x0f172a, 0.75));
-    const d1 = new THREE.DirectionalLight(0xffffff, 0.85);
+    calibScene.add(new THREE.HemisphereLight(0xe2e8f0, 0x0f172a, 0.78));
+    const d1 = new THREE.DirectionalLight(0xffffff, 0.88);
     d1.position.set(60, 90, 70);
     calibScene.add(d1);
+    const d2 = new THREE.DirectionalLight(0x38bdf8, 0.35);
+    d2.position.set(-60, 40, -60);
+    calibScene.add(d2);
 
-    calibScene.add(new THREE.GridHelper(100, 10, 0x1e3a5f, 0x111827));
-    const axes = new THREE.AxesHelper(36);
+    calibScene.add(new THREE.GridHelper(110, 11, 0x1e3a5f, 0x111827));
+    const axes = new THREE.AxesHelper(38);
     calibScene.add(axes);
 
     calibPivot = new THREE.Group();
     calibScene.add(calibPivot);
 
     let drag = false, lx = 0, ly = 0;
-    cCanvas.addEventListener("pointerdown", e => { drag = true; lx = e.clientX; ly = e.clientY; });
-    window.addEventListener("pointermove", e => {
+    cCanvas.addEventListener("pointerdown", e => { drag = true; lx = e.clientX; ly = e.clientY; try { cCanvas.setPointerCapture(e.pointerId); } catch (err) {} });
+    cCanvas.addEventListener("pointermove", e => {
       if (!drag) return;
       calibCam.theta -= (e.clientX - lx) * 0.012;
       calibCam.phi = Math.max(0.1, Math.min(Math.PI * 0.48, calibCam.phi - (e.clientY - ly) * 0.012));
       lx = e.clientX; ly = e.clientY;
       renderCalibPreview();
     });
-    window.addEventListener("pointerup", () => { drag = false; });
+    cCanvas.addEventListener("pointerup", e => { drag = false; try { cCanvas.releasePointerCapture(e.pointerId); } catch (err) {} });
+    cCanvas.addEventListener("wheel", e => {
+      e.preventDefault();
+      calibCam.radius = Math.max(30, Math.min(260, calibCam.radius * (e.deltaY > 0 ? 1.1 : 0.9)));
+      renderCalibPreview();
+    }, { passive: false });
   }
 
   calibCamera.aspect = w / h;
@@ -1609,6 +1674,7 @@ function setSlotTransformProp(slotKey, prop, val) {
   } else {
     slotTransforms[slotKey][prop] = Number(val) || 0;
   }
+  persistCalibProfiles();
   syncFloatingTfHudUI();
   if (loadedDesign) rebuild3DRobot(loadedDesign);
   renderCalibPreview();
@@ -1617,6 +1683,7 @@ function setSlotTransformProp(slotKey, prop, val) {
 function setSlotAxisScale(slotKey, axisKey, val) {
   if (!slotTransforms[slotKey]) return;
   slotTransforms[slotKey][axisKey] = Math.max(0.1, Math.min(5, Number(val) || 1));
+  persistCalibProfiles();
   if (loadedDesign) rebuild3DRobot(loadedDesign);
   renderCalibPreview();
 }
@@ -1624,6 +1691,7 @@ function setSlotAxisScale(slotKey, axisKey, val) {
 function rotateSlotAxis(slotKey, axisProp, degDelta) {
   if (!slotTransforms[slotKey]) return;
   slotTransforms[slotKey][axisProp] = (slotTransforms[slotKey][axisProp] + degDelta) % 360;
+  persistCalibProfiles();
   syncModalTfUI();
   if (loadedDesign) rebuild3DRobot(loadedDesign);
   renderCalibPreview();
@@ -1632,6 +1700,7 @@ function rotateSlotAxis(slotKey, axisProp, degDelta) {
 function resetSlotTransform(slotKey) {
   if (!slotTransforms[slotKey]) return;
   slotTransforms[slotKey] = { scale: 1, sx: 1, sy: 1, sz: 1, px: 0, py: 0, pz: 0, rx: 0, ry: 0, rz: 0 };
+  persistCalibProfiles();
   syncModalTfUI();
   syncFloatingTfHudUI();
   if (loadedDesign) rebuild3DRobot(loadedDesign);
@@ -1645,7 +1714,7 @@ function syncModalTfUI() {
   const cnt = getSlotInstanceCount(activeEditSlot);
   const activeFile = customPartModels[activeEditSlot];
   if ($("modalTfCountBadge")) $("modalTfCountBadge").textContent = cnt > 1 ? `${cnt}× Unit Ukuran Sama` : "1× Unit";
-  if ($("calibFileNameLabel")) $("calibFileNameLabel").textContent = activeFile ? activeFile.name : "Tidak ada file dipilih";
+  if ($("calibFileNameLabel")) $("calibFileNameLabel").textContent = activeFile ? activeFile.name : "Pilih File 3D...";
   if ($("calibDimNote")) {
     $("calibDimNote").innerHTML = `Dimensi Target CAD 2D: <b>${base.x} × ${base.y} × ${base.z} mm</b><br>Panah Merah (+X) = Arah Poros Keluar | Panah Biru (+Z) = Arah Depan`;
   }
@@ -1669,7 +1738,7 @@ function syncModalTfUI() {
   if ($("modalTfRotZ")) $("modalTfRotZ").value = tf.rz;
 }
 
-function openCustom3DModal(preselectSlot = null) {
+function openCalibModal(preselectSlot = null) {
   if (preselectSlot && slotTransforms[preselectSlot]) activeEditSlot = preselectSlot;
   closeFloatingTfHud();
   const cfg = getResolvedGitHubRepoConfig();
@@ -1681,7 +1750,9 @@ function openCustom3DModal(preselectSlot = null) {
   $("custom3DModal").classList.add("show");
   setTimeout(() => { initCalibPreviewScene(); renderCalibPreview(); }, 30);
 }
-function closeCustom3DModal() { $("custom3DModal").classList.remove("show"); }
+function openCustom3DModal(preselectSlot = null) { openCalibModal(preselectSlot); }
+function closeCalibModal() { $("custom3DModal").classList.remove("show"); }
+function closeCustom3DModal() { closeCalibModal(); }
 
 /* ============================================================================
    AUTO-SYNC & EXPLORE DATABASE GLB DARI FOLDER GITHUB ASSETS/
@@ -1905,7 +1976,7 @@ function filterExplorerAssets() {
     });
 
   if (!filtered.length) {
-    listEl.innerHTML = `<div class="spec-box" style="text-align:center;">Belum ada file .GLB ditemukan di folder <b>assets/</b>.<br>Anda dapat mengunggah model lewat menu 🧩 Kalibrasi 3D.</div>`;
+    listEl.innerHTML = `<div class="spec-box" style="text-align:center;">Belum ada file .GLB ditemukan di folder <b>assets/</b>.<br>Anda dapat mengunggah model lewat menu 🧩 Cek 3D Komponen.</div>`;
     if (statusEl) statusEl.textContent = "0 file .GLB ditemukan di folder assets/.";
     return;
   }
@@ -1975,12 +2046,16 @@ async function pushCalibratedAssetToGitHub() {
   const branch = ($("calibGhBranch")?.value || "main").trim() || "main";
   const token = ($("calibGhToken")?.value || "").trim();
   const filePath = ($("calibTargetRepoFile")?.textContent || "assets/model.glb").trim();
+  const btn = $("btnPushGlbGitHub");
+
   if (!repoFull.includes("/") || !token) {
     showToast("⚠️ Isi Repository (owner/repo) dan GitHub Token PAT.");
     return;
   }
   const [owner, repo] = repoFull.split("/");
   try { localStorage.setItem(STORAGE_CLOUD_CFG_KEY, JSON.stringify({ owner, repo, branch, token })); } catch (e) {}
+
+  if (btn) { btn.disabled = true; btn.textContent = "⏳ Mengunggah..."; }
   showToast(`⏳ Mengunggah ${filePath} ke GitHub...`);
   try {
     const buf = await exportCalibratedGLBBuffer();
@@ -1996,15 +2071,21 @@ async function pushCalibratedAssetToGitHub() {
     const body = { message: `RoboCAD 3D Asset: ${filePath}`, content: contentB64, branch };
     if (sha) body.sha = sha;
     const put = await fetch(apiUrl, { method: "PUT", headers, body: JSON.stringify(body) });
-    if (!put.ok) throw new Error(`HTTP ${put.status}`);
+    if (!put.ok) {
+      const errData = await put.json().catch(() => ({}));
+      throw new Error(errData.message || `HTTP ${put.status}`);
+    }
+    cachedGitHubAssets = [];
     showToast(`🚀 Berhasil push ${filePath} ke GitHub Pages!`);
   } catch (err) {
     showToast(`⚠️ Gagal Push GitHub: ${err.message}`);
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = "🚀 Push GLB ke GitHub"; }
   }
 }
 
 function exportCalibrationJSON() {
-  const payload = { app: "RoboCAD_3D_Calibration", slotTransforms };
+  const payload = { app: "RoboCAD_3D_Calibration", savedAt: new Date().toISOString(), slotTransforms };
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
   const url = URL.createObjectURL(blob), a = document.createElement("a");
   a.href = url; a.download = "RoboCAD_3D_Calibration.json"; document.body.appendChild(a); a.click(); a.remove();
@@ -2021,6 +2102,7 @@ function importCalibrationJSON(event) {
       const parsed = JSON.parse(e.target.result);
       if (parsed && parsed.slotTransforms) {
         Object.keys(slotTransforms).forEach(k => { if (parsed.slotTransforms[k]) slotTransforms[k] = { ...slotTransforms[k], ...parsed.slotTransforms[k] }; });
+        persistCalibProfiles();
         if (loadedDesign) rebuild3DRobot(loadedDesign);
         syncModalTfUI();
         renderCalibPreview();
