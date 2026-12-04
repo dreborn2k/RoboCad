@@ -81,7 +81,8 @@ canvas#glCanvas:active{cursor:grabbing}
 
 .modal-backdrop{position:fixed;inset:0;background-color:rgba(5,8,15,0.78);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;padding:12px;z-index:90}
 .modal-backdrop.show{display:flex}
-.modal-box{width:100%;max-width:440px;background-color:var(--bg-panel);border:1px solid var(--border);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:10px}
+#assetExplorerModal{z-index:110}
+.modal-box{width:100%;max-width:440px;background-color:var(--bg-panel);border:1px solid var(--border);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:10px;box-shadow:0 24px 60px rgba(0,0,0,0.85)}
 .modal-header{display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:800}
 .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
@@ -122,7 +123,7 @@ canvas#calibCanvas:active{cursor:grabbing}
   .calib-preview-wrap{min-height:230px}
 }
 
-#toast{position:fixed;top:58px;right:12px;background-color:#0284c7;color:#ffffff;padding:8px 14px;border-radius:7px;font-size:11.5px;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,0.55);opacity:0;transform:translateY(-10px);pointer-events:none;transition:all 0.2s ease;z-index:99}
+#toast{position:fixed;top:58px;right:12px;background-color:#0284c7;color:#ffffff;padding:8px 14px;border-radius:7px;font-size:11.5px;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,0.55);opacity:0;transform:translateY(-10px);pointer-events:none;transition:all 0.2s ease;z-index:130}
 #toast.show{opacity:1;transform:translateY(0)}
 </style>
 </head>
@@ -1312,6 +1313,7 @@ canvas.addEventListener("wheel", e => { e.preventDefault(); zoomCamera(e.deltaY 
 const DEFAULT_ASSET_REPO = "dreborn2k/RoboCad";
 let githubAssetsCatalog = [];
 let explorerTargetSlot = "motor";
+let returnToCalibOnExplorerClose = false;
 
 const ASSET_SLOT_LABELS = {
   motor: "⚙️ Dinamo / Gearbox",
@@ -1549,6 +1551,14 @@ function updateAssetsHudBadge() {
 }
 
 function openAssetExplorerModal(targetSlot = null) {
+  const calibModalEl = $("custom3DModal");
+  if (calibModalEl && calibModalEl.classList.contains("show")) {
+    returnToCalibOnExplorerClose = true;
+    calibModalEl.classList.remove("show");
+  } else {
+    returnToCalibOnExplorerClose = false;
+  }
+
   if (targetSlot && slotTransforms[targetSlot]) explorerTargetSlot = targetSlot;
   else explorerTargetSlot = activeEditSlot || "motor";
 
@@ -1568,6 +1578,14 @@ function openAssetExplorerModal(targetSlot = null) {
 
 function closeAssetExplorerModal() {
   $("assetExplorerModal").classList.remove("show");
+  if (returnToCalibOnExplorerClose) {
+    returnToCalibOnExplorerClose = false;
+    activeEditSlot = explorerTargetSlot || activeEditSlot;
+    buildCalibSlotDropdown();
+    syncModalTfUI();
+    $("custom3DModal").classList.add("show");
+    setTimeout(resizeCalibCanvas, 40);
+  }
 }
 
 function selectExplorerSlot(slotKey) {
@@ -1611,6 +1629,7 @@ async function applyCatalogAssetByIndex(filteredIdx) {
   if (ok) {
     $("assetExplorerStatus").textContent = `✅ ${item.name} aktif pada ${ASSET_SLOT_LABELS[explorerTargetSlot]}.`;
     renderExplorerAssetsList();
+    if (returnToCalibOnExplorerClose) closeAssetExplorerModal();
   }
 }
 
