@@ -129,7 +129,6 @@ canvas#cadCanvas.wall-tap-mode{cursor:crosshair}
 .wall-align-mini{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
 .wall-align-mini button{height:25px;background:#0f172a;border:1px solid var(--border);border-radius:5px;color:var(--text-muted);font-size:10px;font-weight:700;cursor:pointer}
 .wall-align-mini button.active{background:rgba(56,189,248,0.22);border-color:var(--accent);color:var(--accent)}
-.wall-tap-hint{font-size:9.5px;color:#93c5fd;background:rgba(56,189,248,0.1);border:1px solid rgba(56,189,248,0.28);border-radius:5px;padding:3px 6px;text-align:center}
 
 .telemetry-bar{height:34px;min-height:34px;background-color:var(--bg-panel);border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 10px;font-family:var(--font-mono);font-size:10.5px;gap:10px;overflow-x:auto;scrollbar-width:none}
 .telemetry-bar::-webkit-scrollbar{display:none}
@@ -337,7 +336,7 @@ input[type="number"],input[type="text"],select{height:36px;font-size:12.5px}
             <div class="field"><label>Sambungan Deck</label><select id="wallJointType" onchange="onParamChange()"><option value="tslot" selected>🔩 T-Slot + Mortise</option><option value="tab">🔗 Tab &amp; Slot Standar</option></select></div>
           </div>
           <div class="grid-2">
-            <div class="field"><label>Sambungan Antar Dinding</label><select id="wallCornerJoint" onchange="onParamChange()"><option value="tslot_corner" selected>🔩 T-Slot Sudut (M3)</option><option value="finger_joint">🧩 Finger Joint (Box)</option><option value="butt_joint">📐 Butt Joint (Lem)</option></select></div>
+            <div class="field"><label>Sambungan Antar Dinding</label><select id="wallCornerJoint" onchange="onParamChange()"><option value="tslot_corner" selected>🔩 T-Slot Sudut 90° (M3)</option><option value="finger_joint">🧩 Finger Joint (Box)</option><option value="butt_joint">📐 Butt Joint (Lem)</option></select></div>
             <div class="field"><label>Material</label><select id="wallMaterial" onchange="onWallMaterialChange()"><option value="acrylic">Akrilik</option><option value="plywood">Plywood</option><option value="3dprint">3D Print</option></select></div>
           </div>
           <div class="grid-2">
@@ -602,7 +601,6 @@ input[type="number"],input[type="text"],select{height:36px;font-size:12.5px}
           <button type="button" class="wall-view-btn" onclick="stepZoom(0.8)" title="Perkecil Kanvas">🔍−</button>
           <button type="button" class="wall-view-btn" onclick="fitView()" title="Reset Posisi Layar">⌖ Fit</button>
         </div>
-        <div class="wall-tap-hint" id="wallTapHint">👆 Tap kanvas = pindah titik (tap lagi / OK = kunci)</div>
         <div class="wall-dpad-grid">
           <div></div>
           <button type="button" class="dpad-btn" onclick="moveWallCursor(0,1)" aria-label="Atas">▲</button>
@@ -784,7 +782,7 @@ input[type="number"],input[type="text"],select{height:36px;font-size:12.5px}
   <div class="modal-box" style="max-width:450px;">
     <div class="modal-header"><span>❓ Panduan Cepat &amp; Shortcut CAD</span><button type="button" class="btn" onclick="closeModals()">✕</button></div>
     <div class="spec-box" style="font-size:11px;line-height:1.55;">
-      <b>1. Mode Gambar Dinding (Tap Langsung + D-Pad):</b><br>Saat mode gambar aktif, panel bawah otomatis mengecil agar area gambar luas. Ketuk langsung titik pada kanvas untuk mengarahkan kursor (otomatis snap ke sudut siku 90° sasis tanpa terganggu lengkungan dogbone), lalu ketuk lagi atau tekan <b>OK</b>. Untuk menggeser/zoom saat menggambar, gunakan tombol <b>🖐 Pan</b>, <b>🔍+</b>, <b>🔍−</b> di dalam kotak navigasi.<br><br>
+      <b>1. Mode Gambar Dinding:</b><br>Saat mode gambar aktif, panel bawah otomatis mengecil agar area gambar luas. Ketuk langsung titik pada kanvas untuk mengarahkan kursor (otomatis snap ke sudut siku 90° sasis tanpa terganggu lengkungan dogbone), lalu ketuk lagi atau tekan <b>OK</b>. Pertemuan dinding sudut 90° otomatis dibuat sambungan vertikal <b>T-Slot M3</b>.<br><br>
       <b>2. Edit Titik Dinding &amp; Perataan:</b><br>Klik dinding yang sudah jadi untuk memunculkan pop-up edit posisi titik &amp; perataan (<b>Rata Kiri / Tengah / Rata Kanan</b>).<br><br>
       <b>3. Cutting List Otomatis:</b><br>Buka <b>📁 File → ✂️ Cutting List &amp; Sambungan</b> untuk melihat dimensi potong plat sasis, setiap segmen dinding, jenis sambungan deck, dan pertemuan sudut antar dinding.
     </div>
@@ -1137,7 +1135,7 @@ const INPUT_IDS = [
 ];
 
 /* ============================================================================
-   GEOMETRI DINDING DENGAN POSISI RATA KIRI, TENGAH, RATA KANAN
+   GEOMETRI DINDING + SAMBUNGAN VERTIKAL T-SLOT SUDUT 90°
    ============================================================================ */
 function buildWallJointGeometry(p0, p1, thick, clear, deckThick, wallH, jointType = "tslot", align = "center") {
   const dx = p1.x - p0.x, dy = p1.y - p0.y, len = Math.hypot(dx, dy);
@@ -1201,6 +1199,74 @@ function buildWallJointGeometry(p0, p1, thick, clear, deckThick, wallH, jointTyp
   }
 
   return { len, ux, uy, nx, ny, c0, align, thick, clear, deckThick, wallH, jointType, tabs, tSlots, deckCutouts };
+}
+
+/* Deteksi pertemuan antar-segmen dinding yang membentuk sudut ~90 derajat (mendukung center, left, right & closed loop) */
+function computeWallCornerJoints(walls, defaultCornerJoint = "tslot_corner") {
+  const segs = [];
+  (walls || []).forEach((w, wIdx) => {
+    if (w.visible === false || !Array.isArray(w.points) || w.points.length < 2) return;
+    const thick = parseFloat(w.thickness) || 3;
+    const clear = parseFloat(w.clearance) || 0.2;
+    const wallH = parseFloat(w.height) || 25;
+    const align = w.align || "center";
+    const cType = w.cornerJoint || defaultCornerJoint;
+    for (let i = 0; i < w.points.length - 1; i++) {
+      const p0 = w.points[i], p1 = w.points[i + 1];
+      const dx = p1.x - p0.x, dy = p1.y - p0.y, len = Math.hypot(dx, dy);
+      if (len < 4) continue;
+      const ux = dx / len, uy = dy / len, nx = -uy, ny = ux;
+      const alignShift = align === "left" ? (thick / 2) : (align === "right" ? -(thick / 2) : 0);
+      segs.push({
+        wallId: w.id, segIdx: i, wIdx,
+        p0, p1,
+        c0: { x: p0.x + nx * alignShift, y: p0.y + ny * alignShift },
+        c1: { x: p1.x + nx * alignShift, y: p1.y + ny * alignShift },
+        ux, uy, nx, ny, len, thick, clear, wallH, cType
+      });
+    }
+  });
+
+  const endRoles = new Map();
+  const cornerMarkers = [];
+
+  for (let i = 0; i < segs.length; i++) {
+    for (let j = i + 1; j < segs.length; j++) {
+      const A = segs[i], B = segs[j];
+      const tol = Math.max(2.0, (A.thick + B.thick) * 0.75);
+      const pairs = [
+        { endA: "start", ptA: A.p0, cPtA: A.c0, dirA: { x: A.ux, y: A.uy }, endB: "start", ptB: B.p0, cPtB: B.c0, dirB: { x: B.ux, y: B.uy } },
+        { endA: "start", ptA: A.p0, cPtA: A.c0, dirA: { x: A.ux, y: A.uy }, endB: "end", ptB: B.p1, cPtB: B.c1, dirB: { x: -B.ux, y: -B.uy } },
+        { endA: "end", ptA: A.p1, cPtA: A.c1, dirA: { x: -A.ux, y: -A.uy }, endB: "start", ptB: B.p0, cPtB: B.c0, dirB: { x: B.ux, y: B.uy } },
+        { endA: "end", ptA: A.p1, cPtA: A.c1, dirA: { x: -A.ux, y: -A.uy }, endB: "end", ptB: B.p1, cPtB: B.c1, dirB: { x: -B.ux, y: -B.uy } }
+      ];
+      pairs.forEach(pr => {
+        const dRef = Math.hypot(pr.ptA.x - pr.ptB.x, pr.ptA.y - pr.ptB.y);
+        const dOff = Math.hypot(pr.cPtA.x - pr.cPtB.x, pr.cPtA.y - pr.cPtB.y);
+        if (Math.min(dRef, dOff) > tol) return;
+        const dot = Math.abs(pr.dirA.x * pr.dirB.x + pr.dirA.y * pr.dirB.y);
+        if (dot > 0.28) return; // Hanya sudut ~90 derajat (74°..106°)
+        const jMode = A.cType || B.cType || defaultCornerJoint;
+        if (jMode === "butt_joint") return;
+
+        const keyA = `${A.wallId}:${A.segIdx}:${pr.endA}`;
+        const keyB = `${B.wallId}:${B.segIdx}:${pr.endB}`;
+        if (!endRoles.has(keyA) && !endRoles.has(keyB)) {
+          endRoles.set(keyA, { role: "tab", mateThick: B.thick, mateClear: B.clear, mode: jMode });
+          endRoles.set(keyB, { role: "slot", mateThick: A.thick, mateClear: A.clear, mode: jMode });
+          cornerMarkers.push({
+            x: (pr.cPtA.x + pr.cPtB.x) / 2,
+            y: (pr.cPtA.y + pr.cPtB.y) / 2,
+            uxA: pr.dirA.x, uyA: pr.dirA.y,
+            uxB: pr.dirB.x, uyB: pr.dirB.y,
+            thickA: A.thick, thickB: B.thick,
+            mode: jMode
+          });
+        }
+      });
+    }
+  }
+  return { endRoles, cornerMarkers };
 }
 
 function serializeDesign(name) {
@@ -1270,7 +1336,7 @@ function serializeDesign(name) {
   } catch (e) {}
   return {
     app:"RoboCAD_Design",
-    version:"4.0",
+    version:"4.1",
     name:name || currentProjectName,
     savedAt:new Date().toISOString(),
     inputs,
@@ -1318,18 +1384,18 @@ function loadDesignPayload(payload, toastMessage = null, recordUndo = true) {
 }
 
 /* ============================================================================
-   CUTTING LIST CHASIS, VERTICAL WALL & SAMBUNGAN (DECK & SUDUT)
+   CUTTING LIST CHASIS, VERTICAL WALL & SAMBUNGAN (DECK & SUDUT 90° T-SLOT)
    ============================================================================ */
 function computeCuttingListData() {
   if (!state || !state.L) readInputs();
   if (!geom || !Array.isArray(geom.axlesY)) computeGeometry();
   const rows = [];
   const cornerJointMap = {
-    tslot_corner: "T-Slot Sudut M3",
+    tslot_corner: "T-Slot Vertikal 90° (M3)",
     finger_joint: "Finger Joint (Box)",
     butt_joint: "Butt Joint (Lem/Akrilik)"
   };
-  const cornerLabel = cornerJointMap[state.wallCornerJoint] || "T-Slot Sudut M3";
+  const cornerLabel = cornerJointMap[state.wallCornerJoint] || "T-Slot Vertikal 90° (M3)";
 
   const outerPoly = getChassisPolygon();
   let outerPerim = 0;
@@ -1405,7 +1471,7 @@ function computeCuttingListData() {
     const alignText = seg.align === "left" ? "Rata Kiri" : (seg.align === "right" ? "Rata Kanan" : "Tengah");
     const deckConn = `Deck: ${seg.info.tabs.length} Tab` + (seg.info.tSlots.length ? ` + ${seg.info.tSlots.length} T-Slot M3` : "");
     const wallConn = connectedCodes.length
-      ? `Antar Dinding (${[...new Set(connectedCodes)].join(", ")}): ${cornerJointMap[seg.cType] || cornerLabel}`
+      ? `Sudut 90° (${[...new Set(connectedCodes)].join(", ")}): ${cornerJointMap[seg.cType] || cornerLabel}`
       : "Ujung Bebas (Tanpa Pertemuan Sudut)";
 
     rows.push({
@@ -1429,7 +1495,7 @@ function openCuttingListModal() {
 
   $("cuttingSummaryBox").innerHTML =
     `<b>Proyek:</b> ${currentProjectName} • <b>Total Part Laser:</b> ${rows.length} keping (${wallRows.length} segmen dinding, total panjang ${totalWallLen.toFixed(1)} mm)<br>` +
-    `<b>Standar Sambungan:</b> Deck = <u>${state.wallJointType === "tslot" ? "T-Slot M3 + Mortise" : "Tab & Slot"}</u> • Sudut Dinding = <u>${state.wallCornerJoint === "finger_joint" ? "Finger Joint" : (state.wallCornerJoint === "butt_joint" ? "Butt Joint" : "T-Slot Sudut M3")}</u>`;
+    `<b>Standar Sambungan:</b> Deck = <u>${state.wallJointType === "tslot" ? "T-Slot M3 + Mortise" : "Tab & Slot"}</u> • Sudut Dinding 90° = <u>${state.wallCornerJoint === "finger_joint" ? "Finger Joint" : (state.wallCornerJoint === "butt_joint" ? "Butt Joint" : "T-Slot Vertikal M3")}</u>`;
 
   $("cuttingListBody").innerHTML = rows.map(r => {
     if (!r.code.startsWith("WL-")) {
@@ -2330,6 +2396,7 @@ function drawChassisPlate(isBp) {
 function drawVerticalWalls2D() {
   const wallH = state.wallHeight || state.spacerHeight || 25;
   const jType = state.wallJointType || "tslot";
+  const cornerData = computeWallCornerJoints(verticalWalls, state.wallCornerJoint || "tslot_corner");
   ctx.save();
 
   verticalWalls.forEach(w => {
@@ -2391,6 +2458,27 @@ function drawVerticalWalls2D() {
         ctx.stroke();
       });
     }
+  });
+
+  // Visual indikator sambungan vertikal T-Slot sudut 90° (bentuk T pada sudut pertemuan)
+  cornerData.cornerMarkers.forEach(cm => {
+    ctx.save();
+    ctx.strokeStyle = "#facc15";
+    ctx.fillStyle = "rgba(250,204,21,0.35)";
+    ctx.lineWidth = 1.2 / view.zoom;
+    const tStem = Math.max(2.5, cm.thickB * 0.9);
+    const tCross = Math.max(4.5, cm.thickA * 1.6);
+    ctx.beginPath();
+    ctx.moveTo(cm.x, cm.y);
+    ctx.lineTo(cm.x + cm.uxA * tStem, cm.y + cm.uyA * tStem);
+    ctx.moveTo(cm.x + cm.uxA * tStem - cm.uxB * (tCross / 2), cm.y + cm.uyA * tStem - cm.uyB * (tCross / 2));
+    ctx.lineTo(cm.x + cm.uxA * tStem + cm.uxB * (tCross / 2), cm.y + cm.uyA * tStem + cm.uyB * (tCross / 2));
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(cm.x, cm.y, 1.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
   });
 
   if (wallDrawActive) {
@@ -2941,7 +3029,7 @@ function findNearestChassisSnap(pt, maxRadius) {
   if (!poly || poly.length < 2) return null;
   let bestDist = Infinity, bestPt = null, bestSeg = null;
 
-  // 1. Prioritaskan ujung dinding yang sudah ada agar sambungan sudut bertemu rapat
+  // 1. Prioritaskan ujung dinding yang sudah ada agar sambungan sudut 90° bertemu rapat
   verticalWalls.forEach(w => {
     if (w.visible === false || !Array.isArray(w.points)) return;
     w.points.forEach(wp => {
@@ -3052,9 +3140,6 @@ function toggleWallJoyPanMode() {
   wallJoyPanMode = !wallJoyPanMode;
   $("wallPanModeBtn").classList.toggle("active", wallJoyPanMode);
   canvas.classList.toggle("wall-tap-mode", wallDrawActive && !wallJoyPanMode);
-  $("wallTapHint").textContent = wallJoyPanMode
-    ? "🖐 Mode Geser Layar (Pan) aktif — tap Pan lagi untuk gambar"
-    : "👆 Tap kanvas = pindah titik (tap lagi / OK = kunci)";
 }
 function moveWallCursor(dx, dy) {
   if (wallJoyPanMode) { view.panX -= dx * 24; view.panY += dy * 24; renderCAD(); return; }
@@ -3144,7 +3229,7 @@ function toggleWallVisibility() {
 }
 function updateWallStatus() {
   $("wallStatus").textContent = verticalWalls.length
-    ? `Total ${verticalWalls.length} dinding aktif • Sambungan Deck: ${state.wallJointType === "tslot" ? "T-Slot M3" : "Tab & Slot"}. Klik dinding di kanvas untuk mengedit.`
+    ? `Total ${verticalWalls.length} dinding aktif • Sambungan Deck: ${state.wallJointType === "tslot" ? "T-Slot M3" : "Tab & Slot"} • Sudut 90°: T-Slot Vertikal M3.`
     : 'Mode gambar nonaktif. Klik "＋ Gambar Dinding" untuk memunculkan D-Pad presisi, atau klik dinding di kanvas untuk mengeditnya.';
 }
 
@@ -3215,7 +3300,6 @@ canvas.addEventListener("pointerdown", e => {
   activePointers.set(e.pointerId, { x: sx, y: sy });
   try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
 
-  // Saat mode gambar dinding aktif, pan/zoom kanvas diatur melalui modal D-Pad agar tidak bentrok
   if (wallDrawActive) {
     if (activePointers.size >= 2) {
       view.mode = "none";

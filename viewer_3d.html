@@ -401,6 +401,66 @@ function createElectronicModuleMesh(key, w, l) {
   return grp;
 }
 
+/* ============================================================================
+   SAMBUNGAN VERTIKAL T-SLOT M3 UNTUK PERTEMUAN DINDING SUDUT 90° DI 3D
+   Mendukung perataan Rata Kiri / Tengah / Rata Kanan maupun loop tertutup
+   ============================================================================ */
+function computeWallCornerRoles3D(walls, defaultCornerJoint = "tslot_corner") {
+  const segs = [];
+  (walls || []).forEach(w => {
+    if (w.visible === false || !Array.isArray(w.points) || w.points.length < 2) return;
+    const thick = parseFloat(w.thickness) || 3;
+    const clear = parseFloat(w.clearance) || 0.2;
+    const wallH = parseFloat(w.height) || 25;
+    const align = w.align || "center";
+    const cType = w.cornerJoint || defaultCornerJoint;
+    for (let i = 0; i < w.points.length - 1; i++) {
+      const p0 = w.points[i], p1 = w.points[i + 1];
+      const dx = p1.x - p0.x, dy = p1.y - p0.y, len = Math.hypot(dx, dy);
+      if (len < 4) continue;
+      const ux = dx / len, uy = dy / len, nx = -uy, ny = ux;
+      const alignShift = align === "left" ? (thick / 2) : (align === "right" ? -(thick / 2) : 0);
+      segs.push({
+        wallId: w.id, segIdx: i, p0, p1,
+        c0: { x: p0.x + nx * alignShift, y: p0.y + ny * alignShift },
+        c1: { x: p1.x + nx * alignShift, y: p1.y + ny * alignShift },
+        ux, uy, nx, ny, len, thick, clear, wallH, align, cType
+      });
+    }
+  });
+
+  const endRoles = new Map();
+  for (let i = 0; i < segs.length; i++) {
+    for (let j = i + 1; j < segs.length; j++) {
+      const A = segs[i], B = segs[j];
+      const tol = Math.max(2.0, (A.thick + B.thick) * 0.75);
+      const pairs = [
+        { endA: "start", ptA: A.p0, cPtA: A.c0, dirA: { x: A.ux, y: A.uy }, endB: "start", ptB: B.p0, cPtB: B.c0, dirB: { x: B.ux, y: B.uy } },
+        { endA: "start", ptA: A.p0, cPtA: A.c0, dirA: { x: A.ux, y: A.uy }, endB: "end", ptB: B.p1, cPtB: B.c1, dirB: { x: -B.ux, y: -B.uy } },
+        { endA: "end", ptA: A.p1, cPtA: A.c1, dirA: { x: -A.ux, y: -A.uy }, endB: "start", ptB: B.p0, cPtB: B.c0, dirB: { x: B.ux, y: B.uy } },
+        { endA: "end", ptA: A.p1, cPtA: A.c1, dirA: { x: -A.ux, y: -A.uy }, endB: "end", ptB: B.p1, cPtB: B.c1, dirB: { x: -B.ux, y: -B.uy } }
+      ];
+      pairs.forEach(pr => {
+        const dRef = Math.hypot(pr.ptA.x - pr.ptB.x, pr.ptA.y - pr.ptB.y);
+        const dOff = Math.hypot(pr.cPtA.x - pr.cPtB.x, pr.cPtA.y - pr.cPtB.y);
+        if (Math.min(dRef, dOff) > tol) return;
+        const dot = Math.abs(pr.dirA.x * pr.dirB.x + pr.dirA.y * pr.dirB.y);
+        if (dot > 0.28) return; // Sudut ~90 derajat (74°..106°)
+        const jMode = A.cType || B.cType || defaultCornerJoint;
+        if (jMode === "butt_joint") return;
+
+        const keyA = `${A.wallId}:${A.segIdx}:${pr.endA}`;
+        const keyB = `${B.wallId}:${B.segIdx}:${pr.endB}`;
+        if (!endRoles.has(keyA) && !endRoles.has(keyB)) {
+          endRoles.set(keyA, { role: "tab", mateThick: B.thick, mateClear: B.clear, mode: jMode });
+          endRoles.set(keyB, { role: "slot", mateThick: A.thick, mateClear: A.clear, mode: jMode });
+        }
+      });
+    }
+  }
+  return endRoles;
+}
+
 function computeWallSlotLayout(p0, p1, wallThick, clearance, deckThick, wallH, jointType = "tslot", align = "center") {
   const dx = p1.x - p0.x, dy = p1.y - p0.y, len = Math.hypot(dx, dy);
   if (len < 2) return null;
@@ -459,10 +519,11 @@ function getAllWallSlotCutouts(walls, deckThick) {
   return cutouts;
 }
 
-function buildVerticalWallsGroup(walls, deckTopY, deckThick, explodeGap = 0) {
+function buildVerticalWallsGroup(walls, deckTopY, deckThick, explodeGap = 0, defaultCornerJoint = "tslot_corner") {
   const grp = new THREE.Group();
   const boltMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.88, roughness: 0.22 });
   const nutMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.78, roughness: 0.28 });
+  const cornerRoles = computeWallCornerRoles3D(walls, defaultCornerJoint);
 
   (walls || []).forEach(w => {
     if (w.visible === false || !Array.isArray(w.points) || w.points.length < 2) return;
@@ -478,34 +539,155 @@ function buildVerticalWallsGroup(walls, deckTopY, deckThick, explodeGap = 0) {
       const p0 = w.points[i], p1 = w.points[i + 1];
       const info = computeWallSlotLayout(p0, p1, thick, clear, deckThick, wallH, jType, align);
       if (!info) continue;
+
+      const startCorner = cornerRoles.get(`${w.id}:${i}:start`) || null;
+      const endCorner = cornerRoles.get(`${w.id}:${i}:end`) || null;
+
+      // Sesuaikan ujung segmen yang berperan sebagai "tab" agar rata luar terhadap dinding penerima ("slot")
+      const trimStart = (startCorner && startCorner.role === "tab") ? (startCorner.mateThick * 0.5) : 0;
+      const trimEnd = (endCorner && endCorner.role === "tab") ? (endCorner.mateThick * 0.5) : 0;
+      const xStart = trimStart;
+      const xEnd = Math.max(xStart + 2, info.len - trimEnd);
+
       const basePt = info.c0;
       const holder = new THREE.Group();
       holder.rotation.y = Math.atan2(p1.y - p0.y, p1.x - p0.x);
       holder.position.set(basePt.x, deckTopY + explodeGap * 0.95, -basePt.y);
 
       const shape = new THREE.Shape();
-      shape.moveTo(0, 0);
-      info.tabs.forEach(tb => { shape.lineTo(tb.tStart, 0); shape.lineTo(tb.tStart, -info.tabDepth); shape.lineTo(tb.tEnd, -info.tabDepth); shape.lineTo(tb.tEnd, 0); });
-      shape.lineTo(info.len, 0); shape.lineTo(info.len, wallH); shape.lineTo(0, wallH); shape.closePath();
-
-      info.tSlots.forEach(ts => {
-        const hole = new THREE.Path();
-        ts.poly.forEach((pt, idx) => idx === 0 ? hole.moveTo(pt.x, pt.y) : hole.lineTo(pt.x, pt.y));
-        hole.closePath(); shape.holes.push(hole);
-        if (opts.hardware) {
-          const nutMesh = new THREE.Mesh(new THREE.CylinderGeometry(ts.nutW * 0.52, ts.nutW * 0.52, ts.nutH * 0.9, 6), nutMat);
-          nutMesh.position.set(ts.mid, 3.4 + ts.nutH / 2, 0); holder.add(nutMesh);
-          const boltLenFull = ts.boltLen + deckThick + 2.2;
-          const boltMesh = new THREE.Mesh(new THREE.CylinderGeometry(ts.boltD * 0.48, ts.boltD * 0.48, boltLenFull, 12), boltMat);
-          boltMesh.position.set(ts.mid, boltLenFull / 2 - deckThick - 2.2 - explodeGap * 0.35, 0); holder.add(boltMesh);
+      shape.moveTo(xStart, 0);
+      info.tabs.forEach(tb => {
+        if (tb.tStart > xStart + 1 && tb.tEnd < xEnd - 1) {
+          shape.lineTo(tb.tStart, 0);
+          shape.lineTo(tb.tStart, -info.tabDepth);
+          shape.lineTo(tb.tEnd, -info.tabDepth);
+          shape.lineTo(tb.tEnd, 0);
         }
       });
+      shape.lineTo(xEnd, 0);
+
+      // Ujung kanan (x = xEnd): tenon vertikal interlocking sudut 90° masuk menembus dinding penerima
+      if (endCorner && endCorner.role === "tab" && wallH >= 12) {
+        const tabW = endCorner.mateThick;
+        const z1 = wallH * 0.20, z2 = wallH * 0.38, z3 = wallH * 0.62, z4 = wallH * 0.80;
+        shape.lineTo(xEnd, z1);
+        shape.lineTo(xEnd + tabW, z1);
+        shape.lineTo(xEnd + tabW, z2);
+        shape.lineTo(xEnd, z2);
+        shape.lineTo(xEnd, z3);
+        shape.lineTo(xEnd + tabW, z3);
+        shape.lineTo(xEnd + tabW, z4);
+        shape.lineTo(xEnd, z4);
+      }
+      shape.lineTo(xEnd, wallH);
+      shape.lineTo(xStart, wallH);
+
+      // Ujung kiri (x = xStart): tenon vertikal interlocking sudut 90° mengarah -X
+      if (startCorner && startCorner.role === "tab" && wallH >= 12) {
+        const tabW = startCorner.mateThick;
+        const z1 = wallH * 0.20, z2 = wallH * 0.38, z3 = wallH * 0.62, z4 = wallH * 0.80;
+        shape.lineTo(xStart, z4);
+        shape.lineTo(xStart - tabW, z4);
+        shape.lineTo(xStart - tabW, z3);
+        shape.lineTo(xStart, z3);
+        shape.lineTo(xStart, z2);
+        shape.lineTo(xStart - tabW, z2);
+        shape.lineTo(xStart - tabW, z1);
+        shape.lineTo(xStart, z1);
+      }
+      shape.closePath();
+
+      // Lubang T-Slot bawah ke deck
+      info.tSlots.forEach(ts => {
+        if (ts.mid - ts.nutW / 2 <= xStart + 1 || ts.mid + ts.nutW / 2 >= xEnd - 1) return;
+        const hole = new THREE.Path();
+        ts.poly.forEach((pt, idx) => idx === 0 ? hole.moveTo(pt.x, pt.y) : hole.lineTo(pt.x, pt.y));
+        hole.closePath();
+        shape.holes.push(hole);
+        if (opts.hardware) {
+          const nutMesh = new THREE.Mesh(new THREE.CylinderGeometry(ts.nutW * 0.52, ts.nutW * 0.52, ts.nutH * 0.9, 6), nutMat);
+          nutMesh.position.set(ts.mid, 3.4 + ts.nutH / 2, 0);
+          holder.add(nutMesh);
+          const boltLenFull = ts.boltLen + deckThick + 2.2;
+          const boltMesh = new THREE.Mesh(new THREE.CylinderGeometry(ts.boltD * 0.48, ts.boltD * 0.48, boltLenFull, 12), boltMat);
+          boltMesh.position.set(ts.mid, boltLenFull / 2 - deckThick - 2.2 - explodeGap * 0.35, 0);
+          holder.add(boltMesh);
+        }
+      });
+
+      // Lubang Mortise + Potongan T-Slot M3 pada dinding penerima ("slot") untuk sudut 90°
+      const addCornerSlotFeature = (cornerSpec, isEnd) => {
+        if (!cornerSpec || cornerSpec.role !== "slot" || wallH < 12) return;
+        const mThick = cornerSpec.mateThick + cornerSpec.mateClear * 2;
+        const xEdge = isEnd ? xEnd : xStart;
+        const dirIn = isEnd ? -1 : 1;
+        const xCenter = xEdge + dirIn * (mThick / 2);
+        const z1 = wallH * 0.20 - cornerSpec.mateClear, z2 = wallH * 0.38 + cornerSpec.mateClear;
+        const z3 = wallH * 0.62 - cornerSpec.mateClear, z4 = wallH * 0.80 + cornerSpec.mateClear;
+
+        // 2 Lubang Mortise vertikal tembus untuk masuknya tenon dinding pasangan
+        [[z1, z2], [z3, z4]].forEach(([za, zb]) => {
+          const mHole = new THREE.Path();
+          mHole.moveTo(xCenter - mThick / 2, za);
+          mHole.lineTo(xCenter + mThick / 2, za);
+          mHole.lineTo(xCenter + mThick / 2, zb);
+          mHole.lineTo(xCenter - mThick / 2, zb);
+          mHole.closePath();
+          shape.holes.push(mHole);
+        });
+
+        // Alur T-Slot M3 horizontal di tengah tinggi dinding (z = 0.5 * wallH)
+        if (cornerSpec.mode === "tslot_corner") {
+          const boltD = 3.0, nutW = 5.6, nutH = 2.5, boltReach = Math.min((xEnd - xStart) * 0.42, 11.0);
+          const zMid = wallH * 0.5;
+          const x1 = xEdge + dirIn * 3.4;
+          const x2 = x1 + dirIn * nutH;
+          const x3 = xEdge + dirIn * boltReach;
+
+          const tSlotCornerHole = new THREE.Path();
+          const ptsT = [
+            { x: xEdge, y: zMid - boltD / 2 },
+            { x: x1, y: zMid - boltD / 2 },
+            { x: x1, y: zMid - nutW / 2 },
+            { x: x2, y: zMid - nutW / 2 },
+            { x: x2, y: zMid - boltD / 2 },
+            { x: x3, y: zMid - boltD / 2 },
+            { x: x3, y: zMid + boltD / 2 },
+            { x: x2, y: zMid + boltD / 2 },
+            { x: x2, y: zMid + nutW / 2 },
+            { x: x1, y: zMid + nutW / 2 },
+            { x: x1, y: zMid + boltD / 2 },
+            { x: xEdge, y: zMid + boltD / 2 }
+          ];
+          ptsT.forEach((pt, idx) => idx === 0 ? tSlotCornerHole.moveTo(pt.x, pt.y) : tSlotCornerHole.lineTo(pt.x, pt.y));
+          tSlotCornerHole.closePath();
+          shape.holes.push(tSlotCornerHole);
+
+          // Render Mur M3 (Emas) & Baut M3 (Silver) melintang sudut 90°
+          if (opts.hardware) {
+            const nutX = (x1 + x2) / 2;
+            const cNut = new THREE.Mesh(new THREE.CylinderGeometry(nutW * 0.52, nutW * 0.52, nutH * 0.95, 6), nutMat);
+            cNut.rotation.z = Math.PI / 2;
+            cNut.position.set(nutX, zMid, 0);
+            holder.add(cNut);
+
+            const bLen = boltReach + cornerSpec.mateThick + 1.8;
+            const cBolt = new THREE.Mesh(new THREE.CylinderGeometry(boltD * 0.48, boltD * 0.48, bLen, 12), boltMat);
+            cBolt.rotation.z = Math.PI / 2;
+            cBolt.position.set(xEdge + dirIn * (boltReach - bLen / 2) + dirIn * explodeGap * 0.25, zMid, 0);
+            holder.add(cBolt);
+          }
+        }
+      };
+
+      addCornerSlotFeature(startCorner, false);
+      addCornerSlotFeature(endCorner, true);
 
       const geo = new THREE.ExtrudeGeometry(shape, { depth: thick, bevelEnabled: false });
       geo.translate(0, 0, -thick / 2);
       const panelMesh = new THREE.Mesh(geo, mat);
       panelMesh.castShadow = true;
-      panelMesh.userData.partLabel = `${w.name || "Vertical Wall"} (${info.len.toFixed(1)}×${wallH}mm • ${align})`;
+      panelMesh.userData.partLabel = `${w.name || "Vertical Wall"} (${(xEnd - xStart).toFixed(1)}×${wallH}mm • ${align})`;
       if (opts.wire) panelMesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo, 22), edgeMat));
       holder.add(panelMesh);
       grp.add(holder);
@@ -544,7 +726,9 @@ function rebuild3DRobot(payload) {
   const lowerPlate = createExtrudedPlateMesh(polyData.outer, polyData.holes || [], [...(polyData.inner || []), ...wallSlotCutouts], thickness, matCfg, opts.wire, `Plat Sasis Bawah (${W}×${L}×${thickness} mm)`);
   lowerPlate.position.y = deckBotY; lowerPlate.visible = opts.chassis; robotGroup.add(lowerPlate);
 
-  if (wallsList.length > 0 && opts.walls) robotGroup.add(buildVerticalWallsGroup(wallsList, deckTopY, thickness, explodeGap));
+  if (wallsList.length > 0 && opts.walls) {
+    robotGroup.add(buildVerticalWallsGroup(wallsList, deckTopY, thickness, explodeGap, inp.wallCornerJoint || "tslot_corner"));
+  }
 
   if (stacked && polyData.upper) {
     const upperPlate = createExtrudedPlateMesh(polyData.upper.outer, polyData.upper.holes || [], polyData.upper.cutouts || [], thickness, matCfg, opts.wire, `Plat Sasis Atas (${thickness} mm)`);
@@ -632,15 +816,53 @@ function captureScreenshot() {
   const a = document.createElement("a"); a.href = canvas.toDataURL("image/png"); a.download = "RoboCAD_3D_Snapshot.png"; document.body.appendChild(a); a.click(); a.remove();
   showToast("📷 Screenshot 3D berhasil disimpan!");
 }
-function openCloudModal3D() { $("cloudModal3D").classList.add("show"); }
+function openCloudModal3D() {
+  let cfg = { owner: "", repo: "", branch: "main" };
+  try { cfg = { ...cfg, ...JSON.parse(localStorage.getItem(STORAGE_CLOUD_CFG_KEY) || "{}") }; } catch (e) {}
+  $("ghOwner3D").value = cfg.owner || ""; $("ghRepo3D").value = cfg.repo || ""; $("ghBranch3D").value = cfg.branch || "main";
+  $("cloudModal3D").classList.add("show");
+  if (cfg.owner && cfg.repo) fetchCloudDesigns3D();
+}
 function closeCloudModal3D() { $("cloudModal3D").classList.remove("show"); }
-async function fetchCloudDesigns3D() {}
+async function fetchCloudDesigns3D() {
+  const owner = ($("ghOwner3D").value || "").trim(), repo = ($("ghRepo3D").value || "").trim(), branch = ($("ghBranch3D").value || "main").trim() || "main";
+  const listEl = $("cloudList3D"), statusEl = $("cloudStatus3D");
+  if (!owner || !repo) { statusEl.textContent = "⚠️ Isi Owner dan Repository."; return; }
+  let token = ""; try { token = JSON.parse(localStorage.getItem(STORAGE_CLOUD_CFG_KEY) || "{}").token || ""; } catch (e) {}
+  const headers = { "Accept": "application/vnd.github+json" };
+  if (token) headers["Authorization"] = `Bearer ${token}`;
+  statusEl.textContent = "⏳ Memuat folder Save/...";
+  try {
+    const res = await fetch(`https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/Save?ref=${encodeURIComponent(branch)}`, { headers });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const items = await res.json();
+    const files = (Array.isArray(items) ? items : []).filter(it => it.type === "file" && it.name.endsWith(".json"));
+    listEl.innerHTML = files.length ? files.map(f => `<div class="saved-item"><span>☁️ ${f.name}</span><button type="button" class="hdr-btn primary" style="height:26px;" onclick="openCloudFile3D('${encodeURIComponent(f.path)}')">Muat 3D</button></div>`).join("") : `<div class="spec-box">Folder Save/ kosong.</div>`;
+    statusEl.textContent = `✓ ${files.length} desain ditemukan.`;
+  } catch (err) { statusEl.textContent = `⚠️ Error: ${err.message}`; }
+}
+async function openCloudFile3D(encodedPath) {
+  const owner = ($("ghOwner3D").value || "").trim(), repo = ($("ghRepo3D").value || "").trim(), branch = ($("ghBranch3D").value || "main").trim() || "main";
+  const path = decodeURIComponent(encodedPath);
+  let token = ""; try { token = JSON.parse(localStorage.getItem(STORAGE_CLOUD_CFG_KEY) || "{}").token || ""; } catch (e) {}
+  const headers = { "Accept": "application/vnd.github+json" };
+  if (token) headers["Authorization"] = `Bearer ${token}`;
+  try {
+    const res = await fetch(`https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${path}?ref=${encodeURIComponent(branch)}`, { headers });
+    const data = await res.json();
+    const bin = atob(data.content.replace(/\s+/g, ""));
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    loadedDesign = JSON.parse(new TextDecoder().decode(bytes));
+    rebuild3DRobot(loadedDesign); closeCloudModal3D(); showToast(`☁️ Model 3D "${path}" dimuat!`);
+  } catch (err) { showToast("⚠️ Gagal memuat model 3D dari Cloud."); }
+}
 function reloadFromLocalStorage() {
   try { const raw = localStorage.getItem(STORAGE_LAST_KEY); if (raw) { loadedDesign = JSON.parse(raw); rebuild3DRobot(loadedDesign); showToast("🔄 Desain 3D disinkronkan dari Editor 2D!"); return; } } catch (e) {}
 }
 function handleImport3DJson(event) {
   const file = event.target.files && event.target.files[0]; if (!file) return;
-  const reader = new FileReader(); reader.onload = e => { try { loadedDesign = JSON.parse(e.target.result); rebuild3DRobot(loadedDesign); } catch (err) {} }; reader.readAsText(file);
+  const reader = new FileReader(); reader.onload = e => { try { loadedDesign = JSON.parse(e.target.result); rebuild3DRobot(loadedDesign); showToast(`📂 "${file.name}" dimuat ke 3D!`); } catch (err) {} }; reader.readAsText(file);
 }
 function exportAssemblySTL() { showToast("📦 Export STL siap!"); }
 
