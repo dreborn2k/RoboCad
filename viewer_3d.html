@@ -97,9 +97,10 @@ canvas#glCanvas:active{cursor:grabbing}
 .calib-head{padding:10px 14px;background:#0e1422;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;font-size:13.5px;font-weight:800;gap:8px;flex-shrink:0}
 .calib-body{display:grid;grid-template-columns:1.05fr 1.15fr;gap:12px;padding:12px;flex:1;min-height:0;overflow:hidden}
 .calib-preview-wrap{position:relative;background:#080c14;border:1px solid var(--border);border-radius:8px;min-height:240px;height:100%;display:flex;flex-direction:column;overflow:hidden;flex-shrink:0}
-canvas#calibCanvas{width:100%;height:100%;flex:1;display:block;cursor:grab;touch-action:none}
+canvas#calibCanvas{width:100%;height:100%;flex:1;min-height:0;display:block;cursor:grab;touch-action:none}
 canvas#calibCanvas:active{cursor:grabbing}
-.calib-badge-info{position:absolute;bottom:8px;left:8px;right:8px;background:rgba(11,15,25,0.9);border:1px solid var(--border);border-radius:6px;padding:6px 8px;font-family:var(--font-mono);font-size:10px;color:#cbd5e1;line-height:1.45;pointer-events:none}
+.calib-top-pill{position:absolute;top:7px;left:7px;background:rgba(11,15,25,0.84);backdrop-filter:blur(6px);border:1px solid rgba(56,189,248,0.42);border-radius:6px;padding:3px 8px;font-family:var(--font-mono);font-size:10px;font-weight:700;color:#7dd3fc;pointer-events:none;z-index:2}
+.calib-badge-info{background:#0b111e;border-top:1px solid var(--border);padding:5px 8px;font-family:var(--font-mono);font-size:10px;color:#94a3b8;line-height:1.35;flex-shrink:0}
 .calib-controls{display:flex;flex-direction:column;gap:8px;overflow-y:auto;min-height:0;padding-right:3px;overscroll-behavior:contain}
 .calib-controls::-webkit-scrollbar{width:5px}.calib-controls::-webkit-scrollbar-thumb{background:#334155;border-radius:4px}
 .c-group{background:var(--bg-card);border:1px solid var(--border);border-radius:8px;padding:9px;display:flex;flex-direction:column;gap:7px;flex-shrink:0}
@@ -122,7 +123,7 @@ canvas#calibCanvas:active{cursor:grabbing}
 @media (max-width:767px){
   .calib-modal{height:94dvh;max-height:94dvh}
   .calib-body{display:flex;flex-direction:column;gap:8px;padding:9px;overflow:hidden}
-  .calib-preview-wrap{height:210px;min-height:210px;max-height:210px;flex-shrink:0}
+  .calib-preview-wrap{height:230px;min-height:230px;max-height:230px;flex-shrink:0}
   .calib-controls{flex:1;min-height:0;overflow-y:auto;padding-bottom:16px}
 }
 
@@ -344,10 +345,10 @@ canvas#calibCanvas:active{cursor:grabbing}
 
     <div class="calib-body">
       <div class="calib-preview-wrap">
+        <div class="calib-top-pill" id="calibRefPill">REF: 52.0 × 25.0 × 25.0 mm</div>
         <canvas id="calibCanvas"></canvas>
         <div class="calib-badge-info" id="calibDimNote">
-          Kotak Biru (Dimension Box): <b>Body Motor 52 × 25 × 25 mm</b><br>
-          Sesuaikan Rotasi, Skala &amp; Offset agar model pas di dalam kotak acuan.
+          Kotak Biru: <b>Body Motor 52 × 25 × 25 mm</b> • Sesuaikan Rotasi, Skala &amp; Offset agar pas di dalam kotak.
         </div>
       </div>
 
@@ -1782,30 +1783,6 @@ function createDimensionBoxHelper(dims) {
   fillBox.position.y = yPos;
   grp.add(wireBox, fillBox);
 
-  const lblCanvas = document.createElement("canvas");
-  lblCanvas.width = 360;
-  lblCanvas.height = 64;
-  const lCtx = lblCanvas.getContext("2d");
-  lCtx.fillStyle = "rgba(9, 13, 22, 0.88)";
-  lCtx.strokeStyle = "#38bdf8";
-  lCtx.lineWidth = 3;
-  lCtx.beginPath();
-  lCtx.roundRect(6, 6, 348, 52, 12);
-  lCtx.fill();
-  lCtx.stroke();
-  lCtx.fillStyle = "#38bdf8";
-  lCtx.font = "bold 22px monospace";
-  lCtx.textAlign = "center";
-  lCtx.textBaseline = "middle";
-  lCtx.fillText(`REF: ${dims.x.toFixed(1)} × ${dims.z.toFixed(1)} × ${dims.y.toFixed(1)} mm`, 180, 33);
-
-  const tex = new THREE.CanvasTexture(lblCanvas);
-  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
-  const spriteW = Math.max(36, Math.max(dims.x, dims.z) * 1.15);
-  sprite.scale.set(spriteW, spriteW * (64 / 360), 1);
-  sprite.position.set(0, (dims.alignBottom ? dims.y : dims.y / 2) + 7, 0);
-  grp.add(sprite);
-
   return grp;
 }
 
@@ -1832,17 +1809,18 @@ function renderCalibPreview() {
   const targetObj = buildCalibTargetObject();
   calibPivot.add(targetObj);
 
+  const refDims = getSlotReferenceDimensions(activeEditSlot);
   if ($("chkCalibDimBox")?.checked) {
-    const refDims = getSlotReferenceDimensions(activeEditSlot);
     calibPivot.add(createDimensionBoxHelper(refDims));
   }
 
+  const targetY = refDims.alignBottom ? (refDims.y * 0.45) : 0;
   calibCamera.position.set(
     calibCam.radius * Math.sin(calibCam.phi) * Math.sin(calibCam.theta),
-    12 + calibCam.radius * Math.cos(calibCam.phi),
+    targetY + calibCam.radius * Math.cos(calibCam.phi),
     calibCam.radius * Math.sin(calibCam.phi) * Math.cos(calibCam.theta)
   );
-  calibCamera.lookAt(0, 10, 0);
+  calibCamera.lookAt(0, targetY, 0);
   calibRenderer.render(calibScene, calibCamera);
 }
 
@@ -1928,8 +1906,11 @@ function syncModalTfUI() {
   const activeFile = customPartModels[activeEditSlot];
   if ($("modalTfCountBadge")) $("modalTfCountBadge").textContent = cnt > 1 ? `${cnt}× Unit Ukuran Sama` : "1× Unit";
   if ($("calibFileNameLabel")) $("calibFileNameLabel").textContent = activeFile ? activeFile.name : "Pilih File 3D...";
+  if ($("calibRefPill")) {
+    $("calibRefPill").textContent = `REF: ${refDims.x.toFixed(1)} × ${refDims.z.toFixed(1)} × ${refDims.y.toFixed(1)} mm`;
+  }
   if ($("calibDimNote")) {
-    $("calibDimNote").innerHTML = `Kotak Biru (Dimension Box): <b>${refDims.note}</b><br>Sesuaikan Rotasi, Skala &amp; Offset agar model pas di dalam kotak acuan.`;
+    $("calibDimNote").innerHTML = `Kotak Biru: <b>${refDims.note}</b> • Geser &amp; cubit untuk rotasi/zoom.`;
   }
   const repoFile = `assets/${getTargetRepoAssetFilename(activeEditSlot)}`;
   if ($("calibTargetRepoFile")) $("calibTargetRepoFile").textContent = repoFile;
@@ -1945,13 +1926,13 @@ function syncModalTfUI() {
   if ($("modalTfPosZ") && document.activeElement !== $("modalTfPosZ")) $("modalTfPosZ").value = tf.pz;
 }
 
-function setSlotTransformProp(slotKey, prop, val) {
-  if (!slotTransforms[slotKey]) return;
-  slotTransforms[slotKey][prop] = val;
-  persistCalibProfiles();
+function selectEditSlot(slotKey) {
+  activeEditSlot = slotKey;
+  const refDims = getSlotReferenceDimensions(slotKey);
+  const maxDim = Math.max(refDims.x, refDims.y, refDims.z, 20);
+  calibCam.radius = Math.max(42, Math.min(180, maxDim * 2.15));
   syncFloatingTfUI();
   syncModalTfUI();
-  if (loadedDesign) buildRobot3D(loadedDesign);
   renderCalibPreview();
 }
 
