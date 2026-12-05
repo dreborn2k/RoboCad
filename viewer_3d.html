@@ -605,6 +605,10 @@ function getChassisMaterial3D(matKey) {
   return new THREE.MeshPhysicalMaterial({ color: new THREE.Color(customAcrylicHex), roughness: 0.28, metalness: 0.04, transparent: true, opacity: 0.84, clearcoat: 0.45, clearcoatRoughness: 0.25 });
 }
 
+/* ============================================================================
+   EKSTRUSI PLAT SASIS: PERMUKAAN ATAS (TOP) BERADA TEPAT DI Y = 0 LOKAL,
+   DAN KETEBALAN PLAT KE ARAH BAWAH (-thickness) AGAR MUDAH SEJAJAR DENGAN BOTTOM DINAMO
+   ============================================================================ */
 function createExtrudedPlateMesh(outerPts, innerPolys, holes, thickness, mat) {
   const shape = new THREE.Shape();
   outerPts.forEach((p, idx) => idx === 0 ? shape.moveTo(p.x, p.y) : shape.lineTo(p.x, p.y));
@@ -627,6 +631,8 @@ function createExtrudedPlateMesh(outerPts, innerPolys, holes, thickness, mat) {
 
   const geo = new THREE.ExtrudeGeometry(shape, { depth: thickness, bevelEnabled: true, bevelThickness: 0.22, bevelSize: 0.18, bevelSegments: 2, curveSegments: 16 });
   geo.rotateX(-Math.PI / 2);
+  // Geser geometri ke bawah sebesar thickness sehingga bagian atas (Top) tepat di Y = 0 lokal
+  geo.translate(0, -thickness, 0);
   const mesh = new THREE.Mesh(geo, mat);
   mesh.castShadow = true;
   mesh.receiveShadow = true;
@@ -665,18 +671,20 @@ function inspectTappedPart(clientX, clientY) {
 function hideCompPopup() { $("compInfoPopup").classList.remove("show"); }
 
 function buildFallbackPolygons(inp) {
-  const W = parseFloat(inp.chassisWidth) || 165, L = parseFloat(inp.chassisLength) || 175, hw = W / 2, hl = L / 2;
+  const W = parseFloat(inp.chassisWidth) || 165, L = parseFloat(inp.chassisLength) || 175, thick = parseFloat(inp.chassisThickness) || 3, hw = W / 2, hl = L / 2;
   const r = Math.min(parseFloat(inp.cornerRadius) || 12, hw * 0.4, hl * 0.4);
   const outer = [{ x: -hw + r, y: -hl }, { x: hw - r, y: -hl }, { x: hw, y: -hl + r }, { x: hw, y: hl - r }, { x: hw - r, y: hl }, { x: -hw + r, y: hl }, { x: -hw, y: hl - r }, { x: -hw, y: -hl + r }];
   const wheelDia = parseFloat(inp.wheelDia) || 48, wheelWidth = parseFloat(inp.wheelWidth) || 19, clear = parseFloat(inp.wheelClearance) || 3;
   const inboard = (inp.wheelMountPos || "inboard") === "inboard", wellW = inboard ? (wheelWidth + clear * 2) : 0;
   const axlesY = (inp.driveType || "4wd") === "4wd" ? [45, -45] : [-25];
   const wheelCenterX = inboard ? (hw - wellW + clear + wheelWidth / 2) : (hw + wheelWidth / 2 + 2.5);
+  const shaftOffsetZ = 12.5;
+  const deckTopZ = wheelDia / 2 - shaftOffsetZ;
   return {
     outer, inner: [], holes: [], upper: null, verticalWalls: [],
     exactLayout: {
       wheelCenterX, wheelCenterXByAxle: axlesY.map(() => wheelCenterX), axlesY, wellWidth: wellW,
-      tireElev: { axleCenterZ: wheelDia / 2, groundClearance: Math.max(2, wheelDia / 2 - 12.5) },
+      tireElev: { axleCenterZ: wheelDia / 2, shaftOffsetAboveDeck: shaftOffsetZ, deckTopZ, groundClearance: deckTopZ - thick },
       motorBoxes: [],
       elecBoxes: [
         { key: "battery", cx: 0, cy: 24, w: 42, l: 70, deckLevel: "lower" },
@@ -786,22 +794,21 @@ function createWheelMesh(dia, width, tireType) {
 function createMotorMesh(motorKey, side, wheelCenterX, mountEdgeX, flipDir = 1) {
   const mSpec = loadedDesign?.cadPolygons?.exactLayout?.motorSpec;
   const specs = mSpec
-    ? { l: mSpec.l, d: mSpec.w, h: mSpec.h || mSpec.w, gb: mSpec.gbLen || Math.round(mSpec.l * 0.38), sd: mSpec.shaftD || 4 }
+    ? { l: mSpec.l, d: mSpec.w, h: mSpec.h || mSpec.w, gb: mSpec.gbLen || Math.round(mSpec.l * 0.38), sz: mSpec.shaftOffsetZ || ((mSpec.h || mSpec.w) / 2), sd: mSpec.shaftD || 4 }
     : ({
-        n20: { l: 24, d: 12, h: 10, gb: 9, sd: 3 },
-        ga12_enc: { l: 32, d: 12, h: 10, gb: 10, sd: 3 },
-        jga25_370: { l: 52, d: 25, h: 25, gb: 21, sd: 4 },
-        jgb37_520: { l: 65, d: 37, h: 37, gb: 26, sd: 6 },
-        tt_motor_lurus: { l: 65, d: 22.5, h: 18, gb: 37, sd: 5.5 },
-        tt_motor_siku: { l: 50.5, d: 37, h: 18, gb: 24, sd: 5.5 },
-        tt_motor_vertikal: { l: 22.3, d: 18.7, h: 64.4, gb: 22.3, sd: 5.5 },
-        custom_motor: { l: 48, d: 24, h: 24, gb: 18, sd: 4 }
-      }[motorKey] || { l: 52, d: 25, h: 25, gb: 21, sd: 4 });
+        n20: { l: 24, d: 12, h: 10, gb: 9, sz: 5, sd: 3 },
+        ga12_enc: { l: 32, d: 12, h: 10, gb: 10, sz: 5, sd: 3 },
+        jga25_370: { l: 52, d: 25, h: 25, gb: 21, sz: 12.5, sd: 4 },
+        jgb37_520: { l: 65, d: 37, h: 37, gb: 26, sz: 18.5, sd: 6 },
+        tt_motor_lurus: { l: 65, d: 22.5, h: 18, gb: 37, sz: 11.2, sd: 5.5 },
+        tt_motor_siku: { l: 50.5, d: 37, h: 18, gb: 24, sz: 11.2, sd: 5.5 },
+        tt_motor_vertikal: { l: 22.3, d: 18.7, h: 64.4, gb: 22.3, sz: 14.5, sd: 5.5 },
+        custom_motor: { l: 48, d: 24, h: 24, gb: 18, sz: 12, sd: 4 }
+      }[motorKey] || { l: 52, d: 25, h: 25, gb: 21, sz: 12.5, sd: 4 });
   slotBaseDimensions.motor = { x: specs.l, y: specs.h || specs.d, z: specs.d };
 
   if (customPartModels.motor) {
-    // Model acuan di Dimension Box berorientasi standar sisi KANAN (as shaft mengarah ke +X).
-    // Untuk sisi KIRI ("L"), cukup di-mirror 180° (Math.PI) pada sumbu Y, sedangkan posisi X di-set ke titik tengah dudukan motor.
+    // Bottom dinamo sejajar dengan Y = 0 lokal (alignBottom = true) sehingga duduk pas di permukaan atas plat sasis
     const mCustom = cloneCustomSlotMesh("motor", { x: specs.l, y: specs.h || specs.d, z: specs.d }, `Dinamo (${customPartModels.motor.name})`, true);
     if (side === "L") {
       mCustom.rotation.y += Math.PI;
@@ -822,6 +829,7 @@ function createMotorMesh(motorKey, side, wheelCenterX, mountEdgeX, flipDir = 1) 
   const bodyGeo = isTT ? new THREE.BoxGeometry(bodyLen, specs.h || specs.d, specs.d) : new THREE.CylinderGeometry(specs.d / 2, specs.d / 2, bodyLen, 20);
   if (!isTT) bodyGeo.rotateZ(Math.PI / 2);
   const bodyMesh = new THREE.Mesh(bodyGeo, bodyMat);
+  // Bottom dinamo tepat di Y = 0 lokal -> pusat silinder/kotak di Y = height / 2
   bodyMesh.position.set(-sign * (specs.gb + bodyLen / 2), (specs.h || specs.d) / 2, 0);
   bodyMesh.castShadow = true;
   grp.add(bodyMesh);
@@ -833,11 +841,12 @@ function createMotorMesh(motorKey, side, wheelCenterX, mountEdgeX, flipDir = 1) 
   gbMesh.castShadow = true;
   grp.add(gbMesh);
 
+  // Poros as berada pada ketinggian shaftOffsetZ dari bottom dinamo, tepat sejajar dengan titik pusat roda
   const shaftReach = Math.abs(wheelCenterX - mountEdgeX) + 4;
   const shaftGeo = new THREE.CylinderGeometry(specs.sd / 2, specs.sd / 2, shaftReach, 14);
   shaftGeo.rotateZ(Math.PI / 2);
   const shaftMesh = new THREE.Mesh(shaftGeo, shaftMat);
-  shaftMesh.position.set(sign * (shaftReach / 2), (specs.h || specs.d) / 2, 0);
+  shaftMesh.position.set(sign * (shaftReach / 2), specs.sz, 0);
   grp.add(shaftMesh);
 
   return grp;
@@ -1144,12 +1153,22 @@ function buildRobot3D(design) {
   const wheelWidth = parseFloat(inp.wheelWidth) || 19;
   const tireType = inp.tireType || "omni";
   const motorKey = inp.motorPreset || "jga25_370";
-  const tireElev = lay.tireElev || { axleCenterZ: wheelDia / 2, groundClearance: Math.max(2, wheelDia / 2 - 12.5) };
-  const deckBotZ = tireElev.groundClearance;
-  const deckTopZ = deckBotZ + thickness;
+
+  // Hitung elevasi agar bottom dinamo duduk tepat di permukaan atas (top) plat sasis
+  // dan titik pusat roda selalu mengikuti ketinggian poros as dinamo
+  const mSpec = lay.motorSpec;
+  const defaultShaftOffsetZ = {
+    n20: 5, ga12_enc: 5, jga25_370: 12.5, jgb37_520: 18.5,
+    tt_motor_lurus: 11.2, tt_motor_siku: 11.2, tt_motor_vertikal: 14.5, custom_motor: 12
+  }[motorKey] || 12.5;
+  const shaftOffsetAboveDeck = mSpec?.shaftOffsetZ || (mSpec ? (mSpec.h || mSpec.w) / 2 : defaultShaftOffsetZ);
+  const axleCenterZ = wheelDia / 2;
+  const deckTopZ = +(axleCenterZ - shaftOffsetAboveDeck).toFixed(2);
 
   const plateMat = getChassisMaterial3D(currentMatKey);
   const lowerMesh = createExtrudedPlateMesh(polys.outer, polys.inner, polys.holes, thickness, plateMat);
+  // Karena createExtrudedPlateMesh menempatkan permukaan atas (Top) pada Y = 0 lokal,
+  // posisi Y = deckTopZ membuat permukaan atas plat sasis tepat berada di ketinggian deckTopZ
   lowerMesh.position.y = deckTopZ;
   lowerMesh.userData.partLabel = `Plat Sasis Utama (${inp.chassisWidth || 165}×${inp.chassisLength || 175}×${thickness} mm)`;
   layerGroups.chassis.add(lowerMesh);
@@ -1187,15 +1206,16 @@ function buildRobot3D(design) {
     [-1, 1].forEach(sign => {
       const side = sign < 0 ? "L" : "R";
       const wMesh = createWheelMesh(wheelDia, wheelWidth, tireType);
-      wMesh.position.set(sign * (wx + explodeDist * 0.65), tireElev.axleCenterZ, -ay);
+      // Titik pusat roda tepat pada Y = axleCenterZ (= deckTopZ + shaftOffsetAboveDeck)
+      wMesh.position.set(sign * (wx + explodeDist * 0.65), axleCenterZ, -ay);
       applyUnifiedSlotTransform(wMesh, "wheel", sign);
       layerGroups.wheels.add(wMesh);
 
       const mMesh = createMotorMesh(motorKey, side, wx, mountEdgeX, 1);
-      // Untuk model kustom GLB/STEP yang berpusat di tengah Dimension Box, geser masuk ke dalam tepi plat sasis sejauh setengah panjang motor
       const motorAnchorX = customPartModels.motor
         ? sign * Math.max(0, mountEdgeX - motorBodyLen / 2)
         : sign * mountEdgeX;
+      // Bagian bawah (bottom) dinamo berada di Y = 0 lokal sehingga duduk tepat di deckTopZ (permukaan atas chasis)
       mMesh.position.set(motorAnchorX, deckTopZ + explodeDist * 0.35, -ay);
       applyUnifiedSlotTransform(mMesh, "motor", sign);
       layerGroups.motors.add(mMesh);
