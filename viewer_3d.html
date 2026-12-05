@@ -800,10 +800,12 @@ function createMotorMesh(motorKey, side, wheelCenterX, mountEdgeX, flipDir = 1) 
   slotBaseDimensions.motor = { x: specs.l, y: specs.h || specs.d, z: specs.d };
 
   if (customPartModels.motor) {
-    const sign = side === "L" ? -1 : 1;
+    // Model acuan di Dimension Box berorientasi standar sisi KANAN (as shaft mengarah ke +X).
+    // Untuk sisi KIRI ("L"), cukup di-mirror 180° (Math.PI) pada sumbu Y, sedangkan posisi X di-set ke titik tengah dudukan motor.
     const mCustom = cloneCustomSlotMesh("motor", { x: specs.l, y: specs.h || specs.d, z: specs.d }, `Dinamo (${customPartModels.motor.name})`, true);
-    mCustom.position.x = -sign * (specs.l / 2);
-    if (side === "R") mCustom.rotation.y += Math.PI;
+    if (side === "L") {
+      mCustom.rotation.y += Math.PI;
+    }
     return mCustom;
   }
 
@@ -1178,6 +1180,7 @@ function buildRobot3D(design) {
   const axlesY = lay.axlesY || [0];
   const hw = (parseFloat(inp.chassisWidth) || 165) / 2;
   const mountEdgeX = hw - (lay.wellWidth || 0);
+  const motorBodyLen = lay.motorSpec?.l || slotBaseDimensions.motor.x || 24;
 
   axlesY.forEach((ay, idx) => {
     const wx = (lay.wheelCenterXByAxle && lay.wheelCenterXByAxle[idx]) || lay.wheelCenterX || (hw + wheelWidth / 2);
@@ -1189,7 +1192,11 @@ function buildRobot3D(design) {
       layerGroups.wheels.add(wMesh);
 
       const mMesh = createMotorMesh(motorKey, side, wx, mountEdgeX, 1);
-      mMesh.position.set(sign * mountEdgeX, deckTopZ + explodeDist * 0.35, -ay);
+      // Untuk model kustom GLB/STEP yang berpusat di tengah Dimension Box, geser masuk ke dalam tepi plat sasis sejauh setengah panjang motor
+      const motorAnchorX = customPartModels.motor
+        ? sign * Math.max(0, mountEdgeX - motorBodyLen / 2)
+        : sign * mountEdgeX;
+      mMesh.position.set(motorAnchorX, deckTopZ + explodeDist * 0.35, -ay);
       applyUnifiedSlotTransform(mMesh, "motor", sign);
       layerGroups.motors.add(mMesh);
     });
