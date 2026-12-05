@@ -7,19 +7,119 @@
 <link rel="icon" href="data:,">
 <title>RoboCAD 3D Viewer — By DmarchX Robotic</title>
 <style>
-:root{--bg-app:#0B0F19;--bg-panel:#111827;--bg-card:#162032;--bg-card-hover:#1d2b44;--bg-input:#090d16;--border:#253248;--accent:#38bdf8;--accent-dark:#0284c7;--green:#10b981;--amber:#f59e0b;--purple:#a855f7;--text-main:#f1f5f9;--text-muted:#94a3b8;--font-sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;--font-mono:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace}
+:root{
+  --bg-app:#0B0F19;
+  --bg-panel:#111827;
+  --bg-card:#162032;
+  --bg-card-hover:#1d2b44;
+  --bg-input:#090d16;
+  --border:#253248;
+  --accent:#38bdf8;
+  --accent-dark:#0284c7;
+  --green:#10b981;
+  --amber:#f59e0b;
+  --purple:#a855f7;
+  --text-main:#f1f5f9;
+  --text-muted:#94a3b8;
+  --font-sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --font-mono:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
+}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-html,body{font-family:var(--font-sans);background-color:var(--bg-app);color:var(--text-main);width:100%;height:100%;overflow:hidden;display:flex;flex-direction:column;user-select:none}
-header{height:48px;min-height:48px;background-color:var(--bg-panel);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 8px;gap:4px;z-index:40;width:100%;max-width:100vw;overflow:visible}
-.brand-block{display:flex;flex-direction:column;justify-content:center;line-height:1.12;min-width:0;flex:1 1 auto;overflow:hidden}
-.brand-title{font-weight:800;font-size:13.5px;color:#ffffff;letter-spacing:-0.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.brand-sub{font-size:9px;font-weight:700;color:var(--accent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.header-actions{display:flex;align-items:center;gap:4px;flex-shrink:0}
-.icon-btn{width:30px;height:30px;border-radius:7px;background-color:var(--bg-card);border:1px solid var(--border);color:var(--text-main);font-size:13px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;text-decoration:none;transition:0.15s;flex-shrink:0}
+html,body{
+  font-family:var(--font-sans);
+  background-color:var(--bg-app);
+  color:var(--text-main);
+  width:100%;
+  height:100%;
+  overflow:hidden;
+  display:flex;
+  flex-direction:column;
+  user-select:none;
+}
+header{
+  height:48px;
+  min-height:48px;
+  background-color:var(--bg-panel);
+  border-bottom:1px solid var(--border);
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:0 8px;
+  gap:4px;
+  z-index:40;
+  width:100%;
+  max-width:100vw;
+  overflow:visible;
+}
+.brand-block{
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  line-height:1.12;
+  min-width:0;
+  flex:1 1 auto;
+  overflow:hidden;
+}
+.brand-title{
+  font-weight:800;
+  font-size:13.5px;
+  color:#ffffff;
+  letter-spacing:-0.2px;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.brand-sub{
+  font-size:9px;
+  font-weight:700;
+  color:var(--accent);
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.header-actions{
+  display:flex;
+  align-items:center;
+  gap:4px;
+  flex-shrink:0;
+}
+.icon-btn{
+  width:30px;
+  height:30px;
+  border-radius:7px;
+  background-color:var(--bg-card);
+  border:1px solid var(--border);
+  color:var(--text-main);
+  font-size:13px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  cursor:pointer;
+  text-decoration:none;
+  transition:0.15s;
+  flex-shrink:0;
+}
 .icon-btn:hover{background-color:var(--bg-card-hover);border-color:#3b4f70}
 .icon-btn.snap{background-color:rgba(16,185,129,0.22);border-color:rgba(16,185,129,0.55);color:#34d399}
 .icon-btn.wa{background-color:rgba(16,185,129,0.12);border-color:rgba(16,185,129,0.38);color:#34d399}
-.hdr-btn{height:30px;padding:0 7px;border-radius:7px;background-color:var(--bg-card);border:1px solid var(--border);color:var(--text-main);font-size:11px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:3px;cursor:pointer;text-decoration:none;white-space:nowrap;flex-shrink:0}
+.hdr-btn{
+  height:30px;
+  padding:0 7px;
+  border-radius:7px;
+  background-color:var(--bg-card);
+  border:1px solid var(--border);
+  color:var(--text-main);
+  font-size:11px;
+  font-weight:700;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:3px;
+  cursor:pointer;
+  text-decoration:none;
+  white-space:nowrap;
+  flex-shrink:0;
+}
 .hdr-btn:hover{border-color:var(--accent);background-color:var(--bg-card-hover)}
 .hdr-btn.primary{background-color:#0284c7;border-color:#0ea5e9;color:#ffffff}
 .hdr-btn.success{background-color:#059669;border-color:#10b981;color:#ffffff}
@@ -33,92 +133,628 @@ header{height:48px;min-height:48px;background-color:var(--bg-panel);border-botto
   .hdr-btn{height:28px;padding:0 6px;font-size:10.5px;border-radius:6px}
   .btn-lbl-hide-xs{display:none}
 }
-.viewport-wrap{flex:1;position:relative;width:100%;height:calc(100vh - 48px);overflow:hidden;background:#070b14}
-canvas#glCanvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+.viewport-wrap{
+  flex:1;
+  position:relative;
+  width:100%;
+  height:calc(100vh - 48px);
+  overflow:hidden;
+  background:#070b14;
+}
+canvas#glCanvas{
+  display:block;
+  width:100%;
+  height:100%;
+  touch-action:none;
+  cursor:grab;
+}
 canvas#glCanvas:active{cursor:grabbing}
 
-.floating-top-bar{position:absolute;top:10px;left:10px;right:10px;display:flex;align-items:center;justify-content:space-between;gap:6px;pointer-events:none;z-index:25}
-.pill-group{display:flex;align-items:center;gap:5px;pointer-events:auto;flex-wrap:wrap}
+.floating-top-bar{
+  position:absolute;
+  top:10px;
+  left:10px;
+  right:10px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:6px;
+  pointer-events:none;
+  z-index:25;
+}
+.pill-group{
+  display:flex;
+  align-items:center;
+  gap:5px;
+  pointer-events:auto;
+  flex-wrap:wrap;
+}
 .drop-pill-wrap{position:relative;pointer-events:auto}
-.drop-pill-btn{height:30px;padding:0 10px;border-radius:8px;background-color:rgba(17,24,39,0.88);backdrop-filter:blur(8px);border:1px solid var(--border);color:var(--text-main);font-size:11px;font-weight:700;display:inline-flex;align-items:center;gap:5px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,0.45)}
+.drop-pill-btn{
+  height:30px;
+  padding:0 10px;
+  border-radius:8px;
+  background-color:rgba(17,24,39,0.88);
+  backdrop-filter:blur(8px);
+  border:1px solid var(--border);
+  color:var(--text-main);
+  font-size:11px;
+  font-weight:700;
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  cursor:pointer;
+  box-shadow:0 4px 14px rgba(0,0,0,0.45);
+}
 .drop-pill-btn.active{border-color:var(--accent);color:var(--accent)}
-.dropdown-panel{position:fixed;min-width:225px;max-width:calc(100vw - 20px);max-height:calc(100vh - 72px);overflow-y:auto;background-color:rgba(17,24,39,0.97);backdrop-filter:blur(12px);border:1px solid var(--border);border-radius:10px;padding:8px;display:none;flex-direction:column;gap:6px;box-shadow:0 14px 36px rgba(0,0,0,0.72);z-index:85}
+.dropdown-panel{
+  position:fixed;
+  min-width:225px;
+  max-width:calc(100vw - 20px);
+  max-height:calc(100vh - 72px);
+  overflow-y:auto;
+  background-color:rgba(17,24,39,0.97);
+  backdrop-filter:blur(12px);
+  border:1px solid var(--border);
+  border-radius:10px;
+  padding:8px;
+  display:none;
+  flex-direction:column;
+  gap:6px;
+  box-shadow:0 14px 36px rgba(0,0,0,0.72);
+  z-index:85;
+}
 .dropdown-panel.open{display:flex}
-.drop-sec-title{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:0.4px;color:var(--accent);padding:2px 4px}
-.drop-item{width:100%;height:32px;background:transparent;border:none;color:var(--text-main);font-size:11.5px;font-weight:600;padding:0 8px;border-radius:6px;display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;text-align:left}
+.drop-sec-title{
+  font-size:10px;
+  font-weight:800;
+  text-transform:uppercase;
+  letter-spacing:0.4px;
+  color:var(--accent);
+  padding:2px 4px;
+}
+.drop-item{
+  width:100%;
+  height:32px;
+  background:transparent;
+  border:none;
+  color:var(--text-main);
+  font-size:11.5px;
+  font-weight:600;
+  padding:0 8px;
+  border-radius:6px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  cursor:pointer;
+  text-align:left;
+}
 .drop-item:hover{background-color:var(--bg-card-hover);color:var(--accent)}
 .drop-sep{height:1px;background-color:var(--border);margin:2px 0}
 .layer-toggle-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px}
-.layer-chip{height:30px;padding:0 8px;border-radius:6px;background-color:var(--bg-card);border:1px solid var(--border);color:var(--text-muted);font-size:11px;font-weight:700;display:flex;align-items:center;gap:5px;cursor:pointer}
-.layer-chip.on{background-color:rgba(56,189,248,0.16);border-color:rgba(56,189,248,0.5);color:#e0f2fe}
+.layer-chip{
+  height:30px;
+  padding:0 8px;
+  border-radius:6px;
+  background-color:var(--bg-card);
+  border:1px solid var(--border);
+  color:var(--text-muted);
+  font-size:11px;
+  font-weight:700;
+  display:flex;
+  align-items:center;
+  gap:5px;
+  cursor:pointer;
+}
+.layer-chip.on{
+  background-color:rgba(56,189,248,0.16);
+  border-color:rgba(56,189,248,0.5);
+  color:#e0f2fe;
+}
 
 /* KAPSUL POP-UP KAMERA & ZOOM KANAN BAWAH RINGKAS */
-.cam-capsule-wrap{position:absolute;right:10px;bottom:68px;display:flex;flex-direction:column;align-items:flex-end;gap:6px;z-index:26}
-.cam-popup-menu{display:none;flex-direction:column;gap:5px;background-color:rgba(17,24,39,0.95);backdrop-filter:blur(12px);border:1px solid rgba(56,189,248,0.48);border-radius:14px;padding:6px;box-shadow:0 12px 28px rgba(0,0,0,0.72);min-width:142px}
+.cam-capsule-wrap{
+  position:absolute;
+  right:10px;
+  bottom:68px;
+  display:flex;
+  flex-direction:column;
+  align-items:flex-end;
+  gap:6px;
+  z-index:26;
+}
+.cam-popup-menu{
+  display:none;
+  flex-direction:column;
+  gap:5px;
+  background-color:rgba(17,24,39,0.95);
+  backdrop-filter:blur(12px);
+  border:1px solid rgba(56,189,248,0.48);
+  border-radius:14px;
+  padding:6px;
+  box-shadow:0 12px 28px rgba(0,0,0,0.72);
+  min-width:142px;
+}
 .cam-popup-menu.open{display:flex}
 .cam-pop-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:4px}
-.cam-pop-btn{height:30px;padding:0 8px;background:rgba(30,41,59,0.78);border:1px solid rgba(51,65,85,0.65);border-radius:9px;color:var(--text-main);font-family:var(--font-mono);font-size:10.5px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px;transition:0.15s}
+.cam-pop-btn{
+  height:30px;
+  padding:0 8px;
+  background:rgba(30,41,59,0.78);
+  border:1px solid rgba(51,65,85,0.65);
+  border-radius:9px;
+  color:var(--text-main);
+  font-family:var(--font-mono);
+  font-size:10.5px;
+  font-weight:800;
+  cursor:pointer;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:4px;
+  transition:0.15s;
+}
 .cam-pop-btn:hover{background:rgba(56,189,248,0.22);border-color:var(--accent);color:var(--accent)}
-.cam-capsule-pill{display:inline-flex;align-items:center;gap:3px;background-color:rgba(17,24,39,0.92);backdrop-filter:blur(10px);border:1px solid var(--border);border-radius:999px;padding:3px;box-shadow:0 8px 22px rgba(0,0,0,0.58)}
-.cam-cap-btn{height:30px;min-width:32px;padding:0 8px;background:transparent;border:none;border-radius:999px;color:var(--text-main);font-family:var(--font-mono);font-size:11px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:3px;transition:0.15s}
+.cam-capsule-pill{
+  display:inline-flex;
+  align-items:center;
+  gap:3px;
+  background-color:rgba(17,24,39,0.92);
+  backdrop-filter:blur(10px);
+  border:1px solid var(--border);
+  border-radius:999px;
+  padding:3px;
+  box-shadow:0 8px 22px rgba(0,0,0,0.58);
+}
+.cam-cap-btn{
+  height:30px;
+  min-width:32px;
+  padding:0 8px;
+  background:transparent;
+  border:none;
+  border-radius:999px;
+  color:var(--text-main);
+  font-family:var(--font-mono);
+  font-size:11px;
+  font-weight:800;
+  cursor:pointer;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:3px;
+  transition:0.15s;
+}
 .cam-cap-btn:hover{background-color:rgba(56,189,248,0.18);color:var(--accent)}
 .cam-cap-trigger.active{background-color:rgba(56,189,248,0.22);color:var(--accent)}
 .cam-cap-div{width:1px;height:16px;background-color:var(--border)}
 
-.bottom-hud{position:absolute;left:10px;right:10px;bottom:10px;background-color:rgba(17,24,39,0.9);backdrop-filter:blur(10px);border:1px solid var(--border);border-radius:10px;padding:8px 12px;display:flex;align-items:center;justify-content:space-between;gap:10px;z-index:25}
+.bottom-hud{
+  position:absolute;
+  left:10px;
+  right:10px;
+  bottom:10px;
+  background-color:rgba(17,24,39,0.9);
+  backdrop-filter:blur(10px);
+  border:1px solid var(--border);
+  border-radius:10px;
+  padding:8px 12px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  z-index:25;
+}
 .hud-title{font-size:12px;font-weight:800;color:#ffffff}
 .hud-sub{font-family:var(--font-mono);font-size:10px;color:var(--text-muted);margin-top:2px}
 .hud-badges{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.hud-pill{font-family:var(--font-mono);font-size:10px;font-weight:700;padding:3px 8px;border-radius:5px;background-color:rgba(56,189,248,0.14);border:1px solid rgba(56,189,248,0.35);color:#7dd3fc}
+.hud-pill{
+  font-family:var(--font-mono);
+  font-size:10px;
+  font-weight:700;
+  padding:3px 8px;
+  border-radius:5px;
+  background-color:rgba(56,189,248,0.14);
+  border:1px solid rgba(56,189,248,0.35);
+  color:#7dd3fc;
+}
 
-.comp-popup{position:absolute;bottom:68px;left:10px;background-color:rgba(17,24,39,0.95);backdrop-filter:blur(10px);border:1px solid rgba(56,189,248,0.5);border-radius:8px;padding:6px 10px;display:none;align-items:center;gap:7px;font-family:var(--font-mono);font-size:10.5px;color:#e0f2fe;box-shadow:0 8px 24px rgba(0,0,0,0.65);z-index:32}
+.comp-popup{
+  position:absolute;
+  bottom:68px;
+  left:10px;
+  background-color:rgba(17,24,39,0.95);
+  backdrop-filter:blur(10px);
+  border:1px solid rgba(56,189,248,0.5);
+  border-radius:8px;
+  padding:6px 10px;
+  display:none;
+  align-items:center;
+  gap:7px;
+  font-family:var(--font-mono);
+  font-size:10.5px;
+  color:#e0f2fe;
+  box-shadow:0 8px 24px rgba(0,0,0,0.65);
+  z-index:32;
+}
 .comp-popup.show{display:flex}
 
-.floating-tf-hud{position:absolute;top:52px;right:10px;width:236px;background:rgba(17,24,39,0.95);backdrop-filter:blur(10px);border:1px solid rgba(56,189,248,0.55);border-radius:10px;padding:9px;display:none;flex-direction:column;gap:7px;box-shadow:0 12px 32px rgba(0,0,0,0.72);z-index:35}
+/* STEPPER −/+ & MODE READ-ONLY DRO (DIGITAL READOUT) */
+.stepper-wrap{
+  display:flex;
+  align-items:stretch;
+  width:100%;
+  background-color:#090d16;
+  border:1px solid var(--border);
+  border-radius:6px;
+  overflow:hidden;
+  transition:border-color 0.15s,box-shadow 0.15s;
+}
+.stepper-wrap:focus-within{
+  border-color:var(--accent);
+  box-shadow:0 0 0 1px rgba(56,189,248,0.3);
+}
+.stepper-wrap input.dro-input{
+  border:none !important;
+  border-radius:0 !important;
+  background:transparent !important;
+  text-align:center;
+  padding:0 2px !important;
+  min-width:0;
+  flex:1;
+  font-family:var(--font-mono);
+  font-weight:700;
+  color:#f8fafc;
+  cursor:pointer;
+}
+.stepper-wrap input.dro-input[readonly]{
+  color:#7dd3fc;
+}
+.stepper-wrap input.dro-input:not([readonly]){
+  background:rgba(56,189,248,0.14) !important;
+  color:#ffffff;
+  cursor:text;
+}
+.step-btn{
+  width:27px;
+  min-width:27px;
+  background-color:#182234;
+  border:none;
+  color:var(--text-main);
+  font-size:14px;
+  font-weight:900;
+  cursor:pointer;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  touch-action:manipulation;
+  transition:background-color 0.12s,color 0.12s;
+}
+.step-btn:first-child{border-right:1px solid var(--border)}
+.step-btn:last-child{border-left:1px solid var(--border)}
+.step-btn:hover{background-color:#26354f;color:var(--accent)}
+.step-btn:active,.step-btn.holding{background-color:var(--accent-dark);color:#ffffff}
+
+/* PEMILIH LANGKAH (HALUS / NORMAL / CEPAT) */
+.step-mode-bar{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:6px;
+  background:#090d16;
+  border:1px solid var(--border);
+  border-radius:7px;
+  padding:4px 6px;
+}
+.step-mode-pills{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:4px;
+  flex:1;
+}
+.step-mode-btn{
+  height:24px;
+  padding:0 6px;
+  border-radius:5px;
+  background:transparent;
+  border:1px solid transparent;
+  color:var(--text-muted);
+  font-size:10px;
+  font-weight:800;
+  cursor:pointer;
+  transition:0.15s;
+}
+.step-mode-btn:hover{color:var(--text-main);background:rgba(255,255,255,0.04)}
+.step-mode-btn.active{
+  background:rgba(56,189,248,0.18);
+  border-color:rgba(56,189,248,0.5);
+  color:var(--accent);
+}
+.step-mode-hint{
+  font-family:var(--font-mono);
+  font-size:9.5px;
+  color:#94a3b8;
+  white-space:nowrap;
+}
+
+.floating-tf-hud{
+  position:absolute;
+  top:52px;
+  right:10px;
+  width:282px;
+  max-width:calc(100vw - 20px);
+  background:rgba(17,24,39,0.96);
+  backdrop-filter:blur(10px);
+  border:1px solid rgba(56,189,248,0.55);
+  border-radius:10px;
+  padding:9px;
+  display:none;
+  flex-direction:column;
+  gap:7px;
+  box-shadow:0 12px 32px rgba(0,0,0,0.72);
+  z-index:35;
+}
 .floating-tf-hud.show{display:flex}
 .floating-tf-hud input[type="range"]{width:100%;height:20px;accent-color:var(--accent);cursor:pointer}
-.tf-sync-badge{font-family:var(--font-mono);font-size:9.5px;font-weight:800;padding:2px 6px;border-radius:4px;background:rgba(16,185,129,0.18);color:#34d399;border:1px solid rgba(16,185,129,0.4)}
+.tf-sync-badge{
+  font-family:var(--font-mono);
+  font-size:9.5px;
+  font-weight:800;
+  padding:2px 6px;
+  border-radius:4px;
+  background:rgba(16,185,129,0.18);
+  color:#34d399;
+  border:1px solid rgba(16,185,129,0.4);
+}
 
-.modal-backdrop{position:fixed;inset:0;background-color:rgba(5,8,15,0.78);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;padding:12px;z-index:90}
+.modal-backdrop{
+  position:fixed;
+  inset:0;
+  background-color:rgba(5,8,15,0.78);
+  backdrop-filter:blur(4px);
+  display:none;
+  align-items:center;
+  justify-content:center;
+  padding:12px;
+  z-index:90;
+}
 .modal-backdrop.show{display:flex}
 #assetExplorerModal{z-index:110}
-.modal-box{width:100%;max-width:440px;background-color:var(--bg-panel);border:1px solid var(--border);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:10px;box-shadow:0 24px 60px rgba(0,0,0,0.85)}
+.modal-box{
+  width:100%;
+  max-width:440px;
+  background-color:var(--bg-panel);
+  border:1px solid var(--border);
+  border-radius:12px;
+  padding:16px;
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+  box-shadow:0 24px 60px rgba(0,0,0,0.85);
+}
 .modal-header{display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:800}
 .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
-.field{display:flex;flex-direction:column;gap:4px}.field label{font-size:10.5px;font-weight:600;color:var(--text-muted)}.field input,.field select{width:100%;height:32px;background-color:var(--bg-input);border:1px solid var(--border);border-radius:6px;color:var(--text-main);font-size:11.5px;padding:0 8px;outline:none;font-family:var(--font-mono)}
+.field{display:flex;flex-direction:column;gap:4px}
+.field label{font-size:10px;font-weight:600;color:var(--text-muted)}
+.field input,.field select{
+  width:100%;
+  height:32px;
+  background-color:var(--bg-input);
+  border:1px solid var(--border);
+  border-radius:6px;
+  color:var(--text-main);
+  font-size:11.5px;
+  padding:0 8px;
+  outline:none;
+  font-family:var(--font-mono);
+}
 .field select{font-family:var(--font-sans)}
 .saved-list{max-height:200px;overflow-y:auto;display:flex;flex-direction:column;gap:6px}
-.saved-item{display:flex;align-items:center;justify-content:space-between;gap:8px;background-color:var(--bg-card);border:1px solid var(--border);border-radius:7px;padding:7px 9px}
-.spec-box{background-color:var(--bg-input);border:1px dashed var(--border);border-radius:6px;padding:7px 9px;font-family:var(--font-mono);font-size:10.5px;color:#cbd5e1;line-height:1.45}
+.saved-item{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  background-color:var(--bg-card);
+  border:1px solid var(--border);
+  border-radius:7px;
+  padding:7px 9px;
+}
+.spec-box{
+  background-color:var(--bg-input);
+  border:1px dashed var(--border);
+  border-radius:6px;
+  padding:7px 9px;
+  font-family:var(--font-mono);
+  font-size:10.5px;
+  color:#cbd5e1;
+  line-height:1.45;
+}
 
 /* MODAL CEK 3D KOMPONEN & PUSH GLB KE GITHUB PAGES */
-.calib-modal{width:100%;max-width:850px;background:var(--bg-panel);border:1px solid var(--border);border-radius:12px;box-shadow:0 24px 60px rgba(0,0,0,0.8);display:flex;flex-direction:column;overflow:hidden;height:92vh;max-height:92vh}
-.calib-head{padding:10px 14px;background:#0e1422;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;font-size:13.5px;font-weight:800;gap:8px;flex-shrink:0}
-.calib-body{display:grid;grid-template-columns:1.05fr 1.15fr;gap:12px;padding:12px;flex:1;min-height:0;overflow:hidden}
-.calib-preview-wrap{position:relative;background:#080c14;border:1px solid var(--border);border-radius:8px;min-height:240px;height:100%;display:flex;flex-direction:column;overflow:hidden;flex-shrink:0}
+.calib-modal{
+  width:100%;
+  max-width:860px;
+  background:var(--bg-panel);
+  border:1px solid var(--border);
+  border-radius:12px;
+  box-shadow:0 24px 60px rgba(0,0,0,0.8);
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+  height:92vh;
+  max-height:92vh;
+}
+.calib-head{
+  padding:10px 14px;
+  background:#0e1422;
+  border-bottom:1px solid var(--border);
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  font-size:13.5px;
+  font-weight:800;
+  gap:8px;
+  flex-shrink:0;
+}
+.calib-body{
+  display:grid;
+  grid-template-columns:1.05fr 1.15fr;
+  gap:12px;
+  padding:12px;
+  flex:1;
+  min-height:0;
+  overflow:hidden;
+}
+.calib-preview-wrap{
+  position:relative;
+  background:#080c14;
+  border:1px solid var(--border);
+  border-radius:8px;
+  min-height:240px;
+  height:100%;
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+  flex-shrink:0;
+}
 canvas#calibCanvas{width:100%;height:100%;flex:1;min-height:0;display:block;cursor:grab;touch-action:none}
 canvas#calibCanvas:active{cursor:grabbing}
-.calib-top-pill{position:absolute;top:7px;left:7px;background:rgba(11,15,25,0.84);backdrop-filter:blur(6px);border:1px solid rgba(56,189,248,0.42);border-radius:6px;padding:3px 8px;font-family:var(--font-mono);font-size:10px;font-weight:700;color:#7dd3fc;pointer-events:none;z-index:2}
-.calib-badge-info{background:#0b111e;border-top:1px solid var(--border);padding:5px 8px;font-family:var(--font-mono);font-size:10px;color:#94a3b8;line-height:1.35;flex-shrink:0}
-.calib-controls{display:flex;flex-direction:column;gap:8px;overflow-y:auto;min-height:0;padding-right:3px;overscroll-behavior:contain}
-.calib-controls::-webkit-scrollbar{width:5px}.calib-controls::-webkit-scrollbar-thumb{background:#334155;border-radius:4px}
-.c-group{background:var(--bg-card);border:1px solid var(--border);border-radius:8px;padding:9px;display:flex;flex-direction:column;gap:7px;flex-shrink:0}
-.c-title{font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:0.4px;color:var(--accent);display:flex;justify-content:space-between;align-items:center;gap:6px}
+.calib-top-pill{
+  position:absolute;
+  top:7px;
+  left:7px;
+  background:rgba(11,15,25,0.84);
+  backdrop-filter:blur(6px);
+  border:1px solid rgba(56,189,248,0.42);
+  border-radius:6px;
+  padding:3px 8px;
+  font-family:var(--font-mono);
+  font-size:10px;
+  font-weight:700;
+  color:#7dd3fc;
+  pointer-events:none;
+  z-index:2;
+}
+.calib-axis-legend{
+  position:absolute;
+  bottom:34px;
+  left:7px;
+  background:rgba(11,15,25,0.82);
+  border:1px solid var(--border);
+  border-radius:5px;
+  padding:2px 6px;
+  font-family:var(--font-mono);
+  font-size:9px;
+  color:#cbd5e1;
+  pointer-events:none;
+  z-index:2;
+}
+.calib-badge-info{
+  background:#0b111e;
+  border-top:1px solid var(--border);
+  padding:5px 8px;
+  font-family:var(--font-mono);
+  font-size:10px;
+  color:#94a3b8;
+  line-height:1.35;
+  flex-shrink:0;
+}
+.calib-controls{
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+  overflow-y:auto;
+  min-height:0;
+  padding-right:3px;
+  overscroll-behavior:contain;
+}
+.calib-controls::-webkit-scrollbar{width:5px}
+.calib-controls::-webkit-scrollbar-thumb{background:#334155;border-radius:4px}
+.c-group{
+  background:var(--bg-card);
+  border:1px solid var(--border);
+  border-radius:8px;
+  padding:9px;
+  display:flex;
+  flex-direction:column;
+  gap:7px;
+  flex-shrink:0;
+}
+.c-title{
+  font-size:10.5px;
+  font-weight:800;
+  text-transform:uppercase;
+  letter-spacing:0.4px;
+  color:var(--accent);
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:6px;
+}
 .c-row-2{display:grid;grid-template-columns:1fr 1fr;gap:7px}
 .c-row-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
 .c-field{display:flex;flex-direction:column;gap:3px}
-.c-field label{font-size:10.5px;font-weight:600;color:var(--text-muted)}
-.c-field select,.c-field input{width:100%;height:32px;background:#090d16;border:1px solid var(--border);border-radius:6px;color:var(--text-main);font-family:var(--font-mono);font-size:11.5px;padding:0 7px;outline:none}
+.c-field label{font-size:10px;font-weight:600;color:var(--text-muted)}
+.c-field select,.c-field input{
+  width:100%;
+  height:32px;
+  background:#090d16;
+  border:1px solid var(--border);
+  border-radius:6px;
+  color:var(--text-main);
+  font-family:var(--font-mono);
+  font-size:11.5px;
+  padding:0 7px;
+  outline:none;
+}
 .c-field select{font-family:var(--font-sans)}
 .c-field input:focus,.c-field select:focus{border-color:var(--accent)}
-.c-rot-btns{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
-.c-mini-btn{height:28px;background:#1e293b;border:1px solid var(--border);border-radius:5px;color:var(--text-main);font-size:11px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:4px}
+.c-mini-btn{
+  height:28px;
+  background:#1e293b;
+  border:1px solid var(--border);
+  border-radius:5px;
+  color:var(--text-main);
+  font-size:11px;
+  font-weight:700;
+  cursor:pointer;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:4px;
+}
 .c-mini-btn:hover{background:#334155;border-color:var(--accent)}
-.gh-sync-box{background:rgba(56,189,248,0.08);border:1px solid rgba(56,189,248,0.35);border-radius:7px;padding:8px;display:flex;flex-direction:column;gap:6px;flex-shrink:0}
+.gh-sync-box{
+  background:rgba(56,189,248,0.08);
+  border:1px solid rgba(56,189,248,0.35);
+  border-radius:7px;
+  padding:8px;
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+  flex-shrink:0;
+}
 .asset-save-note{font-size:10px;color:#bae6fd;line-height:1.45}
-.asset-save-note code{background:rgba(0,0,0,0.35);padding:1px 4px;border-radius:3px;font-family:var(--font-mono);color:#38bdf8}
-.calib-foot{padding:10px 14px;background:#0e1422;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;flex-shrink:0}
+.asset-save-note code{
+  background:rgba(0,0,0,0.35);
+  padding:1px 4px;
+  border-radius:3px;
+  font-family:var(--font-mono);
+  color:#38bdf8;
+}
+.calib-foot{
+  padding:10px 14px;
+  background:#0e1422;
+  border-top:1px solid var(--border);
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  flex-wrap:wrap;
+  flex-shrink:0;
+}
 
 @media (max-width:767px){
   .calib-modal{height:94dvh;max-height:94dvh}
@@ -127,7 +763,23 @@ canvas#calibCanvas:active{cursor:grabbing}
   .calib-controls{flex:1;min-height:0;overflow-y:auto;padding-bottom:16px}
 }
 
-#toast{position:fixed;top:58px;right:12px;background-color:#0284c7;color:#ffffff;padding:8px 14px;border-radius:7px;font-size:11.5px;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,0.55);opacity:0;transform:translateY(-10px);pointer-events:none;transition:all 0.2s ease;z-index:130}
+#toast{
+  position:fixed;
+  top:58px;
+  right:12px;
+  background-color:#0284c7;
+  color:#ffffff;
+  padding:8px 14px;
+  border-radius:7px;
+  font-size:11.5px;
+  font-weight:700;
+  box-shadow:0 8px 24px rgba(0,0,0,0.55);
+  opacity:0;
+  transform:translateY(-10px);
+  pointer-events:none;
+  transition:all 0.2s ease;
+  z-index:130;
+}
 #toast.show{opacity:1;transform:translateY(0)}
 </style>
 </head>
@@ -222,25 +874,58 @@ canvas#calibCanvas:active{cursor:grabbing}
     </div>
   </div>
 
-  <!-- FLOATING QUICK TRANSFORM HUD WHEN COMPONENT IS CLICKED IN 3D -->
+  <!-- FLOATING QUICK TRANSFORM HUD (STEPPER −/+ PRESS-AND-HOLD + DRO READONLY) -->
   <div class="floating-tf-hud" id="floatingTfHud">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:4px;">
       <span id="hudTfTitle" style="font-size:11px;font-weight:800;color:var(--accent);">⚙️ Dinamo</span>
       <span id="hudTfCountBadge" class="tf-sync-badge">4× Kembaran</span>
       <button type="button" style="background:none;border:none;color:#94a3b8;font-weight:800;cursor:pointer;" onclick="closeFloatingTfHud()">✕</button>
     </div>
+
+    <!-- Pemilih Step di HUD -->
+    <div class="step-mode-bar" style="padding:3px 5px;">
+      <div class="step-mode-pills">
+        <button type="button" class="step-mode-btn" data-step-preset="fine" onclick="setStepPreset('fine')">Halus</button>
+        <button type="button" class="step-mode-btn active" data-step-preset="normal" onclick="setStepPreset('normal')">Normal</button>
+        <button type="button" class="step-mode-btn" data-step-preset="coarse" onclick="setStepPreset('coarse')">Cepat</button>
+      </div>
+    </div>
+
     <div style="font-size:10px;color:var(--text-muted);display:flex;justify-content:space-between;">
       <span>Skala Seragam</span>
       <strong id="hudTfScaleVal" style="color:#fff;font-family:var(--font-mono);">100%</strong>
     </div>
     <input type="range" id="hudTfScaleSlider" min="0.25" max="2.5" step="0.05" value="1" oninput="setSlotTransformProp(activeEditSlot,'scale',parseFloat(this.value))">
+
     <div class="grid-3">
-      <div class="field"><label>Pos X</label><input type="number" id="hudTfPosX" step="0.5" value="0" oninput="setSlotTransformProp(activeEditSlot,'px',parseFloat(this.value)||0)"></div>
-      <div class="field"><label>Pos Y</label><input type="number" id="hudTfPosY" step="0.5" value="0" oninput="setSlotTransformProp(activeEditSlot,'py',parseFloat(this.value)||0)"></div>
-      <div class="field"><label>Pos Z</label><input type="number" id="hudTfPosZ" step="0.5" value="0" oninput="setSlotTransformProp(activeEditSlot,'pz',parseFloat(this.value)||0)"></div>
+      <div class="field">
+        <label>Offset X (mm)</label>
+        <div class="stepper-wrap">
+          <button type="button" class="step-btn" data-hold-prop="px" data-hold-dir="-1">−</button>
+          <input type="text" id="hudTfPosX" class="dro-input" readonly value="0.0" data-dro-prop="px" title="Ketuk 2× untuk ketik manual">
+          <button type="button" class="step-btn" data-hold-prop="px" data-hold-dir="1">+</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>Offset Y (mm)</label>
+        <div class="stepper-wrap">
+          <button type="button" class="step-btn" data-hold-prop="py" data-hold-dir="-1">−</button>
+          <input type="text" id="hudTfPosY" class="dro-input" readonly value="0.0" data-dro-prop="py" title="Ketuk 2× untuk ketik manual">
+          <button type="button" class="step-btn" data-hold-prop="py" data-hold-dir="1">+</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>Offset Z (mm)</label>
+        <div class="stepper-wrap">
+          <button type="button" class="step-btn" data-hold-prop="pz" data-hold-dir="-1">−</button>
+          <input type="text" id="hudTfPosZ" class="dro-input" readonly value="0.0" data-dro-prop="pz" title="Ketuk 2× untuk ketik manual">
+          <button type="button" class="step-btn" data-hold-prop="pz" data-hold-dir="1">+</button>
+        </div>
+      </div>
     </div>
+
     <div class="grid-2">
-      <button type="button" class="hdr-btn" style="height:26px;font-size:10px;" onclick="rotateSlotAxis(activeEditSlot,'ry',90)">🔄 Putar 90°</button>
+      <button type="button" class="hdr-btn" style="height:26px;font-size:10px;" onclick="rotateSlotAxis(activeEditSlot,'rz',90)">🔄 Putar Z +90°</button>
       <button type="button" class="hdr-btn primary" style="height:26px;font-size:10px;" onclick="openCalibModal(activeEditSlot)">🎛️ Cek &amp; Push GLB</button>
     </div>
   </div>
@@ -345,10 +1030,13 @@ canvas#calibCanvas:active{cursor:grabbing}
 
     <div class="calib-body">
       <div class="calib-preview-wrap">
-        <div class="calib-top-pill" id="calibRefPill">REF: 52.0 × 25.0 × 25.0 mm</div>
+        <div class="calib-top-pill" id="calibRefPill">REF (X×Y×Z): 52.0 × 25.0 × 25.0 mm</div>
         <canvas id="calibCanvas"></canvas>
+        <div class="calib-axis-legend">
+          <span style="color:#f87171;">■ X: Sumbu Komponen</span> • <span style="color:#4ade80;">■ Y: Dpn/Blkg</span> • <span style="color:#60a5fa;">■ Z: Ketinggian</span>
+        </div>
         <div class="calib-badge-info" id="calibDimNote">
-          Kotak Biru: <b>Body Motor 52 × 25 × 25 mm</b> • Sesuaikan Rotasi, Skala &amp; Offset agar pas di dalam kotak.
+          Kotak Biru: <b>Body Motor 52 × 25 × 25 mm</b> • Tahan tombol −/+ untuk geser kontinu.
         </div>
       </div>
 
@@ -389,38 +1077,102 @@ canvas#calibCanvas:active{cursor:grabbing}
               <button type="button" class="c-mini-btn" style="height:24px;padding:0 8px;" onclick="resetSlotTransform(activeEditSlot)">↺ Reset</button>
             </div>
           </div>
+
+          <!-- PEMILIH LANGKAH (STEP SELECTOR: HALUS / NORMAL / CEPAT) -->
+          <div class="step-mode-bar">
+            <div class="step-mode-pills">
+              <button type="button" class="step-mode-btn" data-step-preset="fine" onclick="setStepPreset('fine')">Halus</button>
+              <button type="button" class="step-mode-btn active" data-step-preset="normal" onclick="setStepPreset('normal')">Normal</button>
+              <button type="button" class="step-mode-btn" data-step-preset="coarse" onclick="setStepPreset('coarse')">Cepat</button>
+            </div>
+            <span class="step-mode-hint" id="stepModeHintText">15° | 0.05× | 0.5mm</span>
+          </div>
+
+          <!-- BARIS ROTASI DENGAN STEPPER −/+ PRESS-AND-HOLD & DRO READ-ONLY -->
           <div class="c-row-3">
             <div class="c-field">
-              <label>Rotate X (°)</label>
-              <div style="display:flex;gap:4px;">
-                <input type="number" id="modalTfRotX" step="15" value="0" oninput="setSlotTransformProp(activeEditSlot,'rx',parseFloat(this.value)||0)">
-                <button type="button" class="c-mini-btn" style="height:32px;padding:0 6px;flex-shrink:0;" onclick="rotateSlotAxis(activeEditSlot,'rx',90)" title="Putar X +90°">+90°</button>
+              <label>Rotate X (Sumbu °)</label>
+              <div class="stepper-wrap">
+                <button type="button" class="step-btn" data-hold-prop="rx" data-hold-dir="-1">−</button>
+                <input type="text" id="modalTfRotX" class="dro-input" readonly value="0°" data-dro-prop="rx" title="Ketuk 2× untuk ketik manual">
+                <button type="button" class="step-btn" data-hold-prop="rx" data-hold-dir="1">+</button>
               </div>
             </div>
             <div class="c-field">
-              <label>Rotate Y (°)</label>
-              <div style="display:flex;gap:4px;">
-                <input type="number" id="modalTfRotY" step="15" value="0" oninput="setSlotTransformProp(activeEditSlot,'ry',parseFloat(this.value)||0)">
-                <button type="button" class="c-mini-btn" style="height:32px;padding:0 6px;flex-shrink:0;" onclick="rotateSlotAxis(activeEditSlot,'ry',90)" title="Putar Y +90°">+90°</button>
+              <label>Rotate Y (Dpn/Blkg °)</label>
+              <div class="stepper-wrap">
+                <button type="button" class="step-btn" data-hold-prop="ry" data-hold-dir="-1">−</button>
+                <input type="text" id="modalTfRotY" class="dro-input" readonly value="0°" data-dro-prop="ry" title="Ketuk 2× untuk ketik manual">
+                <button type="button" class="step-btn" data-hold-prop="ry" data-hold-dir="1">+</button>
               </div>
             </div>
             <div class="c-field">
-              <label>Rotate Z (°)</label>
-              <div style="display:flex;gap:4px;">
-                <input type="number" id="modalTfRotZ" step="15" value="0" oninput="setSlotTransformProp(activeEditSlot,'rz',parseFloat(this.value)||0)">
-                <button type="button" class="c-mini-btn" style="height:32px;padding:0 6px;flex-shrink:0;" onclick="rotateSlotAxis(activeEditSlot,'rz',90)" title="Putar Z +90°">+90°</button>
+              <label>Rotate Z (Tinggi °)</label>
+              <div class="stepper-wrap">
+                <button type="button" class="step-btn" data-hold-prop="rz" data-hold-dir="-1">−</button>
+                <input type="text" id="modalTfRotZ" class="dro-input" readonly value="0°" data-dro-prop="rz" title="Ketuk 2× untuk ketik manual">
+                <button type="button" class="step-btn" data-hold-prop="rz" data-hold-dir="1">+</button>
               </div>
             </div>
           </div>
+
+          <!-- BARIS SKALA DENGAN STEPPER −/+ PRESS-AND-HOLD & DRO READ-ONLY -->
           <div class="c-row-3">
-            <div class="c-field"><label>Scale X</label><input type="text" inputmode="decimal" id="modalTfScaleX" value="1" placeholder="1.0" oninput="onScaleInputLive(activeEditSlot,'sx',this.value)" onblur="finalizeScaleInput(activeEditSlot,'sx',this)"></div>
-            <div class="c-field"><label>Scale Y</label><input type="text" inputmode="decimal" id="modalTfScaleY" value="1" placeholder="1.0" oninput="onScaleInputLive(activeEditSlot,'sy',this.value)" onblur="finalizeScaleInput(activeEditSlot,'sy',this)"></div>
-            <div class="c-field"><label>Scale Z</label><input type="text" inputmode="decimal" id="modalTfScaleZ" value="1" placeholder="1.0" oninput="onScaleInputLive(activeEditSlot,'sz',this.value)" onblur="finalizeScaleInput(activeEditSlot,'sz',this)"></div>
+            <div class="c-field">
+              <label>Scale X (Sumbu)</label>
+              <div class="stepper-wrap">
+                <button type="button" class="step-btn" data-hold-prop="sx" data-hold-dir="-1">−</button>
+                <input type="text" id="modalTfScaleX" class="dro-input" readonly value="1.00" data-dro-prop="sx" title="Ketuk 2× untuk ketik manual">
+                <button type="button" class="step-btn" data-hold-prop="sx" data-hold-dir="1">+</button>
+              </div>
+            </div>
+            <div class="c-field">
+              <label>Scale Y (Dpn/Blkg)</label>
+              <div class="stepper-wrap">
+                <button type="button" class="step-btn" data-hold-prop="sy" data-hold-dir="-1">−</button>
+                <input type="text" id="modalTfScaleY" class="dro-input" readonly value="1.00" data-dro-prop="sy" title="Ketuk 2× untuk ketik manual">
+                <button type="button" class="step-btn" data-hold-prop="sy" data-hold-dir="1">+</button>
+              </div>
+            </div>
+            <div class="c-field">
+              <label>Scale Z (Tinggi)</label>
+              <div class="stepper-wrap">
+                <button type="button" class="step-btn" data-hold-prop="sz" data-hold-dir="-1">−</button>
+                <input type="text" id="modalTfScaleZ" class="dro-input" readonly value="1.00" data-dro-prop="sz" title="Ketuk 2× untuk ketik manual">
+                <button type="button" class="step-btn" data-hold-prop="sz" data-hold-dir="1">+</button>
+              </div>
+            </div>
           </div>
+
+          <!-- BARIS OFFSET DENGAN STEPPER −/+ PRESS-AND-HOLD & DRO READ-ONLY -->
           <div class="c-row-3">
-            <div class="c-field"><label>Offset X (mm)</label><input type="number" id="modalTfPosX" step="0.5" value="0" oninput="setSlotTransformProp(activeEditSlot,'px',parseFloat(this.value)||0)"></div>
-            <div class="c-field"><label>Offset Y (mm)</label><input type="number" id="modalTfPosY" step="0.5" value="0" oninput="setSlotTransformProp(activeEditSlot,'py',parseFloat(this.value)||0)"></div>
-            <div class="c-field"><label>Offset Z (mm)</label><input type="number" id="modalTfPosZ" step="0.5" value="0" oninput="setSlotTransformProp(activeEditSlot,'pz',parseFloat(this.value)||0)"></div>
+            <div class="c-field">
+              <label>Offset X (Sumbu mm)</label>
+              <div class="stepper-wrap">
+                <button type="button" class="step-btn" data-hold-prop="px" data-hold-dir="-1">−</button>
+                <input type="text" id="modalTfPosX" class="dro-input" readonly value="0.0" data-dro-prop="px" title="Ketuk 2× untuk ketik manual">
+                <button type="button" class="step-btn" data-hold-prop="px" data-hold-dir="1">+</button>
+              </div>
+            </div>
+            <div class="c-field">
+              <label>Offset Y (Dpn/Blkg mm)</label>
+              <div class="stepper-wrap">
+                <button type="button" class="step-btn" data-hold-prop="py" data-hold-dir="-1">−</button>
+                <input type="text" id="modalTfPosY" class="dro-input" readonly value="0.0" data-dro-prop="py" title="Ketuk 2× untuk ketik manual">
+                <button type="button" class="step-btn" data-hold-prop="py" data-hold-dir="1">+</button>
+              </div>
+            </div>
+            <div class="c-field">
+              <label>Offset Z (Tinggi mm)</label>
+              <div class="stepper-wrap">
+                <button type="button" class="step-btn" data-hold-prop="pz" data-hold-dir="-1">−</button>
+                <input type="text" id="modalTfPosZ" class="dro-input" readonly value="0.0" data-dro-prop="pz" title="Ketuk 2× untuk ketik manual">
+                <button type="button" class="step-btn" data-hold-prop="pz" data-hold-dir="1">+</button>
+              </div>
+            </div>
+          </div>
+          <div style="font-size:9.5px;color:var(--text-muted);text-align:center;">
+            💡 Tahan tombol <b>−</b> / <b>+</b> (&gt;0.35 dtk) untuk geser kontinu • Ketuk 2× kotak angka untuk ketik manual
           </div>
         </div>
 
@@ -466,13 +1218,80 @@ canvas#calibCanvas:active{cursor:grabbing}
 <script src="https://cdn.jsdelivr.net/npm/occt-import-js@0.0.12/dist/occt-import-js.js"></script>
 <script>
 const STORAGE_LAST_KEY = "robocad2d_last_active_v1",
-STORAGE_CLOUD_CFG_KEY = "robocad2d_cloud_cfg_v1",
-STORAGE_CALIB_CFG_KEY = "robocad3d_calib_profiles_v1",
-$ = id => document.getElementById(id);
+      STORAGE_CLOUD_CFG_KEY = "robocad2d_cloud_cfg_v1",
+      STORAGE_CALIB_CFG_KEY = "robocad3d_calib_profiles_v1",
+      $ = id => document.getElementById(id);
 
-const opts = { chassis: true, walls: true, wheels: true, motors: true, elec: true, hardware: true, wire: true, grid: true, spin: false };
-let currentMatKey = "acrylic", customAcrylicHex = "#0ea5e9", wallColorMode = "sync", customWallHex3D = "#10b981", wallTranslucent3D = true, explodeDist = 0, loadedDesign = null;
+const opts = {
+  chassis: true,
+  walls: true,
+  wheels: true,
+  motors: true,
+  elec: true,
+  hardware: true,
+  wire: true,
+  grid: true,
+  spin: false
+};
 
+let currentMatKey = "acrylic",
+    customAcrylicHex = "#0ea5e9",
+    wallColorMode = "sync",
+    customWallHex3D = "#10b981",
+    wallTranslucent3D = true,
+    explodeDist = 0,
+    loadedDesign = null;
+
+/* ============================================================================
+   PEMILIH LANGKAH (STEP SELECTOR: HALUS / NORMAL / CEPAT) & PRESS-AND-HOLD
+   ============================================================================ */
+const STEP_PRESETS = {
+  fine:   { rot: 1,  scale: 0.01, offset: 0.1, label: "1° | 0.01× | 0.1mm" },
+  normal: { rot: 15, scale: 0.05, offset: 0.5, label: "15° | 0.05× | 0.5mm" },
+  coarse: { rot: 45, scale: 0.10, offset: 2.0, label: "45° | 0.10× | 2.0mm" }
+};
+let activeStepPreset = "normal";
+
+function setStepPreset(presetKey) {
+  if (!STEP_PRESETS[presetKey]) return;
+  activeStepPreset = presetKey;
+  document.querySelectorAll(".step-mode-btn").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.stepPreset === presetKey);
+  });
+  const hint = $("stepModeHintText");
+  if (hint) hint.textContent = STEP_PRESETS[presetKey].label;
+}
+
+function getStepAmountForProp(prop) {
+  const cfg = STEP_PRESETS[activeStepPreset] || STEP_PRESETS.normal;
+  if (prop === "rx" || prop === "ry" || prop === "rz") return cfg.rot;
+  if (prop === "sx" || prop === "sy" || prop === "sz") return cfg.scale;
+  return cfg.offset;
+}
+
+function applyStepDelta(prop, dir) {
+  const tf = slotTransforms[activeEditSlot];
+  if (!tf) return;
+  const step = getStepAmountForProp(prop);
+  const cur = Number(tf[prop]) || (prop.startsWith("s") ? 1 : 0);
+  if (prop === "rx" || prop === "ry" || prop === "rz") {
+    const next = Math.round((cur + dir * step) * 10) / 10;
+    setSlotTransformProp(activeEditSlot, prop, ((next % 360) + 360) % 360);
+  } else if (prop === "sx" || prop === "sy" || prop === "sz") {
+    const next = Math.max(0.05, Math.min(10, +(cur + dir * step).toFixed(3)));
+    setSlotTransformProp(activeEditSlot, prop, next);
+  } else {
+    const next = +(cur + dir * step).toFixed(2);
+    setSlotTransformProp(activeEditSlot, prop, next);
+  }
+}
+
+/* ============================================================================
+   KOORDINAT STANDAR MEKANIK & CAD:
+   - X : Searah sumbu komponen / lebar kiri-kanan (mm)
+   - Y : Searah panjang depan-belakang sasis (mm)
+   - Z : Sumbu ketinggian vertikal dari lantai/permukaan chasis (mm)
+   ============================================================================ */
 const customPartModels = {};
 const slotTransforms = {
   wheel:   { scale: 1, sx: 1, sy: 1, sz: 1, px: 0, py: 0, pz: 0, rx: 0, ry: 0, rz: 0 },
@@ -482,19 +1301,26 @@ const slotTransforms = {
   driver:  { scale: 1, sx: 1, sy: 1, sz: 1, px: 0, py: 0, pz: 0, rx: 0, ry: 0, rz: 0 },
   reg:     { scale: 1, sx: 1, sy: 1, sz: 1, px: 0, py: 0, pz: 0, rx: 0, ry: 0, rz: 0 }
 };
+
 const slotBaseDimensions = {
-  wheel: { x: 19, y: 48, z: 48 },
-  motor: { x: 52, y: 25, z: 25 },
-  battery: { x: 42, y: 18, z: 70 },
-  mcu: { x: 28, y: 8, z: 52 },
-  driver: { x: 21, y: 8, z: 21 },
-  reg: { x: 17, y: 8, z: 36 }
+  wheel:   { x: 19, y: 48, z: 48 },
+  motor:   { x: 52, y: 25, z: 25 },
+  battery: { x: 42, y: 70, z: 18 },
+  mcu:     { x: 28, y: 52, z: 8 },
+  driver:  { x: 21, y: 21, z: 8 },
+  reg:     { x: 17, y: 36, z: 8 }
 };
-let activeEditSlot = "motor", activeUploadSlot = null, occtInstancePromise = null;
+
+let activeEditSlot = "motor",
+    activeUploadSlot = null,
+    occtInstancePromise = null;
 
 function persistCalibProfiles() {
-  try { localStorage.setItem(STORAGE_CALIB_CFG_KEY, JSON.stringify(slotTransforms)); } catch (e) {}
+  try {
+    localStorage.setItem(STORAGE_CALIB_CFG_KEY, JSON.stringify(slotTransforms));
+  } catch (e) {}
 }
+
 function loadPersistedCalibProfiles() {
   try {
     const raw = localStorage.getItem(STORAGE_CALIB_CFG_KEY);
@@ -507,7 +1333,12 @@ function loadPersistedCalibProfiles() {
 }
 loadPersistedCalibProfiles();
 
-const container = $("viewport3D"), canvas = $("glCanvas");
+/* ============================================================================
+   INISIALISASI SCENE, KAMERA, PENCAHAYAAN & RENDERER THREE.JS
+   ============================================================================ */
+const container = $("viewport3D"),
+      canvas = $("glCanvas");
+
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.shadowMap.enabled = true;
@@ -520,7 +1351,13 @@ scene.background = new THREE.Color(0x070b14);
 scene.fog = new THREE.FogExp2(0x070b14, 0.0014);
 
 const camera = new THREE.PerspectiveCamera(42, 1, 1, 2200);
-const camState = { target: new THREE.Vector3(0, 14, 0), radius: 290, theta: Math.PI * 0.24, phi: Math.PI * 0.34 };
+const camState = {
+  target: new THREE.Vector3(0, 14, 0),
+  radius: 290,
+  theta: Math.PI * 0.24,
+  phi: Math.PI * 0.34
+};
+
 function updateCameraTransform() {
   camState.phi = Math.max(0.06, Math.min(Math.PI * 0.49, camState.phi));
   camState.radius = Math.max(65, Math.min(950, camState.radius));
@@ -565,13 +1402,18 @@ function setStudioLightIntensity(pctVal) {
 
 const gridHelper = new THREE.GridHelper(460, 46, 0x1e3a5f, 0x111827);
 scene.add(gridHelper);
-const groundShadow = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), new THREE.ShadowMaterial({ opacity: 0.36 }));
+
+const groundShadow = new THREE.Mesh(
+  new THREE.PlaneGeometry(600, 600),
+  new THREE.ShadowMaterial({ opacity: 0.36 })
+);
 groundShadow.rotation.x = -Math.PI / 2;
 groundShadow.receiveShadow = true;
 scene.add(groundShadow);
 
 const robotGroup = new THREE.Group();
 scene.add(robotGroup);
+
 const layerGroups = {
   chassis: new THREE.Group(),
   walls: new THREE.Group(),
@@ -592,7 +1434,10 @@ function clearGroup(g) {
 }
 
 function addWireframeOverlay(mesh, colorHex = 0x38bdf8, opacity = 0.35) {
-  const edges = new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry, 25), new THREE.LineBasicMaterial({ color: colorHex, transparent: true, opacity }));
+  const edges = new THREE.LineSegments(
+    new THREE.EdgesGeometry(mesh.geometry, 25),
+    new THREE.LineBasicMaterial({ color: colorHex, transparent: true, opacity })
+  );
   edges.position.copy(mesh.position);
   edges.rotation.copy(mesh.rotation);
   edges.scale.copy(mesh.scale);
@@ -600,25 +1445,35 @@ function addWireframeOverlay(mesh, colorHex = 0x38bdf8, opacity = 0.35) {
 }
 
 function getChassisMaterial3D(matKey) {
-  if (matKey === "carbon") return new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.48, metalness: 0.35 });
-  if (matKey === "fr4") return new THREE.MeshStandardMaterial({ color: 0x065f46, roughness: 0.62, metalness: 0.12 });
-  if (matKey === "alu") return new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.38, metalness: 0.65 });
-  return new THREE.MeshPhysicalMaterial({ color: new THREE.Color(customAcrylicHex), roughness: 0.28, metalness: 0.04, transparent: true, opacity: 0.84, clearcoat: 0.45, clearcoatRoughness: 0.25 });
+  if (matKey === "carbon") {
+    return new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.48, metalness: 0.35 });
+  }
+  if (matKey === "fr4") {
+    return new THREE.MeshStandardMaterial({ color: 0x065f46, roughness: 0.62, metalness: 0.12 });
+  }
+  if (matKey === "alu") {
+    return new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.38, metalness: 0.65 });
+  }
+  return new THREE.MeshPhysicalMaterial({
+    color: new THREE.Color(customAcrylicHex),
+    roughness: 0.28,
+    metalness: 0.04,
+    transparent: true,
+    opacity: 0.84,
+    clearcoat: 0.45,
+    clearcoatRoughness: 0.25
+  });
 }
 
-/* ============================================================================
-   EKSTRUSI PLAT SASIS: PERMUKAAN ATAS (TOP) BERADA TEPAT DI Y = 0 LOKAL,
-   DAN KETEBALAN PLAT KE ARAH BAWAH (-thickness) AGAR MUDAH SEJAJAR DENGAN BOTTOM DINAMO
-   ============================================================================ */
 function createExtrudedPlateMesh(outerPts, innerPolys, holes, thickness, mat) {
   const shape = new THREE.Shape();
-  outerPts.forEach((p, idx) => idx === 0 ? shape.moveTo(p.x, p.y) : shape.lineTo(p.x, p.y));
+  outerPts.forEach((p, idx) => (idx === 0 ? shape.moveTo(p.x, p.y) : shape.lineTo(p.x, p.y)));
   shape.closePath();
 
   (innerPolys || []).forEach(poly => {
     if (!poly || poly.length < 3) return;
     const hole = new THREE.Path();
-    poly.forEach((p, idx) => idx === 0 ? hole.moveTo(p.x, p.y) : hole.lineTo(p.x, p.y));
+    poly.forEach((p, idx) => (idx === 0 ? hole.moveTo(p.x, p.y) : hole.lineTo(p.x, p.y)));
     hole.closePath();
     shape.holes.push(hole);
   });
@@ -630,22 +1485,32 @@ function createExtrudedPlateMesh(outerPts, innerPolys, holes, thickness, mat) {
     shape.holes.push(c);
   });
 
-  const geo = new THREE.ExtrudeGeometry(shape, { depth: thickness, bevelEnabled: true, bevelThickness: 0.22, bevelSize: 0.18, bevelSegments: 2, curveSegments: 16 });
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: thickness,
+    bevelEnabled: true,
+    bevelThickness: 0.22,
+    bevelSize: 0.18,
+    bevelSegments: 2,
+    curveSegments: 16
+  });
   geo.rotateX(-Math.PI / 2);
-  // Geser geometri ke bawah sebesar thickness sehingga bagian atas (Top) tepat di Y = 0 lokal
   geo.translate(0, -thickness, 0);
+
   const mesh = new THREE.Mesh(geo, mat);
   mesh.castShadow = true;
   mesh.receiveShadow = true;
   return mesh;
 }
 
-const raycaster = new THREE.Raycaster(), tapNdc = new THREE.Vector2();
+const raycaster = new THREE.Raycaster(),
+      tapNdc = new THREE.Vector2();
+
 function inspectTappedPart(clientX, clientY) {
   const rect = canvas.getBoundingClientRect();
   tapNdc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
   tapNdc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
   raycaster.setFromCamera(tapNdc, camera);
+
   const hits = raycaster.intersectObjects(robotGroup.children, true);
   if (hits.length > 0) {
     let obj = hits[0].object;
@@ -669,23 +1534,55 @@ function inspectTappedPart(clientX, clientY) {
   }
   hideCompPopup();
 }
-function hideCompPopup() { $("compInfoPopup").classList.remove("show"); }
+
+function hideCompPopup() {
+  $("compInfoPopup").classList.remove("show");
+}
 
 function buildFallbackPolygons(inp) {
-  const W = parseFloat(inp.chassisWidth) || 165, L = parseFloat(inp.chassisLength) || 175, thick = parseFloat(inp.chassisThickness) || 3, hw = W / 2, hl = L / 2;
+  const W = parseFloat(inp.chassisWidth) || 165,
+        L = parseFloat(inp.chassisLength) || 175,
+        thick = parseFloat(inp.chassisThickness) || 3,
+        hw = W / 2,
+        hl = L / 2;
   const r = Math.min(parseFloat(inp.cornerRadius) || 12, hw * 0.4, hl * 0.4);
-  const outer = [{ x: -hw + r, y: -hl }, { x: hw - r, y: -hl }, { x: hw, y: -hl + r }, { x: hw, y: hl - r }, { x: hw - r, y: hl }, { x: -hw + r, y: hl }, { x: -hw, y: hl - r }, { x: -hw, y: -hl + r }];
-  const wheelDia = parseFloat(inp.wheelDia) || 48, wheelWidth = parseFloat(inp.wheelWidth) || 19, clear = parseFloat(inp.wheelClearance) || 3;
-  const inboard = (inp.wheelMountPos || "inboard") === "inboard", wellW = inboard ? (wheelWidth + clear * 2) : 0;
+  const outer = [
+    { x: -hw + r, y: -hl },
+    { x: hw - r, y: -hl },
+    { x: hw, y: -hl + r },
+    { x: hw, y: hl - r },
+    { x: hw - r, y: hl },
+    { x: -hw + r, y: hl },
+    { x: -hw, y: hl - r },
+    { x: -hw, y: -hl + r }
+  ];
+  const wheelDia = parseFloat(inp.wheelDia) || 48,
+        wheelWidth = parseFloat(inp.wheelWidth) || 19,
+        clear = parseFloat(inp.wheelClearance) || 3;
+  const inboard = (inp.wheelMountPos || "inboard") === "inboard",
+        wellW = inboard ? (wheelWidth + clear * 2) : 0;
   const axlesY = (inp.driveType || "4wd") === "4wd" ? [45, -45] : [-25];
   const wheelCenterX = inboard ? (hw - wellW + clear + wheelWidth / 2) : (hw + wheelWidth / 2 + 2.5);
   const shaftOffsetZ = 12.5;
   const deckTopZ = wheelDia / 2 - shaftOffsetZ;
+
   return {
-    outer, inner: [], holes: [], upper: null, verticalWalls: [],
+    outer,
+    inner: [],
+    holes: [],
+    upper: null,
+    verticalWalls: [],
     exactLayout: {
-      wheelCenterX, wheelCenterXByAxle: axlesY.map(() => wheelCenterX), axlesY, wellWidth: wellW,
-      tireElev: { axleCenterZ: wheelDia / 2, shaftOffsetAboveDeck: shaftOffsetZ, deckTopZ, groundClearance: deckTopZ - thick },
+      wheelCenterX,
+      wheelCenterXByAxle: axlesY.map(() => wheelCenterX),
+      axlesY,
+      wellWidth: wellW,
+      tireElev: {
+        axleCenterZ: wheelDia / 2,
+        shaftOffsetAboveDeck: shaftOffsetZ,
+        deckTopZ,
+        groundClearance: deckTopZ - thick
+      },
       motorBoxes: [],
       elecBoxes: [
         { key: "battery", cx: 0, cy: 24, w: 42, l: 70, deckLevel: "lower" },
@@ -704,7 +1601,7 @@ function getSlotInstanceCount(slotKey) {
   return 1;
 }
 
-function cloneCustomSlotMesh(slotKey, targetDims, label, alignBottom = false) {
+function cloneCustomSlotMesh(slotKey, cadDims, label, alignBottom = false) {
   const entry = customPartModels[slotKey];
   if (!entry || !entry.template) return null;
   const wrapper = new THREE.Group();
@@ -716,9 +1613,9 @@ function cloneCustomSlotMesh(slotKey, targetDims, label, alignBottom = false) {
   const ry = Math.max(0.001, entry.rawSize.y || 1);
   const rz = Math.max(0.001, entry.rawSize.z || 1);
 
-  const sx = targetDims.x / rx;
-  const sy = targetDims.y / ry;
-  const sz = targetDims.z / rz;
+  const sx = cadDims.x / rx;
+  const sy = cadDims.z / ry;
+  const sz = cadDims.y / rz;
   const uniformScale = Math.min(sx, sy, sz);
 
   clone.scale.set(uniformScale, uniformScale, uniformScale);
@@ -740,19 +1637,29 @@ function cloneCustomSlotMesh(slotKey, targetDims, label, alignBottom = false) {
 
 function applyUnifiedSlotTransform(targetObj, slotKey, sideMirrorSign = 1) {
   const tf = slotTransforms[slotKey] || { scale: 1, sx: 1, sy: 1, sz: 1, px: 0, py: 0, pz: 0, rx: 0, ry: 0, rz: 0 };
+  const uScale = Number.isFinite(tf.scale) ? tf.scale : 1;
+  const scaleX = (Number.isFinite(tf.sx) ? tf.sx : 1) * uScale;
+  const scaleY_cad = (Number.isFinite(tf.sy) ? tf.sy : 1) * uScale;
+  const scaleZ_cad = (Number.isFinite(tf.sz) ? tf.sz : 1) * uScale;
+
   targetObj.scale.set(
-    targetObj.scale.x * (tf.sx || 1) * tf.scale,
-    targetObj.scale.y * (tf.sy || 1) * tf.scale,
-    targetObj.scale.z * (tf.sz || 1) * tf.scale
+    targetObj.scale.x * scaleX,
+    targetObj.scale.y * scaleZ_cad,
+    targetObj.scale.z * scaleY_cad
   );
-  targetObj.position.x += tf.px * sideMirrorSign;
-  targetObj.position.y += tf.py;
-  targetObj.position.z += tf.pz;
-  targetObj.rotation.x += THREE.MathUtils.degToRad(tf.rx);
-  targetObj.rotation.y += THREE.MathUtils.degToRad(tf.ry * sideMirrorSign);
-  targetObj.rotation.z += THREE.MathUtils.degToRad(tf.rz * sideMirrorSign);
+
+  targetObj.position.x += (Number(tf.px) || 0) * sideMirrorSign;
+  targetObj.position.y += (Number(tf.pz) || 0);
+  targetObj.position.z -= (Number(tf.py) || 0);
+
+  targetObj.rotation.x += THREE.MathUtils.degToRad(Number(tf.rx) || 0);
+  targetObj.rotation.y += THREE.MathUtils.degToRad((Number(tf.rz) || 0) * sideMirrorSign);
+  targetObj.rotation.z -= THREE.MathUtils.degToRad((Number(tf.ry) || 0) * sideMirrorSign);
+
   targetObj.userData.slotKey = slotKey;
-  targetObj.traverse(ch => { ch.userData.slotKey = slotKey; });
+  targetObj.traverse(ch => {
+    ch.userData.slotKey = slotKey;
+  });
 }
 
 function createWheelMesh(dia, width, tireType) {
@@ -763,6 +1670,7 @@ function createWheelMesh(dia, width, tireType) {
   const grp = new THREE.Group();
   grp.userData.partLabel = `Roda ${tireType.toUpperCase()} Ø${dia}×${width} mm`;
   grp.userData.slotKey = "wheel";
+
   const tireMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.72, metalness: 0.1 });
   const rimCol = { silicone: 0x10b981, foam: 0x38bdf8, rubber: 0xf59e0b, omni: 0xf97316 }[tireType] || 0x10b981;
   const rimMat = new THREE.MeshStandardMaterial({ color: rimCol, roughness: 0.35, metalness: 0.35 });
@@ -795,7 +1703,14 @@ function createWheelMesh(dia, width, tireType) {
 function createMotorMesh(motorKey, side, wheelCenterX, mountEdgeX, flipDir = 1) {
   const mSpec = loadedDesign?.cadPolygons?.exactLayout?.motorSpec;
   const specs = mSpec
-    ? { l: mSpec.l, d: mSpec.w, h: mSpec.h || mSpec.w, gb: mSpec.gbLen || Math.round(mSpec.l * 0.38), sz: mSpec.shaftOffsetZ || ((mSpec.h || mSpec.w) / 2), sd: mSpec.shaftD || 4 }
+    ? {
+        l: mSpec.l,
+        d: mSpec.w,
+        h: mSpec.h || mSpec.w,
+        gb: mSpec.gbLen || Math.round(mSpec.l * 0.38),
+        sz: mSpec.shaftOffsetZ || ((mSpec.h || mSpec.w) / 2),
+        sd: mSpec.shaftD || 4
+      }
     : ({
         n20: { l: 24, d: 12, h: 10, gb: 9, sz: 5, sd: 3 },
         ga12_enc: { l: 32, d: 12, h: 10, gb: 10, sz: 5, sd: 3 },
@@ -806,11 +1721,11 @@ function createMotorMesh(motorKey, side, wheelCenterX, mountEdgeX, flipDir = 1) 
         tt_motor_vertikal: { l: 22.3, d: 18.7, h: 64.4, gb: 22.3, sz: 14.5, sd: 5.5 },
         custom_motor: { l: 48, d: 24, h: 24, gb: 18, sz: 12, sd: 4 }
       }[motorKey] || { l: 52, d: 25, h: 25, gb: 21, sz: 12.5, sd: 4 });
-  slotBaseDimensions.motor = { x: specs.l, y: specs.h || specs.d, z: specs.d };
+
+  slotBaseDimensions.motor = { x: specs.l, y: specs.d, z: specs.h || specs.d };
 
   if (customPartModels.motor) {
-    // Bottom dinamo sejajar dengan Y = 0 lokal (alignBottom = true) sehingga duduk pas di permukaan atas plat sasis
-    const mCustom = cloneCustomSlotMesh("motor", { x: specs.l, y: specs.h || specs.d, z: specs.d }, `Dinamo (${customPartModels.motor.name})`, true);
+    const mCustom = cloneCustomSlotMesh("motor", { x: specs.l, y: specs.d, z: specs.h || specs.d }, `Dinamo (${customPartModels.motor.name})`, true);
     if (side === "L") {
       mCustom.rotation.y += Math.PI;
     }
@@ -818,8 +1733,9 @@ function createMotorMesh(motorKey, side, wheelCenterX, mountEdgeX, flipDir = 1) 
   }
 
   const grp = new THREE.Group();
-  grp.userData.partLabel = `Dinamo ${motorKey.toUpperCase()} (${specs.l}×${specs.d} mm)`;
+  grp.userData.partLabel = `Dinamo ${motorKey.toUpperCase()} (${specs.l}×${specs.d}×${specs.h || specs.d} mm)`;
   grp.userData.slotKey = "motor";
+
   const sign = side === "L" ? -1 : 1;
   const isTT = motorKey.startsWith("tt_motor");
   const bodyMat = new THREE.MeshStandardMaterial({ color: isTT ? 0xfacc15 : 0x64748b, roughness: 0.35, metalness: isTT ? 0.12 : 0.72 });
@@ -827,22 +1743,24 @@ function createMotorMesh(motorKey, side, wheelCenterX, mountEdgeX, flipDir = 1) 
   const shaftMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.22, metalness: 0.9 });
 
   const bodyLen = Math.max(6, specs.l - specs.gb);
-  const bodyGeo = isTT ? new THREE.BoxGeometry(bodyLen, specs.h || specs.d, specs.d) : new THREE.CylinderGeometry(specs.d / 2, specs.d / 2, bodyLen, 20);
+  const bodyGeo = isTT
+    ? new THREE.BoxGeometry(bodyLen, specs.h || specs.d, specs.d)
+    : new THREE.CylinderGeometry(specs.d / 2, specs.d / 2, bodyLen, 20);
   if (!isTT) bodyGeo.rotateZ(Math.PI / 2);
   const bodyMesh = new THREE.Mesh(bodyGeo, bodyMat);
-  // Bottom dinamo tepat di Y = 0 lokal -> pusat silinder/kotak di Y = height / 2
   bodyMesh.position.set(-sign * (specs.gb + bodyLen / 2), (specs.h || specs.d) / 2, 0);
   bodyMesh.castShadow = true;
   grp.add(bodyMesh);
 
-  const gbGeo = isTT ? new THREE.BoxGeometry(specs.gb, specs.h || specs.d, specs.d) : new THREE.CylinderGeometry(specs.d / 2, specs.d / 2, specs.gb, 20);
+  const gbGeo = isTT
+    ? new THREE.BoxGeometry(specs.gb, specs.h || specs.d, specs.d)
+    : new THREE.CylinderGeometry(specs.d / 2, specs.d / 2, specs.gb, 20);
   if (!isTT) gbGeo.rotateZ(Math.PI / 2);
   const gbMesh = new THREE.Mesh(gbGeo, gbMat);
   gbMesh.position.set(-sign * (specs.gb / 2), (specs.h || specs.d) / 2, 0);
   gbMesh.castShadow = true;
   grp.add(gbMesh);
 
-  // Poros as berada pada ketinggian shaftOffsetZ dari bottom dinamo, tepat sejajar dengan titik pusat roda
   const shaftReach = Math.abs(wheelCenterX - mountEdgeX) + 4;
   const shaftGeo = new THREE.CylinderGeometry(specs.sd / 2, specs.sd / 2, shaftReach, 14);
   shaftGeo.rotateZ(Math.PI / 2);
@@ -856,18 +1774,23 @@ function createMotorMesh(motorKey, side, wheelCenterX, mountEdgeX, flipDir = 1) 
 function createElectronicModuleMesh(key, w, l) {
   const slotKey = key === "driver2" ? "driver" : key;
   const batSpec = loadedDesign?.cadPolygons?.exactLayout?.batterySpec;
-  const targetH = key === "battery" ? (batSpec?.h || 18.4) : 8;
-  slotBaseDimensions[slotKey] = { x: w, y: targetH, z: l };
+  const targetZ = key === "battery" ? (batSpec?.h || 18.4) : 8;
+
+  slotBaseDimensions[slotKey] = { x: w, y: l, z: targetZ };
   if (customPartModels[slotKey]) {
-    return cloneCustomSlotMesh(slotKey, { x: w, y: targetH, z: l }, `${key.toUpperCase()} (${customPartModels[slotKey].name})`, true);
+    return cloneCustomSlotMesh(slotKey, { x: w, y: l, z: targetZ }, `${key.toUpperCase()} (${customPartModels[slotKey].name})`, true);
   }
 
   const grp = new THREE.Group();
   grp.userData.partLabel = `Modul ${key.toUpperCase()} (${w.toFixed(1)}×${l.toFixed(1)} mm)`;
   grp.userData.slotKey = slotKey;
+
   if (key === "battery") {
     const h = batSpec?.h || 18.4;
-    const batMesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, l), new THREE.MeshStandardMaterial({ color: 0x7e22ce, roughness: 0.42, metalness: 0.15 }));
+    const batMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(w, h, l),
+      new THREE.MeshStandardMaterial({ color: 0x7e22ce, roughness: 0.42, metalness: 0.15 })
+    );
     batMesh.position.y = h / 2;
     batMesh.castShadow = true;
     grp.add(batMesh);
@@ -875,12 +1798,18 @@ function createElectronicModuleMesh(key, w, l) {
   }
 
   const pcbCol = key === "mcu" ? 0x1e293b : (key.startsWith("driver") ? 0x0e7490 : 0x0369a1);
-  const pcb = new THREE.Mesh(new THREE.BoxGeometry(w, 1.8, l), new THREE.MeshStandardMaterial({ color: pcbCol, roughness: 0.48 }));
+  const pcb = new THREE.Mesh(
+    new THREE.BoxGeometry(w, 1.8, l),
+    new THREE.MeshStandardMaterial({ color: pcbCol, roughness: 0.48 })
+  );
   pcb.position.y = 0.9;
   pcb.castShadow = true;
   grp.add(pcb);
 
-  const chip = new THREE.Mesh(new THREE.BoxGeometry(w * 0.52, 3.2, l * 0.46), new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.35, metalness: 0.5 }));
+  const chip = new THREE.Mesh(
+    new THREE.BoxGeometry(w * 0.52, 3.2, l * 0.46),
+    new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.35, metalness: 0.5 })
+  );
   chip.position.y = 3.2;
   grp.add(chip);
   return grp;
@@ -903,6 +1832,7 @@ function computeWallCornerJoints3D(walls, defaultCornerJoint = "tslot_corner") {
     const wallH = parseFloat(w.height) || 25;
     const align = w.align || "center";
     const cType = w.cornerJoint || defaultCornerJoint;
+
     for (let i = 0; i < w.points.length - 1; i++) {
       const p0 = w.points[i], p1 = w.points[i + 1];
       const dx = p1.x - p0.x, dy = p1.y - p0.y, len = Math.hypot(dx, dy);
@@ -931,6 +1861,7 @@ function computeWallCornerJoints3D(walls, defaultCornerJoint = "tslot_corner") {
         { endA: "end", ptA: A.p1, cPtA: A.c1, dirA: { x: -A.ux, y: -A.uy }, endB: "start", ptB: B.p0, cPtB: B.c0, dirB: { x: B.ux, y: B.uy } },
         { endA: "end", ptA: A.p1, cPtA: A.c1, dirA: { x: -A.ux, y: -A.uy }, endB: "end", ptB: B.p1, cPtB: B.c1, dirB: { x: -B.ux, y: -B.uy } }
       ];
+
       pairs.forEach(pr => {
         const dRef = Math.hypot(pr.ptA.x - pr.ptB.x, pr.ptA.y - pr.ptB.y);
         const dOff = Math.hypot(pr.cPtA.x - pr.cPtB.x, pr.cPtA.y - pr.cPtB.y);
@@ -968,12 +1899,8 @@ function computeWallCornerJoints3D(walls, defaultCornerJoint = "tslot_corner") {
 
         if (jMode === "tslot_corner") {
           cornerBolts.push({
-            x: inter.x,
-            y: inter.y,
-            ux: pr.dirA.x,
-            uy: pr.dirA.y,
-            wallH: Math.min(A.wallH, B.wallH),
-            thickB: B.thick
+            x: inter.x, y: inter.y, ux: pr.dirA.x, uy: pr.dirA.y,
+            wallH: Math.min(A.wallH, B.wallH), thickB: B.thick
           });
         }
       });
@@ -995,12 +1922,25 @@ function buildVerticalWalls3D(walls, deckTopZ, deckThick, explodeOffset) {
     const wallH = parseFloat(w.height) || 25;
     const jType = w.jointType || "tslot";
     const align = w.align || "center";
-    const wallColorHex = wallColorMode === "custom" ? customWallHex3D : (wallColorMode === "acrylic_clear" ? "#bae6fd" : (w.color || "#10b981"));
+    const wallColorHex = wallColorMode === "custom"
+      ? customWallHex3D
+      : (wallColorMode === "acrylic_clear" ? "#bae6fd" : (w.color || "#10b981"));
     const isClearMode = wallColorMode === "acrylic_clear" || (wallColorMode === "sync" && wallTranslucent3D);
 
     const wallMat = isClearMode
-      ? new THREE.MeshPhysicalMaterial({ color: new THREE.Color(wallColorHex), roughness: 0.22, metalness: 0.04, transparent: true, opacity: 0.78, clearcoat: 0.45 })
-      : new THREE.MeshStandardMaterial({ color: new THREE.Color(wallColorHex), roughness: 0.35, metalness: 0.12 });
+      ? new THREE.MeshPhysicalMaterial({
+          color: new THREE.Color(wallColorHex),
+          roughness: 0.22,
+          metalness: 0.04,
+          transparent: true,
+          opacity: 0.78,
+          clearcoat: 0.45
+        })
+      : new THREE.MeshStandardMaterial({
+          color: new THREE.Color(wallColorHex),
+          roughness: 0.35,
+          metalness: 0.12
+        });
 
     for (let i = 0; i < w.points.length - 1; i++) {
       const p0 = w.points[i], p1 = w.points[i + 1];
@@ -1084,7 +2024,10 @@ function buildVerticalWalls3D(walls, deckTopZ, deckThick, explodeOffset) {
           hole.closePath();
           shape.holes.push(hole);
 
-          const bolt = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, bLen + deckThick + 1.5, 10), hardwareMat);
+          const bolt = new THREE.Mesh(
+            new THREE.CylinderGeometry(1.5, 1.5, bLen + deckThick + 1.5, 10),
+            hardwareMat
+          );
           const wx = effC0.x + ux * mid, wy = effC0.y + uy * mid;
           bolt.position.set(wx, deckTopZ + explodeOffset * 1.3 + (bLen - deckThick) / 2, -wy);
           bolt.userData.partLabel = "Baut & Mur T-Slot M3 (Vertical Wall)";
@@ -1155,21 +2098,18 @@ function buildRobot3D(design) {
   const tireType = inp.tireType || "omni";
   const motorKey = inp.motorPreset || "jga25_370";
 
-  // Hitung elevasi agar bottom dinamo duduk tepat di permukaan atas (top) plat sasis
-  // dan titik pusat roda selalu mengikuti ketinggian poros as dinamo
   const mSpec = lay.motorSpec;
   const defaultShaftOffsetZ = {
     n20: 5, ga12_enc: 5, jga25_370: 12.5, jgb37_520: 18.5,
     tt_motor_lurus: 11.2, tt_motor_siku: 11.2, tt_motor_vertikal: 14.5, custom_motor: 12
   }[motorKey] || 12.5;
+
   const shaftOffsetAboveDeck = mSpec?.shaftOffsetZ || (mSpec ? (mSpec.h || mSpec.w) / 2 : defaultShaftOffsetZ);
   const axleCenterZ = wheelDia / 2;
   const deckTopZ = +(axleCenterZ - shaftOffsetAboveDeck).toFixed(2);
 
   const plateMat = getChassisMaterial3D(currentMatKey);
   const lowerMesh = createExtrudedPlateMesh(polys.outer, polys.inner, polys.holes, thickness, plateMat);
-  // Karena createExtrudedPlateMesh menempatkan permukaan atas (Top) pada Y = 0 lokal,
-  // posisi Y = deckTopZ membuat permukaan atas plat sasis tepat berada di ketinggian deckTopZ
   lowerMesh.position.y = deckTopZ;
   lowerMesh.userData.partLabel = `Plat Sasis Utama (${inp.chassisWidth || 165}×${inp.chassisLength || 175}×${thickness} mm)`;
   layerGroups.chassis.add(lowerMesh);
@@ -1207,7 +2147,6 @@ function buildRobot3D(design) {
     [-1, 1].forEach(sign => {
       const side = sign < 0 ? "L" : "R";
       const wMesh = createWheelMesh(wheelDia, wheelWidth, tireType);
-      // Titik pusat roda tepat pada Y = axleCenterZ (= deckTopZ + shaftOffsetAboveDeck)
       wMesh.position.set(sign * (wx + explodeDist * 0.65), axleCenterZ, -ay);
       applyUnifiedSlotTransform(wMesh, "wheel", sign);
       layerGroups.wheels.add(wMesh);
@@ -1216,7 +2155,6 @@ function buildRobot3D(design) {
       const motorAnchorX = customPartModels.motor
         ? sign * Math.max(0, mountEdgeX - motorBodyLen / 2)
         : sign * mountEdgeX;
-      // Bagian bawah (bottom) dinamo berada di Y = 0 lokal sehingga duduk tepat di deckTopZ (permukaan atas chasis)
       mMesh.position.set(motorAnchorX, deckTopZ + explodeDist * 0.35, -ay);
       applyUnifiedSlotTransform(mMesh, "motor", sign);
       layerGroups.motors.add(mMesh);
@@ -1239,14 +2177,21 @@ function buildRobot3D(design) {
   $("hudDesignName").textContent = design.name || "RoboCAD_3D_Assembly";
   $("hudSpecsText").textContent = `${inp.chassisWidth || 165} × ${inp.chassisLength || 175} × ${thickness} mm • ${(inp.driveType || "4wd").toUpperCase()} • ${wallCount} Vertical Wall`;
   $("hudWallBadge").textContent = `🧱 ${wallCount} Dinding`;
-  const cJointMap = { tslot_corner: "🔩 T-Slot Sudut 45°/90°", finger_joint: "🧩 Finger Joint", butt_joint: "📐 Butt Joint" };
+
+  const cJointMap = {
+    tslot_corner: "🔩 T-Slot Sudut 45°/90°",
+    finger_joint: "🧩 Finger Joint",
+    butt_joint: "📐 Butt Joint"
+  };
   $("hudCornerBadge").textContent = cJointMap[inp.wallCornerJoint] || "🔩 T-Slot Sudut";
   applyLayerVisibility();
   updateAssetsHudBadge();
 }
 
 function applyLayerVisibility() {
-  Object.keys(layerGroups).forEach(k => { layerGroups[k].visible = Boolean(opts[k]); });
+  Object.keys(layerGroups).forEach(k => {
+    layerGroups[k].visible = Boolean(opts[k]);
+  });
   gridHelper.visible = Boolean(opts.grid);
 }
 
@@ -1262,26 +2207,61 @@ function setExplodeDistance(val) {
   if ($("explodeSlider")) $("explodeSlider").value = explodeDist;
   if (loadedDesign) buildRobot3D(loadedDesign);
 }
-function toggleQuickExplode() { setExplodeDistance(explodeDist > 0 ? 0 : 24); }
-function setChassisMaterial(matKey) { currentMatKey = matKey; if (loadedDesign) buildRobot3D(loadedDesign); closeAllMenus(); }
-function setWallColorMode3D(mode) { wallColorMode = mode; if (loadedDesign) buildRobot3D(loadedDesign); closeAllMenus(); }
-function applyStudioPreset(preset) {
-  if (preset === "blueprint") { scene.background = new THREE.Color(0x07192e); scene.fog = new THREE.FogExp2(0x07192e, 0.0014); }
-  else if (preset === "warm") { scene.background = new THREE.Color(0x141210); scene.fog = new THREE.FogExp2(0x141210, 0.0014); }
-  else { scene.background = new THREE.Color(0x070b14); scene.fog = new THREE.FogExp2(0x070b14, 0.0014); }
+
+function toggleQuickExplode() {
+  setExplodeDistance(explodeDist > 0 ? 0 : 24);
+}
+
+function setChassisMaterial(matKey) {
+  currentMatKey = matKey;
+  if (loadedDesign) buildRobot3D(loadedDesign);
   closeAllMenus();
 }
-function toggleAutoSpin() { opts.spin = !opts.spin; if ($("spinStateLbl")) $("spinStateLbl").textContent = opts.spin ? "ON" : "OFF"; closeAllMenus(); }
+
+function setWallColorMode3D(mode) {
+  wallColorMode = mode;
+  if (loadedDesign) buildRobot3D(loadedDesign);
+  closeAllMenus();
+}
+
+function applyStudioPreset(preset) {
+  if (preset === "blueprint") {
+    scene.background = new THREE.Color(0x07192e);
+    scene.fog = new THREE.FogExp2(0x07192e, 0.0014);
+  } else if (preset === "warm") {
+    scene.background = new THREE.Color(0x141210);
+    scene.fog = new THREE.FogExp2(0x141210, 0.0014);
+  } else {
+    scene.background = new THREE.Color(0x070b14);
+    scene.fog = new THREE.FogExp2(0x070b14, 0.0014);
+  }
+  closeAllMenus();
+}
+
+function toggleAutoSpin() {
+  opts.spin = !opts.spin;
+  if ($("spinStateLbl")) $("spinStateLbl").textContent = opts.spin ? "ON" : "OFF";
+  closeAllMenus();
+}
 
 function setCameraPreset(mode) {
-  if (mode === "top") { camState.theta = 0; camState.phi = 0.08; camState.radius = 320; }
-  else if (mode === "front") { camState.theta = 0; camState.phi = Math.PI * 0.44; camState.radius = 285; }
-  else if (mode === "side") { camState.theta = Math.PI * 0.5; camState.phi = Math.PI * 0.44; camState.radius = 285; }
-  else { camState.theta = Math.PI * 0.24; camState.phi = Math.PI * 0.34; camState.radius = 290; }
+  if (mode === "top") {
+    camState.theta = 0; camState.phi = 0.08; camState.radius = 320;
+  } else if (mode === "front") {
+    camState.theta = 0; camState.phi = Math.PI * 0.44; camState.radius = 285;
+  } else if (mode === "side") {
+    camState.theta = Math.PI * 0.5; camState.phi = Math.PI * 0.44; camState.radius = 285;
+  } else {
+    camState.theta = Math.PI * 0.24; camState.phi = Math.PI * 0.34; camState.radius = 290;
+  }
   updateCameraTransform();
   closeCamPopup();
 }
-function zoomCamera(factor) { camState.radius *= factor; updateCameraTransform(); }
+
+function zoomCamera(factor) {
+  camState.radius *= factor;
+  updateCameraTransform();
+}
 
 function toggleCamPopup(ev) {
   if (ev) ev.stopPropagation();
@@ -1294,6 +2274,7 @@ function toggleCamPopup(ev) {
     if (trig) trig.classList.add("active");
   }
 }
+
 function closeCamPopup() {
   const pop = $("camPopupMenu"), trig = $("camCapsuleTrigger");
   if (pop) pop.classList.remove("open");
@@ -1308,11 +2289,17 @@ function toggleDropMenu(menuId, btn, ev) {
   if (!wasOpen) {
     const r = btn.getBoundingClientRect();
     menu.style.top = `${r.bottom + 6}px`;
-    if (menu.classList.contains("align-right")) { menu.style.right = `${Math.max(10, window.innerWidth - r.right)}px`; menu.style.left = "auto"; }
-    else { menu.style.left = `${Math.max(10, r.left)}px`; menu.style.right = "auto"; }
+    if (menu.classList.contains("align-right")) {
+      menu.style.right = `${Math.max(10, window.innerWidth - r.right)}px`;
+      menu.style.left = "auto";
+    } else {
+      menu.style.left = `${Math.max(10, r.left)}px`;
+      menu.style.right = "auto";
+    }
     menu.classList.add("open");
   }
 }
+
 function closeAllMenus() {
   document.querySelectorAll(".dropdown-panel").forEach(m => m.classList.remove("open"));
   closeCamPopup();
@@ -1321,12 +2308,15 @@ window.addEventListener("click", closeAllMenus);
 
 const pointers3D = new Map();
 let lastPinch3D = 0, downPos3D = { x: 0, y: 0 }, moved3D = false;
+
 canvas.addEventListener("pointerdown", e => {
   closeAllMenus();
   pointers3D.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  downPos3D = { x: e.clientX, y: e.clientY }; moved3D = false;
+  downPos3D = { x: e.clientX, y: e.clientY };
+  moved3D = false;
   try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
 });
+
 canvas.addEventListener("pointermove", e => {
   if (!pointers3D.has(e.pointerId)) return;
   const prev = pointers3D.get(e.pointerId);
@@ -1336,25 +2326,33 @@ canvas.addEventListener("pointermove", e => {
   if (pointers3D.size >= 2) {
     const pts = [...pointers3D.values()];
     const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
-    if (lastPinch3D > 5 && dist > 5) { camState.radius *= lastPinch3D / dist; updateCameraTransform(); }
+    if (lastPinch3D > 5 && dist > 5) {
+      camState.radius *= lastPinch3D / dist;
+      updateCameraTransform();
+    }
     lastPinch3D = dist;
     return;
   }
+
   camState.theta -= (e.clientX - prev.x) * 0.008;
   camState.phi -= (e.clientY - prev.y) * 0.008;
   updateCameraTransform();
 });
+
 canvas.addEventListener("pointerup", e => {
   pointers3D.delete(e.pointerId);
   if (pointers3D.size < 2) lastPinch3D = 0;
   if (!moved3D && pointers3D.size === 0) inspectTappedPart(e.clientX, e.clientY);
 });
-canvas.addEventListener("wheel", e => { e.preventDefault(); zoomCamera(e.deltaY > 0 ? 1.09 : 0.91); }, { passive: false });
+
+canvas.addEventListener("wheel", e => {
+  e.preventDefault();
+  zoomCamera(e.deltaY > 0 ? 1.09 : 0.91);
+}, { passive: false });
 
 /* ============================================================================
    SISTEM AUTO-SYNC DATABASE GLB DARI FOLDER GITHUB ASSETS/ & EXPLORE ASSETS
    ============================================================================ */
-const DEFAULT_ASSET_REPO = "dreborn2k/RoboCad";
 let githubAssetsCatalog = [];
 let explorerTargetSlot = "motor";
 let returnToCalibOnExplorerClose = false;
@@ -1377,6 +2375,7 @@ function getGitHubRepoSettings() {
     if (cfg.branch) branch = cfg.branch;
     if (cfg.token) token = cfg.token;
   } catch (e) {}
+
   if (window.location.hostname.endsWith(".github.io")) {
     const hostOwner = window.location.hostname.split(".")[0];
     const seg = window.location.pathname.split("/").filter(Boolean);
@@ -1385,6 +2384,7 @@ function getGitHubRepoSettings() {
       if (seg.length) repo = seg[0];
     }
   }
+
   const modalRepo = ($("calibGhRepo")?.value || $("explorerGhRepo")?.value || "").trim();
   if (modalRepo && modalRepo.includes("/")) {
     const parts = modalRepo.split("/");
@@ -1393,8 +2393,10 @@ function getGitHubRepoSettings() {
       repo = parts[1].trim();
     }
   }
+
   const modalBranch = ($("calibGhBranch")?.value || $("explorerGhBranch")?.value || "").trim();
   if (modalBranch) branch = modalBranch;
+
   const modalToken = ($("calibGhToken")?.value || $("explorerGhToken")?.value || "").trim();
   if (modalToken) token = modalToken;
 
@@ -1402,6 +2404,7 @@ function getGitHubRepoSettings() {
   if ($("explorerGhRepo") && !$("explorerGhRepo").value) $("explorerGhRepo").value = `${owner}/${repo}`;
   if ($("calibGhBranch") && !$("calibGhBranch").value) $("calibGhBranch").value = branch;
   if ($("explorerGhBranch") && !$("explorerGhBranch").value) $("explorerGhBranch").value = branch;
+
   return { owner, repo, branch, token };
 }
 
@@ -1444,7 +2447,8 @@ function parseGLTFArrayBuffer(arrayBuffer, displayName, slotKey, callback) {
   loader.parse(arrayBuffer, "", gltf => {
     const box = new THREE.Box3().setFromObject(gltf.scene);
     const size = new THREE.Vector3(), center = new THREE.Vector3();
-    box.getSize(size); box.getCenter(center);
+    box.getSize(size);
+    box.getCenter(center);
     customPartModels[slotKey] = {
       name: displayName,
       template: gltf.scene,
@@ -1471,7 +2475,9 @@ async function loadAssetFromUrlIntoSlot(assetItem, slotKey, silent = false) {
     const buf = await res.arrayBuffer();
     return await new Promise(resolve => {
       parseGLTFArrayBuffer(buf, assetItem.name, slotKey, ok => {
-        if (ok && !silent) showToast(`✅ ${assetItem.name} dipasang ke ${ASSET_SLOT_LABELS[slotKey] || slotKey}`);
+        if (ok && !silent) {
+          showToast(`✅ ${assetItem.name} dipasang ke ${ASSET_SLOT_LABELS[slotKey] || slotKey}`);
+        }
         resolve(ok);
       });
     });
@@ -1552,8 +2558,12 @@ async function fetchGitHubAssetsList(showNotification = false) {
     if (statusEl) statusEl.textContent = `✓ Ditemukan ${githubAssetsCatalog.length} file .GLB di ${owner}/${repo}/assets/`;
     if (showNotification) showToast(`🗂️ ${githubAssetsCatalog.length} aset GLB dimuat dari GitHub!`);
   } else {
-    const rateHint = lastHttpErr.includes("403") ? " (Rate Limit API — masukkan GitHub Token di atas)" : (lastHttpErr.includes("404") ? " (Repo/folder assets/ tidak ditemukan atau Private)" : "");
-    if (statusEl) statusEl.textContent = `⚠️ 0 file ditemukan di ${owner}/${repo}/assets/ ${lastHttpErr ? `[${lastHttpErr}]` : ""}${rateHint}`;
+    const rateHint = lastHttpErr.includes("403")
+      ? " (Rate Limit API — masukkan GitHub Token di atas)"
+      : (lastHttpErr.includes("404") ? " (Repo/folder assets/ tidak ditemukan atau Private)" : "");
+    if (statusEl) {
+      statusEl.textContent = `⚠️ 0 file ditemukan di ${owner}/${repo}/assets/ ${lastHttpErr ? `[${lastHttpErr}]` : ""}${rateHint}`;
+    }
   }
   return githubAssetsCatalog;
 }
@@ -1582,7 +2592,13 @@ async function autoSyncAllAssetsFromDatabase(notify = false) {
     }
   }
   updateAssetsHudBadge();
-  if (notify) showToast(syncedCount > 0 ? `⚡ ${syncedCount} komponen otomatis tersinkron dengan database GLB!` : "ℹ️ Belum ada nama file .GLB di assets/ yang cocok dengan komponen aktif.");
+  if (notify) {
+    showToast(
+      syncedCount > 0
+        ? `⚡ ${syncedCount} komponen otomatis tersinkron dengan database GLB!`
+        : "ℹ️ Belum ada nama file .GLB di assets/ yang cocok dengan komponen aktif."
+    );
+  }
   return syncedCount;
 }
 
@@ -1613,7 +2629,9 @@ function openAssetExplorerModal(targetSlot = null) {
 
   const sel = $("explorerSlotSelect");
   if (sel) {
-    sel.innerHTML = Object.keys(ASSET_SLOT_LABELS).map(k => `<option value="${k}" ${k === explorerTargetSlot ? "selected" : ""}>${ASSET_SLOT_LABELS[k]}</option>`).join("");
+    sel.innerHTML = Object.keys(ASSET_SLOT_LABELS)
+      .map(k => `<option value="${k}" ${k === explorerTargetSlot ? "selected" : ""}>${ASSET_SLOT_LABELS[k]}</option>`)
+      .join("");
   }
   $("assetExplorerModal").classList.add("show");
   if (githubAssetsCatalog.length > 0) renderExplorerAssetsList();
@@ -1651,16 +2669,18 @@ function renderExplorerAssetsList() {
     return;
   }
   const activeFile = customPartModels[explorerTargetSlot]?.name;
-  listEl.innerHTML = filtered.map((it, idx) => {
-    const isApplied = activeFile === it.name;
-    return `<div class="saved-item">
-      <div style="display:flex;flex-direction:column;min-width:0;flex:1;">
-        <span style="font-size:11.5px;font-weight:700;color:#f1f5f9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">📦 ${it.name}</span>
-        <span style="font-size:9.5px;font-family:var(--font-mono);color:var(--text-muted);">${it.path} • ${it.sizeKB} KB</span>
-      </div>
-      <button type="button" class="hdr-btn ${isApplied ? "success" : "primary"}" style="height:26px;font-size:10px;" onclick="applyCatalogAssetByIndex(${idx})">${isApplied ? "✓ Terpasang" : "Pasang"}</button>
-    </div>`;
-  }).join("");
+  listEl.innerHTML = filtered
+    .map((it, idx) => {
+      const isApplied = activeFile === it.name;
+      return `<div class="saved-item">
+        <div style="display:flex;flex-direction:column;min-width:0;flex:1;">
+          <span style="font-size:11.5px;font-weight:700;color:#f1f5f9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">📦 ${it.name}</span>
+          <span style="font-size:9.5px;font-family:var(--font-mono);color:var(--text-muted);">${it.path} • ${it.sizeKB} KB</span>
+        </div>
+        <button type="button" class="hdr-btn ${isApplied ? "success" : "primary"}" style="height:26px;font-size:10px;" onclick="applyCatalogAssetByIndex(${idx})">${isApplied ? "✓ Terpasang" : "Pasang"}</button>
+      </div>`;
+    })
+    .join("");
 }
 
 async function applyCatalogAssetByIndex(filteredIdx) {
@@ -1680,8 +2700,29 @@ async function applyCatalogAssetByIndex(filteredIdx) {
 /* ============================================================================
    MODAL CEK 3D KOMPONEN, PREVIEW 3D INTERAKTIF & PUSH GLB KE GITHUB
    ============================================================================ */
-let calibRenderer = null, calibScene = null, calibCamera = null, calibPivot = null, calibAnimId = null;
+let calibRenderer = null,
+    calibScene = null,
+    calibCamera = null,
+    calibPivot = null,
+    calibAnimId = null;
+
 const calibCam = { theta: 0.65, phi: 1.05, radius: 95, dragging: false, lx: 0, ly: 0 };
+
+function createCADAxesHelper(len = 36) {
+  const grp = new THREE.Group();
+  const matX = new THREE.LineBasicMaterial({ color: 0xef4444 });
+  const geoX = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(len, 0, 0)]);
+  grp.add(new THREE.Line(geoX, matX));
+
+  const matY = new THREE.LineBasicMaterial({ color: 0x22c55e });
+  const geoY = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0, -len)]);
+  grp.add(new THREE.Line(geoY, matY));
+
+  const matZ = new THREE.LineBasicMaterial({ color: 0x3b82f6 });
+  const geoZ = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, len, 0)]);
+  grp.add(new THREE.Line(geoZ, matZ));
+  return grp;
+}
 
 function initCalibPreviewEngine() {
   const c = $("calibCanvas");
@@ -1698,7 +2739,7 @@ function initCalibPreviewEngine() {
   calibScene.add(dl);
 
   calibScene.add(new THREE.GridHelper(120, 12, 0x334155, 0x1e293b));
-  calibScene.add(new THREE.AxesHelper(36));
+  calibScene.add(createCADAxesHelper(36));
 
   calibPivot = new THREE.Group();
   calibScene.add(calibPivot);
@@ -1709,6 +2750,7 @@ function initCalibPreviewEngine() {
     calibCam.ly = e.clientY;
     try { c.setPointerCapture(e.pointerId); } catch (err) {}
   });
+
   c.addEventListener("pointermove", e => {
     if (!calibCam.dragging) return;
     calibCam.theta -= (e.clientX - calibCam.lx) * 0.012;
@@ -1717,7 +2759,11 @@ function initCalibPreviewEngine() {
     calibCam.ly = e.clientY;
     renderCalibPreview();
   });
-  c.addEventListener("pointerup", () => { calibCam.dragging = false; });
+
+  c.addEventListener("pointerup", () => {
+    calibCam.dragging = false;
+  });
+
   c.addEventListener("wheel", e => {
     e.preventDefault();
     calibCam.radius = Math.max(25, Math.min(280, calibCam.radius * (e.deltaY > 0 ? 1.1 : 0.9)));
@@ -1732,55 +2778,88 @@ function getSlotReferenceDimensions(slotKey) {
   if (slotKey === "wheel") {
     const w = parseFloat(inp.wheelWidth) || 19;
     const d = parseFloat(inp.wheelDia) || 48;
-    return { x: w, y: d, z: d, alignBottom: false, note: `Ban Ø${d} × Lebar ${w} mm` };
+    return { x: w, y: d, z: d, alignBottom: false, note: `Ban Lebar(X) ${w} × Dia(Y/Z) Ø${d} mm` };
   }
   if (slotKey === "motor") {
     const ms = lay.motorSpec;
-    if (ms) return { x: ms.l, y: ms.h || ms.w, z: ms.w, alignBottom: true, note: `Body Motor ${ms.l} × ${ms.w} × ${ms.h || ms.w} mm` };
+    if (ms) {
+      return {
+        x: ms.l, y: ms.w, z: ms.h || ms.w, alignBottom: true,
+        note: `Body Motor (X×Y×Z): ${ms.l} × ${ms.w} × ${ms.h || ms.w} mm`
+      };
+    }
     const mKey = inp.motorPreset || "jga25_370";
     const fb = {
-      n20: { x: 24, y: 10, z: 12 }, ga12_enc: { x: 32, y: 10, z: 12 },
-      jga25_370: { x: 52, y: 25, z: 25 }, jgb37_520: { x: 65, y: 37, z: 37 },
-      tt_motor_lurus: { x: 65, y: 18, z: 22.5 }, tt_motor_siku: { x: 50.5, y: 18, z: 37 },
-      tt_motor_vertikal: { x: 22.3, y: 64.4, z: 18.7 }, custom_motor: { x: parseFloat(inp.custMotorL) || 48, y: parseFloat(inp.custMotorW) || 24, z: parseFloat(inp.custMotorW) || 24 }
+      n20: { x: 24, y: 12, z: 10 },
+      ga12_enc: { x: 32, y: 12, z: 10 },
+      jga25_370: { x: 52, y: 25, z: 25 },
+      jgb37_520: { x: 65, y: 37, z: 37 },
+      tt_motor_lurus: { x: 65, y: 22.5, z: 18 },
+      tt_motor_siku: { x: 50.5, y: 37, z: 18 },
+      tt_motor_vertikal: { x: 22.3, y: 18.7, z: 64.4 },
+      custom_motor: {
+        x: parseFloat(inp.custMotorL) || 48,
+        y: parseFloat(inp.custMotorW) || 24,
+        z: parseFloat(inp.custMotorW) || 24
+      }
     }[mKey] || { x: 52, y: 25, z: 25 };
-    return { ...fb, alignBottom: true, note: `Body Motor ${fb.x} × ${fb.z} × ${fb.y} mm` };
+    return { ...fb, alignBottom: true, note: `Body Motor (X×Y×Z): ${fb.x} × ${fb.y} × ${fb.z} mm` };
   }
   if (slotKey === "battery") {
     const bs = lay.batterySpec;
-    if (bs) return { x: bs.w, y: bs.h || 18.4, z: bs.l, alignBottom: true, note: `Paket Baterai ${bs.w.toFixed(1)} × ${bs.l.toFixed(1)} × ${(bs.h || 18.4).toFixed(1)} mm` };
+    if (bs) {
+      return {
+        x: bs.w, y: bs.l, z: bs.h || 18.4, alignBottom: true,
+        note: `Paket Baterai (X×Y×Z): ${bs.w.toFixed(1)} × ${bs.l.toFixed(1)} × ${(bs.h || 18.4).toFixed(1)} mm`
+      };
+    }
     const eb = (lay.elecBoxes || []).find(b => b.key === "battery");
-    const bx = eb ? eb.w : 41.8, bz = eb ? eb.l : 70;
-    return { x: bx, y: 18.4, z: bz, alignBottom: true, note: `Paket Baterai ${bx.toFixed(1)} × ${bz.toFixed(1)} × 18.4 mm` };
+    const bx = eb ? eb.w : 41.8, by = eb ? eb.l : 70;
+    return { x: bx, y: by, z: 18.4, alignBottom: true, note: `Paket Baterai (X×Y×Z): ${bx.toFixed(1)} × ${by.toFixed(1)} × 18.4 mm` };
   }
+
   const eb = (lay.elecBoxes || []).find(b => b.key === slotKey);
-  const mcuMap = { esp01: [14.3, 24.7], esp32_c3: [18, 22.5], wemos_d1_mini: [25.6, 34.2], arduino_nano: [18, 45], esp32_devkit: [28, 51.5], esp32_s3: [25.4, 62.7], stm32_bp: [22.8, 53], rpi_pico: [21, 51], arduino_uno: [53.4, 68.6] };
-  const drvMap = { drv8833: [16, 18.5], tb6612: [20.5, 20.5], mx1508: [21, 24.7], l298n: [43, 43], bts7960: [50, 50] };
-  const regMap = { mt3608: [17, 36], xl6009: [21, 43], lm2596: [21, 43], mini360: [11, 17], pololu_5v: [11.4, 17.8] };
-  let dx = 28, dz = 51.5;
-  if (eb) { dx = eb.w; dz = eb.l; }
-  else if (slotKey === "mcu") [dx, dz] = mcuMap[inp.mcuPreset] || [28, 51.5];
-  else if (slotKey === "driver") [dx, dz] = drvMap[inp.driverPreset] || [20.5, 20.5];
-  else if (slotKey === "reg") [dx, dz] = regMap[inp.regPreset] || [17, 36];
-  return { x: dx, y: 8, z: dz, alignBottom: true, note: `Footprint ${dx.toFixed(1)} × ${dz.toFixed(1)} × 8.0 mm` };
+  const mcuMap = {
+    esp01: [14.3, 24.7], esp32_c3: [18, 22.5], wemos_d1_mini: [25.6, 34.2],
+    arduino_nano: [18, 45], esp32_devkit: [28, 51.5], esp32_s3: [25.4, 62.7],
+    stm32_bp: [22.8, 53], rpi_pico: [21, 51], arduino_uno: [53.4, 68.6]
+  };
+  const drvMap = {
+    drv8833: [16, 18.5], tb6612: [20.5, 20.5], mx1508: [21, 24.7], l298n: [43, 43], bts7960: [50, 50]
+  };
+  const regMap = {
+    mt3608: [17, 36], xl6009: [21, 43], lm2596: [21, 43], mini360: [11, 17], pololu_5v: [11.4, 17.8]
+  };
+
+  let dx = 28, dy = 51.5;
+  if (eb) { dx = eb.w; dy = eb.l; }
+  else if (slotKey === "mcu") [dx, dy] = mcuMap[inp.mcuPreset] || [28, 51.5];
+  else if (slotKey === "driver") [dx, dy] = drvMap[inp.driverPreset] || [20.5, 20.5];
+  else if (slotKey === "reg") [dx, dy] = regMap[inp.regPreset] || [17, 36];
+
+  return { x: dx, y: dy, z: 8, alignBottom: true, note: `Footprint (X×Y×Z): ${dx.toFixed(1)} × ${dy.toFixed(1)} × 8.0 mm` };
 }
 
 function createDimensionBoxHelper(dims) {
   const grp = new THREE.Group();
-  const boxGeo = new THREE.BoxGeometry(dims.x, dims.y, dims.z);
+  const boxGeo = new THREE.BoxGeometry(dims.x, dims.z, dims.y);
   const edges = new THREE.EdgesGeometry(boxGeo);
-  const lineMat = new THREE.LineDashedMaterial({ color: 0x38bdf8, dashSize: 2.2, gapSize: 1.4, transparent: true, opacity: 0.92 });
+  const lineMat = new THREE.LineDashedMaterial({
+    color: 0x38bdf8, dashSize: 2.2, gapSize: 1.4, transparent: true, opacity: 0.92
+  });
   const wireBox = new THREE.LineSegments(edges, lineMat);
   wireBox.computeLineDistances();
 
   const fillBox = new THREE.Mesh(
     boxGeo,
-    new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.08, depthWrite: false, side: THREE.DoubleSide })
+    new THREE.MeshBasicMaterial({
+      color: 0x38bdf8, transparent: true, opacity: 0.08, depthWrite: false, side: THREE.DoubleSide
+    })
   );
 
-  const yPos = dims.alignBottom ? (dims.y / 2) : 0;
-  wireBox.position.y = yPos;
-  fillBox.position.y = yPos;
+  const yThreePos = dims.alignBottom ? (dims.z / 2) : 0;
+  wireBox.position.y = yThreePos;
+  fillBox.position.y = yThreePos;
   grp.add(wireBox, fillBox);
 
   return grp;
@@ -1791,13 +2870,14 @@ function buildCalibTargetObject() {
   const refDims = getSlotReferenceDimensions(activeEditSlot);
   slotBaseDimensions[activeEditSlot] = { x: refDims.x, y: refDims.y, z: refDims.z };
   let obj = null;
+
   if (activeEditSlot === "wheel") {
     obj = createWheelMesh(parseFloat(inp.wheelDia) || 48, parseFloat(inp.wheelWidth) || 19, inp.tireType || "omni");
   } else if (activeEditSlot === "motor") {
     obj = createMotorMesh(inp.motorPreset || "jga25_370", "R", 60, 40, 1);
     if (!customPartModels.motor) obj.position.x = refDims.x / 2;
   } else {
-    obj = createElectronicModuleMesh(activeEditSlot, refDims.x, refDims.z);
+    obj = createElectronicModuleMesh(activeEditSlot, refDims.x, refDims.y);
   }
   applyUnifiedSlotTransform(obj, activeEditSlot, 1);
   return obj;
@@ -1814,13 +2894,13 @@ function renderCalibPreview() {
     calibPivot.add(createDimensionBoxHelper(refDims));
   }
 
-  const targetY = refDims.alignBottom ? (refDims.y * 0.45) : 0;
+  const targetThreeY = refDims.alignBottom ? (refDims.z * 0.45) : 0;
   calibCamera.position.set(
     calibCam.radius * Math.sin(calibCam.phi) * Math.sin(calibCam.theta),
-    targetY + calibCam.radius * Math.cos(calibCam.phi),
+    targetThreeY + calibCam.radius * Math.cos(calibCam.phi),
     calibCam.radius * Math.sin(calibCam.phi) * Math.cos(calibCam.theta)
   );
-  calibCamera.lookAt(0, targetY, 0);
+  calibCamera.lookAt(0, targetThreeY, 0);
   calibRenderer.render(calibScene, calibCamera);
 }
 
@@ -1848,7 +2928,9 @@ function buildCalibSlotDropdown() {
     driver: `🔌 Driver (${(inp.driverPreset || "tb6612").toUpperCase()})`,
     reg: `⚡ Regulator (${(inp.regPreset || "mt3608").toUpperCase()})`
   };
-  sel.innerHTML = Object.keys(labels).map(k => `<option value="${k}" ${k === activeEditSlot ? "selected" : ""}>${labels[k]}</option>`).join("");
+  sel.innerHTML = Object.keys(labels)
+    .map(k => `<option value="${k}" ${k === activeEditSlot ? "selected" : ""}>${labels[k]}</option>`)
+    .join("");
 }
 
 function openCalibModal(slotKey = null) {
@@ -1868,7 +2950,10 @@ function openCalibModal(slotKey = null) {
 
 function closeCalibModal() {
   $("custom3DModal").classList.remove("show");
-  if (calibAnimId) { cancelAnimationFrame(calibAnimId); calibAnimId = null; }
+  if (calibAnimId) {
+    cancelAnimationFrame(calibAnimId);
+    calibAnimId = null;
+  }
 }
 
 function openFloatingTfHud(slotKey = null) {
@@ -1877,13 +2962,16 @@ function openFloatingTfHud(slotKey = null) {
   $("floatingTfHud").classList.add("show");
   hideCompPopup();
 }
-function closeFloatingTfHud() { $("floatingTfHud").classList.remove("show"); }
 
-function selectEditSlot(slotKey) {
-  activeEditSlot = slotKey;
-  syncFloatingTfUI();
-  syncModalTfUI();
-  renderCalibPreview();
+function closeFloatingTfHud() {
+  $("floatingTfHud").classList.remove("show");
+}
+
+function formatDroDisplay(prop, val) {
+  const num = Number(val) || 0;
+  if (prop === "rx" || prop === "ry" || prop === "rz") return `${num}°`;
+  if (prop === "sx" || prop === "sy" || prop === "sz") return num.toFixed(2);
+  return num.toFixed(1);
 }
 
 function syncFloatingTfUI() {
@@ -1893,9 +2981,11 @@ function syncFloatingTfUI() {
   if ($("hudTfCountBadge")) $("hudTfCountBadge").textContent = cnt > 1 ? `${cnt}× Kembaran` : "1× Unit";
   if ($("hudTfScaleSlider")) $("hudTfScaleSlider").value = tf.scale;
   if ($("hudTfScaleVal")) $("hudTfScaleVal").textContent = `${Math.round(tf.scale * 100)}%`;
-  if ($("hudTfPosX")) $("hudTfPosX").value = tf.px;
-  if ($("hudTfPosY")) $("hudTfPosY").value = tf.py;
-  if ($("hudTfPosZ")) $("hudTfPosZ").value = tf.pz;
+
+  [["hudTfPosX", "px"], ["hudTfPosY", "py"], ["hudTfPosZ", "pz"]].forEach(([id, prop]) => {
+    const el = $(id);
+    if (el && el.readOnly) el.value = formatDroDisplay(prop, tf[prop]);
+  });
 }
 
 function syncModalTfUI() {
@@ -1904,26 +2994,30 @@ function syncModalTfUI() {
   slotBaseDimensions[activeEditSlot] = { x: refDims.x, y: refDims.y, z: refDims.z };
   const cnt = getSlotInstanceCount(activeEditSlot);
   const activeFile = customPartModels[activeEditSlot];
+
   if ($("modalTfCountBadge")) $("modalTfCountBadge").textContent = cnt > 1 ? `${cnt}× Unit Ukuran Sama` : "1× Unit";
   if ($("calibFileNameLabel")) $("calibFileNameLabel").textContent = activeFile ? activeFile.name : "Pilih File 3D...";
   if ($("calibRefPill")) {
-    $("calibRefPill").textContent = `REF: ${refDims.x.toFixed(1)} × ${refDims.z.toFixed(1)} × ${refDims.y.toFixed(1)} mm`;
+    $("calibRefPill").textContent = `REF (X×Y×Z): ${refDims.x.toFixed(1)} × ${refDims.y.toFixed(1)} × ${refDims.z.toFixed(1)} mm`;
   }
   if ($("calibDimNote")) {
-    $("calibDimNote").innerHTML = `Kotak Biru: <b>${refDims.note}</b> • Geser &amp; cubit untuk rotasi/zoom.`;
+    $("calibDimNote").innerHTML = `Kotak Biru: <b>${refDims.note}</b> • Tahan −/+ untuk geser kontinu.`;
   }
+
   const repoFile = `assets/${getTargetRepoAssetFilename(activeEditSlot)}`;
   if ($("calibTargetRepoFile")) $("calibTargetRepoFile").textContent = repoFile;
 
-  if ($("modalTfRotX") && document.activeElement !== $("modalTfRotX")) $("modalTfRotX").value = tf.rx;
-  if ($("modalTfRotY") && document.activeElement !== $("modalTfRotY")) $("modalTfRotY").value = tf.ry;
-  if ($("modalTfRotZ") && document.activeElement !== $("modalTfRotZ")) $("modalTfRotZ").value = tf.rz;
-  if ($("modalTfScaleX") && document.activeElement !== $("modalTfScaleX")) $("modalTfScaleX").value = tf.sx ?? 1;
-  if ($("modalTfScaleY") && document.activeElement !== $("modalTfScaleY")) $("modalTfScaleY").value = tf.sy ?? 1;
-  if ($("modalTfScaleZ") && document.activeElement !== $("modalTfScaleZ")) $("modalTfScaleZ").value = tf.sz ?? 1;
-  if ($("modalTfPosX") && document.activeElement !== $("modalTfPosX")) $("modalTfPosX").value = tf.px;
-  if ($("modalTfPosY") && document.activeElement !== $("modalTfPosY")) $("modalTfPosY").value = tf.py;
-  if ($("modalTfPosZ") && document.activeElement !== $("modalTfPosZ")) $("modalTfPosZ").value = tf.pz;
+  const fieldMap = [
+    ["modalTfRotX", "rx"], ["modalTfRotY", "ry"], ["modalTfRotZ", "rz"],
+    ["modalTfScaleX", "sx"], ["modalTfScaleY", "sy"], ["modalTfScaleZ", "sz"],
+    ["modalTfPosX", "px"], ["modalTfPosY", "py"], ["modalTfPosZ", "pz"]
+  ];
+  fieldMap.forEach(([id, prop]) => {
+    const el = $(id);
+    if (el && el.readOnly) {
+      el.value = formatDroDisplay(prop, tf[prop] ?? (prop.startsWith("s") ? 1 : 0));
+    }
+  });
 }
 
 function selectEditSlot(slotKey) {
@@ -1936,47 +3030,26 @@ function selectEditSlot(slotKey) {
   renderCalibPreview();
 }
 
-function parseDecimalInput(rawStr) {
-  const clean = String(rawStr ?? "").replace(",", ".").trim();
-  if (clean === "" || clean === "." || clean === "-" || clean === "-.") return null;
-  const num = parseFloat(clean);
-  return Number.isFinite(num) ? num : null;
-}
-
-function onScaleInputLive(slotKey, axisProp, rawVal) {
+function setSlotTransformProp(slotKey, prop, val) {
   if (!slotTransforms[slotKey]) return;
-  const parsed = parseDecimalInput(rawVal);
-  if (parsed === null || parsed <= 0) return;
-  const clamped = Math.max(0.05, Math.min(10, parsed));
-  slotTransforms[slotKey][axisProp] = clamped;
+  const num = Number.isFinite(val) ? val : 0;
+  if (prop === "scale") {
+    slotTransforms[slotKey].scale = Math.max(0.1, Math.min(5, num || 1));
+  } else if (prop === "sx" || prop === "sy" || prop === "sz") {
+    slotTransforms[slotKey][prop] = Math.max(0.05, Math.min(10, num || 1));
+  } else {
+    slotTransforms[slotKey][prop] = num;
+  }
   persistCalibProfiles();
-  if (loadedDesign) buildRobot3D(loadedDesign);
-  renderCalibPreview();
-}
-
-function finalizeScaleInput(slotKey, axisProp, inputEl) {
-  if (!slotTransforms[slotKey]) return;
-  const parsed = parseDecimalInput(inputEl.value);
-  const finalVal = (parsed !== null && parsed > 0) ? Math.max(0.05, Math.min(10, parsed)) : (slotTransforms[slotKey][axisProp] || 1);
-  slotTransforms[slotKey][axisProp] = finalVal;
-  inputEl.value = String(finalVal);
-  persistCalibProfiles();
-  if (loadedDesign) buildRobot3D(loadedDesign);
-  renderCalibPreview();
-}
-
-function setSlotAxisScale(slotKey, axisProp, val) {
-  if (!slotTransforms[slotKey]) return;
-  slotTransforms[slotKey][axisProp] = Math.max(0.05, Math.min(10, val || 1));
-  persistCalibProfiles();
+  syncFloatingTfUI();
   syncModalTfUI();
   if (loadedDesign) buildRobot3D(loadedDesign);
-  renderCalibPreview();
+  if ($("custom3DModal")?.classList.contains("show")) renderCalibPreview();
 }
 
 function rotateSlotAxis(slotKey, axisProp, deltaDeg) {
   if (!slotTransforms[slotKey]) return;
-  slotTransforms[slotKey][axisProp] = ((slotTransforms[slotKey][axisProp] || 0) + deltaDeg) % 360;
+  slotTransforms[slotKey][axisProp] = (((slotTransforms[slotKey][axisProp] || 0) + deltaDeg) % 360 + 360) % 360;
   persistCalibProfiles();
   syncFloatingTfUI();
   syncModalTfUI();
@@ -1995,8 +3068,117 @@ function resetSlotTransform(slotKey) {
   showToast(`↺ Transformasi ${ASSET_SLOT_LABELS[slotKey]} direset`);
 }
 
+/* ============================================================================
+   EVENT HANDLER PRESS-AND-HOLD STEPPER (−/+) & DOUBLE-TAP DRO MANUAL INPUT
+   ============================================================================ */
+let holdDelayTimer = null;
+let holdRepeatTimer = null;
+
+function stopStepperHold() {
+  if (holdDelayTimer) {
+    clearTimeout(holdDelayTimer);
+    holdDelayTimer = null;
+  }
+  if (holdRepeatTimer) {
+    clearInterval(holdRepeatTimer);
+    holdRepeatTimer = null;
+  }
+  document.querySelectorAll(".step-btn.holding").forEach(b => b.classList.remove("holding"));
+}
+
+function initStepperHoldAndDroControls() {
+  document.querySelectorAll(".step-btn[data-hold-prop]").forEach(btn => {
+    const prop = btn.dataset.holdProp;
+    const dir = parseInt(btn.dataset.holdDir, 10) || 1;
+
+    btn.addEventListener("pointerdown", e => {
+      e.preventDefault();
+      e.stopPropagation();
+      stopStepperHold();
+      btn.classList.add("holding");
+      try { btn.setPointerCapture(e.pointerId); } catch (err) {}
+
+      // Eksekusi 1 langkah langsung saat ketuk pertama
+      applyStepDelta(prop, dir);
+
+      // Jika ditahan > 0.35 detik (350 ms), jalankan kontinu real-time
+      holdDelayTimer = setTimeout(() => {
+        holdRepeatTimer = setInterval(() => {
+          applyStepDelta(prop, dir);
+        }, 55);
+      }, 350);
+    });
+
+    btn.addEventListener("pointerup", stopStepperHold);
+    btn.addEventListener("pointercancel", stopStepperHold);
+    btn.addEventListener("pointerleave", stopStepperHold);
+  });
+
+  // Mode Read-Only DRO default; Double-Tap untuk masuk mode ketik manual
+  document.querySelectorAll("input.dro-input[data-dro-prop]").forEach(inp => {
+    const prop = inp.dataset.droProp;
+    let lastTapTime = 0;
+
+    const unlockManualInput = () => {
+      if (!inp.readOnly) return;
+      const curVal = Number(slotTransforms[activeEditSlot]?.[prop]) || (prop.startsWith("s") ? 1 : 0);
+      inp.readOnly = false;
+      inp.value = String(curVal);
+      inp.focus();
+      inp.select();
+    };
+
+    const commitManualInput = () => {
+      if (inp.readOnly) return;
+      const clean = String(inp.value || "").replace(",", ".").replace(/[^0-9.-]/g, "").trim();
+      const parsed = parseFloat(clean);
+      inp.readOnly = true;
+      if (Number.isFinite(parsed)) {
+        setSlotTransformProp(activeEditSlot, prop, parsed);
+      } else {
+        syncFloatingTfUI();
+        syncModalTfUI();
+      }
+    };
+
+    inp.addEventListener("dblclick", e => {
+      e.preventDefault();
+      unlockManualInput();
+    });
+
+    inp.addEventListener("pointerup", e => {
+      if (!inp.readOnly) return;
+      const now = Date.now();
+      if (now - lastTapTime < 340) {
+        e.preventDefault();
+        unlockManualInput();
+      }
+      lastTapTime = now;
+    });
+
+    inp.addEventListener("keydown", e => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        inp.blur();
+      } else if (e.key === "Escape") {
+        inp.readOnly = true;
+        syncFloatingTfUI();
+        syncModalTfUI();
+      }
+    });
+
+    inp.addEventListener("blur", commitManualInput);
+  });
+}
+
+window.addEventListener("pointerup", stopStepperHold);
+window.addEventListener("pointercancel", stopStepperHold);
+
 function exportCalibrationJSON() {
-  const blob = new Blob([JSON.stringify({ app: "RoboCAD_3D_Calibration", profiles: slotTransforms }, null, 2)], { type: "application/json" });
+  const blob = new Blob(
+    [JSON.stringify({ app: "RoboCAD_3D_Calibration", coordSystem: "X_axis_Y_depth_Z_height", profiles: slotTransforms }, null, 2)],
+    { type: "application/json" }
+  );
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
   a.download = "robocad_3d_calibration.json";
@@ -2029,12 +3211,13 @@ function importCalibrationJSON(event) {
   r.readAsText(f);
 }
 
+/* ============================================================================
+   EKSPOR GLB TERKALIBRASI & DIRECT PUSH KE GITHUB REPOSITORY
+   ============================================================================ */
 function exportCalibratedGroupToGLBBuffer(callback) {
   const targetObj = buildCalibTargetObject();
   const exporter = new THREE.GLTFExporter();
-  exporter.parse(targetObj, glbBuffer => {
-    callback(glbBuffer);
-  }, { binary: true });
+  exporter.parse(targetObj, glbBuffer => { callback(glbBuffer); }, { binary: true });
 }
 
 function downloadCalibratedGLB() {
@@ -2081,12 +3264,14 @@ async function pushCalibratedAssetToGitHub() {
         "Authorization": `Bearer ${token}`,
         "Content-Type": "application/json"
       };
+
       let sha = null;
       const checkRes = await fetch(`${apiUrl}?ref=${encodeURIComponent(branch)}`, { headers });
       if (checkRes.ok) {
         const ex = await checkRes.json();
         if (ex && ex.sha) sha = ex.sha;
       }
+
       const body = { message: `Upload calibrated 3D asset: ${filePath}`, content: base64Content, branch };
       if (sha) body.sha = sha;
 
@@ -2122,18 +3307,17 @@ async function handleCustom3DPartUpload(event) {
       });
     } else if (ext === "step" || ext === "stp") {
       showToast("⏳ Mengonversi file STEP ke mesh 3D...");
-      if (!occtInstancePromise && typeof occtimportjs === "function") occtInstancePromise = occtimportjs();
+      if (!occtInstancePromise && typeof occtimportjs === "function") {
+        occtInstancePromise = occtimportjs();
+      }
       const occt = await occtInstancePromise;
       const stepBytes = new Uint8Array(buf);
       let res;
-      try {
-        res = occt.ReadStepFile(stepBytes);
-      } catch (e1) {
-        res = occt.ReadStepFile(stepBytes, null);
-      }
+      try { res = occt.ReadStepFile(stepBytes); } catch (e1) { res = occt.ReadStepFile(stepBytes, null); }
       if (!res || !res.success || !Array.isArray(res.meshes) || !res.meshes.length) {
         throw new Error("Mesh kosong atau format STEP tidak didukung.");
       }
+
       const grp = new THREE.Group();
       res.meshes.forEach(m => {
         if (!m.attributes || !m.attributes.position) return;
@@ -2145,10 +3329,19 @@ async function handleCustom3DPartUpload(event) {
         const col = m.color ? new THREE.Color(m.color[0], m.color[1], m.color[2]) : new THREE.Color(0x94a3b8);
         grp.add(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: col, roughness: 0.4, metalness: 0.5 })));
       });
+
       const box = new THREE.Box3().setFromObject(grp);
       const size = new THREE.Vector3(), center = new THREE.Vector3();
-      box.getSize(size); box.getCenter(center);
-      customPartModels[slotKey] = { name: file.name, template: grp, rawSize: size, rawCenter: center, rawMinY: box.min.y };
+      box.getSize(size);
+      box.getCenter(center);
+      customPartModels[slotKey] = {
+        name: file.name,
+        template: grp,
+        rawSize: size,
+        rawCenter: center,
+        rawMinY: box.min.y
+      };
+
       if (loadedDesign) buildRobot3D(loadedDesign);
       syncModalTfUI();
       renderCalibPreview();
@@ -2162,6 +3355,9 @@ async function handleCustom3DPartUpload(event) {
   }
 }
 
+/* ============================================================================
+   SCREENSHOT, EXPORT STL, CLOUD DESIGNS & SIKLUS ANIMASI
+   ============================================================================ */
 function captureScreenshot() {
   renderer.render(scene, camera);
   const a = document.createElement("a");
@@ -2174,6 +3370,7 @@ function captureScreenshot() {
 function exportAssemblySTL() {
   let stl = "solid RoboCAD_Assembly\n";
   const vA = new THREE.Vector3(), vB = new THREE.Vector3(), vC = new THREE.Vector3(), n = new THREE.Vector3();
+
   robotGroup.updateMatrixWorld(true);
   robotGroup.traverse(obj => {
     if (!obj.isMesh || !obj.visible || !obj.geometry) return;
@@ -2193,6 +3390,7 @@ function exportAssemblySTL() {
     }
   });
   stl += "endsolid RoboCAD_Assembly\n";
+
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([stl], { type: "application/sla" }));
   a.download = `${(loadedDesign?.name || "RoboCAD_3D").replace(/[^a-zA-Z0-9_-]/g, "_")}.stl`;
@@ -2237,7 +3435,11 @@ function openCloudModal3D() {
   $("ghRepo3D").value = repo;
   $("cloudModal3D").classList.add("show");
 }
-function closeCloudModal3D() { $("cloudModal3D").classList.remove("show"); }
+
+function closeCloudModal3D() {
+  $("cloudModal3D").classList.remove("show");
+}
+
 async function fetchCloudDesigns3D() {
   const owner = $("ghOwner3D").value.trim(), repo = $("ghRepo3D").value.trim();
   if (!owner || !repo) return;
@@ -2247,9 +3449,14 @@ async function fetchCloudDesigns3D() {
     const res = await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/Save`);
     const items = await res.json();
     const files = (Array.isArray(items) ? items : []).filter(it => it.name.endsWith(".json"));
-    listEl.innerHTML = files.length ? files.map(f => `<div class="saved-item"><span>☁️ ${f.name}</span><button type="button" class="hdr-btn primary" onclick="loadCloud3DFile('${f.download_url}')">Buka</button></div>`).join("") : `<div class="spec-box">Folder Save/ kosong.</div>`;
-  } catch (err) { listEl.innerHTML = `<div class="spec-box">⚠️ Gagal mengakses GitHub.</div>`; }
+    listEl.innerHTML = files.length
+      ? files.map(f => `<div class="saved-item"><span>☁️ ${f.name}</span><button type="button" class="hdr-btn primary" onclick="loadCloud3DFile('${f.download_url}')">Buka</button></div>`).join("")
+      : `<div class="spec-box">Folder Save/ kosong.</div>`;
+  } catch (err) {
+    listEl.innerHTML = `<div class="spec-box">⚠️ Gagal mengakses GitHub.</div>`;
+  }
 }
+
 async function loadCloud3DFile(url) {
   try {
     const res = await fetch(url);
@@ -2257,23 +3464,40 @@ async function loadCloud3DFile(url) {
     closeCloudModal3D();
     showToast("☁️ Desain Cloud berhasil dimuat!");
     await autoSyncAllAssetsFromDatabase(false);
-  } catch (err) { showToast("⚠️ Gagal memuat desain."); }
+  } catch (err) {
+    showToast("⚠️ Gagal memuat desain.");
+  }
 }
 
-function showToast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(t._tm); t._tm = setTimeout(() => t.classList.remove("show"), 2600); }
+function showToast(msg) {
+  const t = $("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(t._tm);
+  t._tm = setTimeout(() => t.classList.remove("show"), 2600);
+}
+
 function onResize3D() {
-  const w = container.clientWidth || window.innerWidth, h = container.clientHeight || (window.innerHeight - 48);
-  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+  const w = container.clientWidth || window.innerWidth,
+        h = container.clientHeight || (window.innerHeight - 48);
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
   if ($("custom3DModal")?.classList.contains("show")) resizeCalibCanvas();
 }
 window.addEventListener("resize", onResize3D);
 
 function animate3D() {
   requestAnimationFrame(animate3D);
-  if (opts.spin) { camState.theta += 0.005; updateCameraTransform(); }
+  if (opts.spin) {
+    camState.theta += 0.005;
+    updateCameraTransform();
+  }
   renderer.render(scene, camera);
 }
 
+initStepperHoldAndDroControls();
+setStepPreset("normal");
 onResize3D();
 reloadFromLocalStorage();
 animate3D();
