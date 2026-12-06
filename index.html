@@ -251,6 +251,7 @@ input[type="number"],input[type="text"],select{height:36px;font-size:12.5px}
         <button type="button" class="drop-item" onclick="closeDropdowns();exportSVG1to1()">🖨️ Export SVG Skala 1:1</button>
         <div class="drop-sep"></div>
         <button type="button" class="drop-item" onclick="closeDropdowns();openDesignCheckModal()">🩺 Check Design (Analisa)</button>
+        <button type="button" class="drop-item" onclick="closeDropdowns();exportDesignReport()">📄 Export Report Analisa (HTML/PDF)</button>
         <button type="button" class="drop-item" onclick="closeDropdowns();openHelpModal()">❓ Panduan &amp; Shortcut</button>
         <a href="https://wa.me/628551291055?text=Halo%20DmarchX%20Robotic%2C%20saya%20ingin%20bertanya%20tentang%20RoboCAD%20Design" target="_blank" rel="noopener noreferrer" class="drop-item" style="color:#34d399;">💬 WhatsApp DmarchX</a>
       </div>
@@ -807,6 +808,7 @@ input[type="number"],input[type="text"],select{height:36px;font-size:12.5px}
       <button type="button" class="btn" onclick="openDesignCheckModal()">🔄 Analisa Ulang</button>
       <button type="button" class="btn btn-primary" onclick="closeModals()">Selesai</button>
     </div>
+    <button type="button" class="btn" style="width:100%;margin-top:8px;" onclick="exportDesignReport()">📄 Export Report Analisa (HTML/PDF)</button>
   </div>
 </div>
 
@@ -3838,7 +3840,412 @@ function sendBomToWhatsApp() { window.open(`https://wa.me/628551291055?text=${en
 function openHelpModal() { $("helpModal").classList.add("show"); }
 function openViewer3D() { autoSaveLastState(); window.open("./viewer_3d.html", "_blank"); }
 function newDesign() { pushUndoSnapshot(); verticalWalls = []; selectedWallId = null; refreshWallSelect(); updateWallStatus(); applyPreset("soccer_4wd"); showToast("＋ Desain baru siap digunakan."); }
-function openDesignCheckModal() { showToast("✓ Struktur coakan ban & sambungan dinding valid!"); }
+/* ============================================================================
+   CHECK DESIGN / ANALISA TEKNIK (modal 🩺) — pemeriksaan nyata + Auto-Fix
+   ============================================================================ */
+function auditPointInPoly(pt, poly) {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const a = poly[i], b = poly[j];
+    if ((a.y > pt.y) !== (b.y > pt.y) && pt.x < ((b.x - a.x) * (pt.y - a.y)) / (b.y - a.y) + a.x) inside = !inside;
+  }
+  return inside;
+}
+
+function runDesignAudit() {
+  readInputs(); computeGeometry();
+  const R = [], hw = geom.hw, hl = geom.hl;
+  const add = (id, title, status, desc, fixes = []) => R.push({ id, title, status, desc, fixes });
+  const setVal = (id, v) => { const el = $(id); if (el) el.value = v; };
+  const lfM = geom.lfMetrics, topY = lfM ? lfM.headFrontY : hl;
+
+  // 1. Dinamo
+  const gap = geom.minMotorGap;
+  if (gap < 0) {
+    const newW = Math.min(400, Math.ceil(state.W - gap + 2));
+    add("motor", "Jarak Dinamo Kiri–Kanan", "fail", `Dinamo kiri & kanan bertabrakan ${(-gap).toFixed(1)} mm. Lebarkan sasis atau perkecil coakan/dinamo.`,
+      [{ label: `Lebarkan sasis → ${newW} mm`, fn: () => { setVal("chassisWidth", newW); onParamChange(); } }]);
+  } else if (gap < 3) {
+    add("motor", "Jarak Dinamo Kiri–Kanan", "warn", `Celah antar dinamo hanya ${gap.toFixed(1)} mm (disarankan ≥ 3 mm untuk kabel/gearbox).`,
+      [{ label: `Lebarkan sasis → ${Math.ceil(state.W + 4 - gap)} mm`, fn: () => { setVal("chassisWidth", Math.min(400, Math.ceil(state.W + 4 - gap))); onParamChange(); } }]);
+  } else add("motor", "Jarak Dinamo Kiri–Kanan", "pass", `Celah antar dinamo ${gap.toFixed(1)} mm — aman.`);
+
+  // 2. Elektronik
+  const oob = [], overlap = [], wellOver = [];
+  geom.elecBoxes.forEach((a, i) => {
+    if (Math.abs(a.xMin) > hw - 1 || Math.abs(a.xMax) > hw - 1 || a.yMin < -hl - 1 || a.yMax > topY + 1) oob.push(a.label);
+    for (let j = i + 1; j < geom.elecBoxes.length; j++) {
+      const b = geom.elecBoxes[j];
+      if (a.deckLevel === b.deckLevel && a.xMin < b.xMax + 1 && a.xMax > b.xMin - 1 && a.yMin < b.yMax + 1 && a.yMax > b.yMin - 1) overlap.push(`${a.label}↔${b.label}`);
+    }
+    if (geom.inboard && a.deckLevel === "lower") {
+      const edge = hw - geom.wellWidth - 0.5, maxAbsX = Math.max(Math.abs(a.xMin), Math.abs(a.xMax));
+      if (maxAbsX > edge && geom.axlesY.some(ay => a.yMax > ay - geom.wellLength / 2 && a.yMin < ay + geom.wellLength / 2)) wellOver.push(a.label);
+    }
+  });
+  if (oob.length || overlap.length || wellOver.length) {
+    const msg = [];
+    if (overlap.length) msg.push(`Bertabrakan: ${overlap.join(", ")}`);
+    if (oob.length) msg.push(`Keluar sasis: ${oob.join(", ")}`);
+    if (wellOver.length) msg.push(`Menimpa coakan ban: ${wellOver.join(", ")}`);
+    add("elec", "Posisi Modul Elektronik", "fail", msg.join(" • ") + ".", [
+      { label: "Auto-Arrange modul", fn: () => autoArrangeElectronics(true) },
+      ...(oob.length ? [{ label: `Panjang sasis → ${Math.min(400, Math.ceil(state.L + 40))} mm`, fn: () => { setVal("chassisLength", Math.min(400, Math.ceil(state.L + 40))); onParamChange(); autoArrangeElectronics(true); } }] : [])
+    ]);
+  } else add("elec", "Posisi Modul Elektronik", "pass", `${geom.elecBoxes.length} modul berada di dalam sasis tanpa tabrakan.`);
+
+  // 3. CoG
+  const cd = geom.cogDeltaDist;
+  const cogHint = `CoG X ${geom.cogX.toFixed(1)} / Y ${geom.cogY.toFixed(1)} mm vs target Y ${geom.targetCogY.toFixed(1)} mm (selisih ${cd.toFixed(1)} mm).`;
+  if (cd <= 6) add("cog", "Titik Berat (CoG)", "pass", cogHint);
+  else add("cog", "Titik Berat (CoG)", cd <= 14 ? "warn" : "fail", cogHint + ` Geser baterai (komponen terberat) ke arah ${geom.cogY > geom.targetCogY ? "belakang (Y−)" : "depan (Y+)"} / ${geom.cogX > 0 ? "kiri" : "kanan"}.`);
+
+  // 4. Kecepatan & ban
+  const recGap = Math.abs(state.wheelDia - geom.recTireDia);
+  if (geom.speedMs < 0.5 || geom.speedMs > 3.5 || recGap > 14) {
+    add("speed", "Kecepatan & Ukuran Ban", "warn", `Kecepatan ${geom.speedMs.toFixed(2)} m/s (ideal 0.5–3.5), ban Ø${state.wheelDia} mm vs rekomendasi Ø${geom.recTireDia} mm.`,
+      [{ label: `Terapkan ban Ø${geom.recTireDia}×${geom.recTireWidth}`, fn: () => applyRecommendedTire() }]);
+  } else add("speed", "Kecepatan & Ukuran Ban", "pass", `Kecepatan ${geom.speedMs.toFixed(2)} m/s, ban Ø${state.wheelDia} mm sesuai rekomendasi.`);
+
+  // 5. Tegangan
+  const bat = getBatteryPackSpec(), reg = REG_DB[state.regPreset], rated = state.motorRatedV;
+  if (reg.mode === "none" && bat.totalVolt < rated * 0.75) {
+    add("volt", "Tegangan Baterai vs Dinamo", "fail", `Baterai ${bat.totalVolt}V terlalu rendah untuk dinamo ${rated}V tanpa regulator.`,
+      [{ label: "Pakai MT3608 Step-Up", fn: () => { setVal("regPreset", "mt3608"); onElecSpecChange(); } }]);
+  } else if (reg.mode === "none" && bat.totalVolt > rated * 1.3) {
+    add("volt", "Tegangan Baterai vs Dinamo", "warn", `Baterai ${bat.totalVolt}V melebihi rating dinamo ${rated}V (>130%) tanpa regulator.`,
+      [{ label: "Pakai LM2596 Step-Down", fn: () => { setVal("regPreset", "lm2596"); onElecSpecChange(); } }]);
+  } else if (reg.mode === "down" && bat.totalVolt < rated) {
+    add("volt", "Tegangan Baterai vs Dinamo", "fail", `Regulator step-down (${reg.name}) tidak bisa menaikkan ${bat.totalVolt}V ke ${rated}V.`,
+      [{ label: "Pakai MT3608 Step-Up", fn: () => { setVal("regPreset", "mt3608"); onElecSpecChange(); } }]);
+  } else if (reg.mode === "up" && bat.totalVolt > rated * 1.05) {
+    add("volt", "Tegangan Baterai vs Dinamo", "warn", `Baterai ${bat.totalVolt}V sudah di atas ${rated}V; step-up (${reg.name}) tidak diperlukan.`,
+      [{ label: "Pakai LM2596 Step-Down", fn: () => { setVal("regPreset", "lm2596"); onElecSpecChange(); } }]);
+  } else add("volt", "Tegangan Baterai vs Dinamo", "pass", `${bat.totalVolt}V (${reg.name}) cocok untuk dinamo ${rated}V.`);
+
+  // 6. Coakan ban
+  const bodyTop = lfM ? lfM.deckTopY : hl, wellBad = geom.inboard && geom.axlesY.some(ay => ay - geom.wellLength / 2 < -hl - 0.1 || ay + geom.wellLength / 2 > bodyTop + 0.1);
+  if (wellBad) {
+    add("well", "Coakan Ban di Dalam Sasis", "fail", `Coakan ban (panjang ${geom.wellLength.toFixed(1)} mm) melewati ujung sasis. Kurangi wheelbase/offset sumbu atau perpanjang sasis.`,
+      [{ label: "Reset posisi sumbu & wheelbase", fn: () => { $("independentWheelPos").checked = false; setVal("axleOffsetPct", 0); setVal("wheelbase4wd", Math.max(36, Math.min(state.wheelbase4wd, Math.floor((lfM ? lfM.deckLength : state.L) - geom.wellLength - 6)))); onParamChange(); } }]);
+  } else if (geom.inboard && geom.wellWidth > hw * 0.6) {
+    add("well", "Coakan Ban di Dalam Sasis", "warn", `Coakan memakan ${(geom.wellWidth / hw * 100).toFixed(0)}% setengah lebar sasis; plat tengah menjadi sempit.`);
+  } else add("well", "Coakan Ban di Dalam Sasis", "pass", geom.inboard ? `Coakan ${geom.wellWidth.toFixed(1)}×${geom.wellLength.toFixed(1)} mm muat di dalam sasis.` : "Roda outboard — tidak ada coakan.");
+
+  // 7. Dinding vertikal
+  const visWalls = verticalWalls.filter(w => w.visible !== false && Array.isArray(w.points) && w.points.length >= 2);
+  if (!visWalls.length) add("wall", "Vertical Wall & Sambungan", "pass", "Belum ada dinding vertikal.");
+  else {
+    const issues = [];
+    let fixTslot = false;
+    visWalls.forEach(w => {
+      const hh = parseFloat(w.height) || state.wallHeight || 25;
+      if ((w.jointType || state.wallJointType) === "tslot" && hh < 12) { issues.push(`${w.name}: tinggi ${hh} mm < 12 mm, T-Slot tidak dibuat`); fixTslot = true; }
+      w.points.forEach((p, idx) => { if (Math.abs(p.x) > hw + 2 || p.y < -hl - 2 || p.y > topY + 2) issues.push(`${w.name} titik #${idx + 1} di luar sasis`); });
+      for (let i = 0; i < w.points.length - 1; i++) if (Math.hypot(w.points[i + 1].x - w.points[i].x, w.points[i + 1].y - w.points[i].y) < 8) issues.push(`${w.name} segmen ${i + 1} terlalu pendek (<8 mm)`);
+    });
+    const cd2 = computeWallCornerJoints(verticalWalls, state.wallCornerJoint || "tslot_corner");
+    if (issues.length) add("wall", "Vertical Wall & Sambungan", "warn", issues.slice(0, 4).join(" • ") + (issues.length > 4 ? ` • +${issues.length - 4} lainnya` : "") + ".",
+      fixTslot ? [{ label: "Naikkan dinding ke 12 mm", fn: () => { verticalWalls.forEach(w => { if ((parseFloat(w.height) || 0) < 12) w.height = 12; }); onParamChange(); } }] : []);
+    else add("wall", "Vertical Wall & Sambungan", "pass", `${visWalls.length} dinding valid, ${cd2.cornerMarkers.length} pertemuan sudut terdeteksi.`);
+  }
+
+  // 8. Sasis tumpuk
+  if (!state.stackedChassis) add("stack", "Sasis Tumpuk & Spacer", "pass", "Sasis tunggal — tidak ada spacer.");
+  else {
+    const lowerH = Math.max(state.motor.h, ...geom.elecBoxes.filter(e => e.deckLevel === "lower").map(e => e.key === "battery" ? 18.4 : 7.5), ...visWalls.map(w => parseFloat(w.height) || 0));
+    const need = Math.ceil(lowerH + 3), poly = getChassisPolygon();
+    const outside = getSpacerPoints().filter(sp => !auditPointInPoly(sp, poly)).length;
+    if (outside) add("stack", "Sasis Tumpuk & Spacer", "fail", `${outside} titik spacer berada di luar plat sasis.`,
+      state.spacerPosMode !== "auto_safe" ? [{ label: "Posisi spacer otomatis aman", fn: () => { setVal("spacerPosMode", "auto_safe"); onParamChange(); } }] : []);
+    else if (state.spacerHeight < need) add("stack", "Sasis Tumpuk & Spacer", "warn", `Spacer ${state.spacerHeight} mm lebih rendah dari komponen/dinding tertinggi di Deck 1 (${lowerH.toFixed(1)} mm + 3 mm celah).`,
+      [{ label: `Spacer → ${need} mm`, fn: () => { setVal("spacerHeight", Math.min(80, need)); onParamChange(); } }]);
+    else add("stack", "Sasis Tumpuk & Spacer", "pass", `Spacer ${state.spacerHeight} mm cukup (butuh ≥ ${need} mm), 4 titik di dalam plat.`);
+  }
+
+  // 9. Kekakuan plat
+  if (state.W * state.L > 20000 && state.thickness < 2) add("stiff", "Kekakuan Plat Sasis", "warn", `Plat ${state.thickness} mm untuk ${state.W}×${state.L} mm cenderung lentur.`,
+    [{ label: "Tebal plat → 3.0 mm", fn: () => { setVal("chassisThickness", "3.0"); onParamChange(); } }]);
+  else add("stiff", "Kekakuan Plat Sasis", "pass", `Plat ${state.thickness} mm untuk ${state.W}×${state.L} mm memadai.`);
+
+  // 10. Spesifik kategori
+  if (state.role === "line_follower") {
+    const pitch = state.sensorBarWidth / Math.max(1, state.sensorChannels - 1), cm = lfM && lfM.caster;
+    const msgs = [];
+    if (pitch < 8) msgs.push(`jarak sensor ${pitch.toFixed(1)} mm terlalu rapat (<8 mm)`);
+    if (state.lfBallCaster && cm && (cm.isOverflowFront || cm.isOverflowSide)) msgs.push("lubang ball caster keluar dari kepala sensor");
+    const needBar = Math.min(170, Math.ceil(state.sensorChannels * 10));
+    if (msgs.length) add("role", "Line Follower: Sensor & Caster", "warn", msgs.join(" • ") + ".", pitch < 8 ? [{ label: `Lebar kepala sensor → ${needBar} mm`, fn: () => { setVal("sensorBarWidth", needBar); onParamChange(); } }] : []);
+    else add("role", "Line Follower: Sensor & Caster", "pass", `${state.sensorChannels} kanal, jarak ${pitch.toFixed(1)} mm, caster aman.`);
+  } else if (state.role === "sumo") {
+    const over = state.L > 100.5 || state.W > 100.5 || geom.totalWeight > 500;
+    add("role", "Sumo: Batas Dimensi & Berat", over ? "warn" : "pass", over ? `Ukuran ${state.W}×${state.L} mm / ${geom.totalWeight} g melebihi batas Mini Sumo (100×100 mm, 500 g). Abaikan jika kelas berbeda.` : `${state.W}×${state.L} mm, ~${geom.totalWeight} g — sesuai Mini Sumo.`);
+  } else {
+    const ok = state.pocketDepth >= state.ballDia * 0.25 && state.pocketWidth >= state.ballDia * 0.7;
+    add("role", "Soccer: Cekungan Bola", ok ? "pass" : "warn", ok ? `Cekungan ${state.pocketWidth}×${state.pocketDepth} mm untuk bola Ø${state.ballDia} mm.` : `Cekungan ${state.pocketWidth}×${state.pocketDepth} mm terlalu kecil untuk bola Ø${state.ballDia} mm (min. lebar ${(state.ballDia * 0.7).toFixed(0)}, dalam ${(state.ballDia * 0.25).toFixed(0)} mm).`,
+      ok ? [] : [{ label: "Sesuaikan cekungan bola", fn: () => { setVal("pocketWidth", Math.min(90, Math.ceil(state.ballDia * 0.8))); setVal("pocketDepth", Math.min(45, Math.ceil(state.ballDia * 0.4))); onParamChange(); } }]);
+  }
+  return R;
+}
+
+function openDesignCheckModal() {
+  closeModals();
+  const body = $("auditChecklistBody"), bar = $("auditProgressBar");
+  let results;
+  try { results = runDesignAudit(); } catch (e) { showToast("⚠️ Analisa gagal: " + e.message); return; }
+  lastAuditResults = results;
+  body.innerHTML = ""; bar.style.width = "0%";
+  $("auditScoreBanner").style.display = "none"; $("btnAutoFixAll").style.display = "none";
+  $("auditStageLabel").textContent = "Memulai pemeriksaan sistem..."; $("auditPctLabel").textContent = "0%";
+  $("designCheckModal").classList.add("show");
+  const cls = { pass: "pass", warn: "warn", fail: "fail" }, txt = { pass: "LULUS", warn: "PERINGATAN", fail: "GAGAL" };
+  let idx = 0;
+  auditTimer = setInterval(() => {
+    if (idx >= results.length) {
+      clearInterval(auditTimer); auditTimer = null; finishAudit(results); return;
+    }
+    const r = results[idx];
+    $("auditStageLabel").textContent = `Memeriksa: ${r.title}`;
+    const pct = Math.round(((idx + 1) / results.length) * 100);
+    bar.style.width = pct + "%"; $("auditPctLabel").textContent = pct + "%";
+    const fixes = r.fixes.map((f, fi) => `<button type="button" class="btn-autofix ${fi ? "alt" : ""}" onclick="applyAuditFix(${idx},${fi})">🔧 ${f.label}</button>`).join("");
+    body.insertAdjacentHTML("beforeend", `<div class="audit-item st-${cls[r.status]}"><div class="audit-item-head"><span>${r.title}</span><span class="audit-badge ${cls[r.status]}">${txt[r.status]}</span></div><div class="audit-item-desc">${r.desc}</div>${fixes ? `<div class="audit-fix-row">${fixes}</div>` : ""}</div>`);
+    body.scrollTop = body.scrollHeight;
+    idx++;
+  }, 130);
+}
+
+/* ============================================================================
+   EXPORT REPORT CHECK DESIGN & ANALISA (HTML mandiri, siap cetak / Simpan PDF)
+   Isi: spesifikasi robot (speed, torsi, berat, CoG), rumus + substitusi + hasil,
+        hasil tiap pemeriksaan, dan saran perbaikan.
+   ============================================================================ */
+function rptEsc(v) { return String(v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+function rptN(v, d = 2) { return (Number.isFinite(v) ? v : 0).toFixed(d); }
+
+function buildRobotSpecData() {
+  const G = 9.80665, n = geom.axlesY.length * 2, is4wd = geom.axlesY.length === 2;
+  const motor = state.motor, tire = TIRE_DB[state.tireType] || { name: "-", mu: 0.8, density: 0.0011 };
+  const bat = getBatteryPackSpec(), reg = REG_DB[state.regPreset] || REG_DB.none;
+  const D = state.wheelDia, r_m = D / 2000, rpmEff = state.motorRpm / Math.max(0.1, state.extGearRatio);
+  const circ = Math.PI * D, vMs = geom.speedMs, vKmh = vMs * 3.6;
+  const Tm = motor.torqueBase * state.extGearRatio, TmNm = Tm * 0.0980665;
+  const Fmotor = (n * TmNm) / r_m;
+  const mass = Math.max(1, geom.totalWeight) / 1000, Wt = mass * G;
+  const rearPct = geom.rearLoadPct, drivenLoad = is4wd ? 1 : rearPct / 100;
+  const Ftrac = tire.mu * Wt * drivenLoad, Feff = Math.min(Fmotor, Ftrac);
+  const accel = Feff / mass, tw = Feff / Wt;
+  const tAccel = accel > 0 ? vMs / accel : Infinity;
+  const plate = Math.round(state.W * state.L * state.thickness * 0.00118 * (state.stackedChassis ? 1.85 : 1));
+  const wheelW1 = Math.round(Math.PI * Math.pow(D / 2, 2) * state.wheelWidth * (tire.density || 0.0011));
+  return { G, n, is4wd, motor, tire, bat, reg, D, r_m, rpmEff, circ, vMs, vKmh, Tm, TmNm, Fmotor, mass, Wt, rearPct, drivenLoad, Ftrac, Feff, accel, tw, tAccel, plate, wheelW1,
+    limit: Fmotor <= Ftrac ? "torsi dinamo" : "traksi/gesekan ban" };
+}
+
+function buildRobotSuggestions(S) {
+  const out = [];
+  if (S.tw < 0.35) out.push(`Rasio gaya dorong/berat hanya ${rptN(S.tw)}. Robot akan terasa lambat saat akselerasi. Naikkan torsi: perbesar Gear Ratio (mengorbankan kecepatan) atau pakai dinamo bertorsi lebih besar.`);
+  else if (S.tw > 1.2) out.push(`Rasio gaya dorong/berat ${rptN(S.tw)} tinggi, tetapi dibatasi ${S.limit}. Gaya dorong melebihi batas traksi ban, sehingga roda mudah selip. Gunakan ban dengan μ lebih tinggi atau atur PWM akselerasi bertahap.`);
+  if (S.Fmotor > S.Ftrac) out.push(`Gaya dorong dinamo (${rptN(S.Fmotor)} N) lebih besar daripada traksi (${rptN(S.Ftrac)} N). Torsi berlebih tidak terpakai. Tambah beban di roda penggerak (geser baterai ke sumbu penggerak) atau pakai ban bergrip lebih tinggi (silicone μ 0.92).`);
+  if (!S.is4wd && S.rearPct < 50) out.push(`Beban roda penggerak (belakang) hanya ${S.rearPct}%. Geser komponen berat (baterai) ke arah roda belakang agar traksi naik.`);
+  if (S.vMs < 0.5) out.push(`Kecepatan puncak ${rptN(S.vMs)} m/s sangat rendah. Perkecil Gear Ratio, naikkan RPM dinamo, atau perbesar diameter ban (rekomendasi Ø${geom.recTireDia} mm).`);
+  if (S.vMs > 3.5) out.push(`Kecepatan puncak ${rptN(S.vMs)} m/s tinggi dan sulit dikendalikan. Perbesar Gear Ratio atau perkecil diameter ban.`);
+  if (state.role === "sumo" && geom.totalWeight > 450) out.push(`Berat ${geom.totalWeight} g mendekati batas Mini Sumo 500 g. Berat dinding vertikal, baut, dan kabel belum dihitung, jadi sisakan margin ±10%.`);
+  else out.push(`Berat dinding vertikal, baut, kabel, dan solder belum masuk perhitungan. Sisakan margin ±5–10% pada hasil massa dan torsi di atas.`);
+  out.push("Nilai torsi dihitung dari data basis dinamo di aplikasi (diasumsikan kgf·cm per dinamo) dan efisiensi gearbox 100%. Torsi nyata biasanya 60–80% dari nilai ini. Verifikasi dengan datasheet dinamo Anda.");
+  return out;
+}
+
+function buildAuditFormulaHtml(id, res) {
+  const hw = geom.hw, hl = geom.hl;
+  const row = (rumus, subst) => `<div class="fx"><div class="fx-r">${rumus}</div>${subst ? `<div class="fx-s">${subst}</div>` : ""}</div>`;
+  switch (id) {
+    case "motor":
+      return row("Celah = X<sub>min</sub>(dinamo kanan) − X<sub>max</sub>(dinamo kiri)<br>Kriteria: ≥ 3 mm Lulus · 0–3 mm Peringatan · &lt; 0 Gagal", `Celah = <b>${rptN(geom.minMotorGap, 1)} mm</b>`);
+    case "elec": {
+      const rows = geom.elecBoxes.map(e => `<tr><td>${rptEsc(e.label)}</td><td>${e.deckLevel}</td><td>${rptN(e.xMin, 1)} … ${rptN(e.xMax, 1)}</td><td>${rptN(e.yMin, 1)} … ${rptN(e.yMax, 1)}</td><td>${rptN(e.weight, 0)} g</td></tr>`).join("");
+      return row(`Di dalam sasis jika |x| ≤ hw − 1 (${rptN(hw - 1, 1)}) dan −hl − 1 (${rptN(-hl - 1, 1)}) ≤ y ≤ y<sub>depan</sub> + 1<br>Tabrakan jika rentang X dan Y dua modul (margin 1 mm) tumpang tindih pada deck yang sama.`, "")
+        + `<table class="t"><tr><th>Modul</th><th>Deck</th><th>X (mm)</th><th>Y (mm)</th><th>Berat</th></tr>${rows}</table>`;
+    }
+    case "cog":
+      return row("Δ = √[(CoG<sub>x</sub> − 0)² + (CoG<sub>y</sub> − Target<sub>y</sub>)²]<br>Kriteria: ≤ 6 mm Lulus · ≤ 14 mm Peringatan · &gt; 14 mm Gagal", `Δ = √[(${rptN(geom.cogX, 1)})² + (${rptN(geom.cogY, 1)} − ${rptN(geom.targetCogY, 1)})²] = <b>${rptN(geom.cogDeltaDist, 1)} mm</b>`);
+    case "speed": {
+      const S = buildRobotSpecData();
+      return row("v = π × D × RPM<sub>efektif</sub> / 60000<br>D<sub>rekomendasi</sub> = round[ (2,0 × 60 / (π × RPM<sub>efektif</sub>)) × 1000 / 2 ] × 2<br>Kriteria: v 0,5–3,5 m/s dan |D − D<sub>rek</sub>| ≤ 14 mm",
+        `v = π × ${S.D} × ${rptN(S.rpmEff, 0)} / 60000 = <b>${rptN(S.vMs)} m/s</b> · D<sub>rek</sub> = <b>Ø${geom.recTireDia} mm</b> (ban sekarang Ø${S.D} mm)`);
+    }
+    case "volt": {
+      const S = buildRobotSpecData();
+      return row("V<sub>pack</sub> = V<sub>sel</sub> × jumlah sel<br>Tanpa regulator: &lt; 75% V<sub>dinamo</sub> Gagal · &gt; 130% V<sub>dinamo</sub> Peringatan<br>Step-down butuh V<sub>pack</sub> ≥ V<sub>dinamo</sub> · Step-up tidak perlu jika V<sub>pack</sub> &gt; 105% V<sub>dinamo</sub>",
+        `V<sub>pack</sub> = <b>${S.bat.totalVolt} V</b> (${rptEsc(S.bat.label)}), regulator ${rptEsc(S.reg.name)}, dinamo ${state.motorRatedV} V → rasio ${rptN(S.bat.totalVolt / state.motorRatedV * 100, 0)}%`);
+    }
+    case "well":
+      return row("Coakan muat jika Y<sub>sumbu</sub> − P<sub>coakan</sub>/2 ≥ −hl dan Y<sub>sumbu</sub> + P<sub>coakan</sub>/2 ≤ Y<sub>atas</sub>", `Coakan <b>${rptN(geom.wellWidth, 1)} × ${rptN(geom.wellLength, 1)} mm</b>, posisi sumbu Y = ${geom.axlesY.map(a => rptN(a, 1)).join(" / ")} mm`);
+    case "wall":
+      return row("Tinggi dinding T-Slot ≥ 12 mm · semua titik di dalam sasis (± 2 mm) · panjang segmen ≥ 8 mm", `Jumlah dinding aktif: <b>${verticalWalls.filter(w => w.visible !== false).length}</b>`);
+    case "stack": {
+      return row("H<sub>spacer</sub> ≥ H<sub>komponen/dinding tertinggi Deck 1</sub> + 3 mm · semua titik spacer di dalam poligon sasis", state.stackedChassis ? `Spacer <b>${state.spacerHeight} mm</b>` : "Sasis tunggal");
+    }
+    case "stiff":
+      return row("Peringatan jika luas W × L &gt; 20.000 mm² dan tebal &lt; 2 mm", `W × L = ${state.W} × ${state.L} = <b>${state.W * state.L} mm²</b>, tebal ${state.thickness} mm`);
+    case "role":
+      if (state.role === "line_follower") return row("Jarak sensor = Lebar kepala / (kanal − 1) ≥ 8 mm · lubang caster harus di dalam kepala sensor", `Jarak = ${state.sensorBarWidth} / (${state.sensorChannels} − 1) = <b>${rptN(state.sensorBarWidth / Math.max(1, state.sensorChannels - 1), 1)} mm</b>`);
+      if (state.role === "sumo") return row("Mini Sumo: W ≤ 100 mm, L ≤ 100 mm, massa ≤ 500 g", `W × L = ${state.W} × ${state.L} mm, massa ≈ <b>${geom.totalWeight} g</b>`);
+      return row("Cekungan: lebar ≥ 0,7 × Ø bola · dalam ≥ 0,25 × Ø bola", `Bola Ø${state.ballDia} → min lebar ${rptN(state.ballDia * 0.7, 1)} mm, min dalam ${rptN(state.ballDia * 0.25, 1)} mm. Aktual ${state.pocketWidth} × ${state.pocketDepth} mm`);
+  }
+  return "";
+}
+
+function buildDesignReportHtml() {
+  readInputs(); computeGeometry();
+  const S = buildRobotSpecData(), R = runDesignAudit();
+  const fails = R.filter(r => r.status === "fail").length, warns = R.filter(r => r.status === "warn").length;
+  const score = Math.max(0, 100 - fails * 20 - warns * 7);
+  const verdict = score >= 90 ? "SIAP POTONG" : (score >= 70 ? "PERLU REVISI" : "BELUM LAYAK");
+  const tx = { pass: "LULUS", warn: "PERINGATAN", fail: "GAGAL" };
+  const roleName = { soccer: "Soccer", sumo: "Sumo", line_follower: "Line Follower" }[state.role] || state.role;
+  const kv = (rows) => `<table class="t kv">${rows.map(r => `<tr><th>${r[0]}</th><td>${r[1]}</td></tr>`).join("")}</table>`;
+  const calc = (rows) => `<table class="t"><tr><th>Besaran</th><th>Rumus</th><th>Substitusi</th><th>Hasil</th></tr>${rows.map(r => `<tr><td>${r[0]}</td><td class="m">${r[1]}</td><td class="m">${r[2]}</td><td><b>${r[3]}</b></td></tr>`).join("")}</table>`;
+
+  // CoG komponen
+  const motorsW = S.motor.weight * S.n, wheelsW = S.wheelW1 * S.n, axAvg = geom.axlesY.reduce((a, b) => a + b, 0) / geom.axlesY.length;
+  const cogRows = [
+    ["Plat sasis", S.plate, "0.0", "0.0"],
+    ["Dinamo + roda", motorsW + wheelsW, "0.0", rptN(axAvg, 1)],
+    ...geom.elecBoxes.map(e => [rptEsc(e.label), e.weight, rptN(e.cx, 1), rptN(e.cy, 1)])
+  ];
+  const sumM = cogRows.reduce((a, r) => a + r[1], 0);
+
+  const specTable = kv([
+    ["Proyek", rptEsc(currentProjectName)], ["Kategori / Penggerak", `${roleName} · ${S.is4wd ? "4WD" : "2WD"} (${S.n} roda penggerak)`],
+    ["Sasis", `${state.W} × ${state.L} × ${state.thickness} mm · bentuk ${rptEsc(state.shape)} · ${state.stackedChassis ? "2 deck + spacer " + state.spacerHeight + " mm" : "single deck"}`],
+    ["Dinamo", `${S.n}× ${rptEsc(S.motor.name)} · ${state.motorRpm} RPM @ ${state.motorRatedV} V · gear ratio ${state.extGearRatio}`],
+    ["Ban", `${rptEsc(S.tire.name)} Ø${state.wheelDia} × ${state.wheelWidth} mm (μ = ${S.tire.mu})`],
+    ["Baterai / Regulator", `${rptEsc(S.bat.label)} = ${S.bat.totalVolt} V · ${rptEsc(S.reg.name)}`],
+    ["Mikrokontroler / Driver", `${rptEsc(MCU_DB[state.mcuPreset]?.name || "-")} · ${state.driverCount}× ${rptEsc(DRIVER_DB[state.driverPreset]?.name || "-")}`],
+    ["Dinding vertikal", `${verticalWalls.filter(w => w.visible !== false).length} dinding`]
+  ]);
+
+  const perfRows = [
+    ["RPM roda efektif", "RPM<sub>motor</sub> / gear ratio", `${state.motorRpm} / ${state.extGearRatio}`, `${rptN(S.rpmEff, 0)} RPM`],
+    ["Keliling roda", "π × D", `π × ${S.D}`, `${rptN(S.circ, 1)} mm`],
+    ["Kecepatan puncak", "v = π × D × RPM / 60000", `π × ${S.D} × ${rptN(S.rpmEff, 0)} / 60000`, `${rptN(S.vMs)} m/s = ${rptN(S.vKmh)} km/jam`],
+    ["Torsi per dinamo (setelah gear)", "T = T<sub>basis</sub> × gear ratio", `${S.motor.torqueBase} × ${state.extGearRatio}`, `${rptN(S.Tm)} kgf·cm = ${rptN(S.TmNm, 3)} N·m`],
+    ["Gaya dorong dinamo", "F<sub>m</sub> = n × T / r", `${S.n} × ${rptN(S.TmNm, 3)} / ${rptN(S.r_m, 4)}`, `${rptN(S.Fmotor)} N`],
+    ["Berat robot", "W = m × g", `${rptN(S.mass, 3)} kg × ${S.G}`, `${rptN(S.Wt)} N (${geom.totalWeight} g)`],
+    ["Beban roda penggerak", S.is4wd ? "4WD: 100% bobot" : "2WD: % beban belakang", S.is4wd ? "—" : `${S.rearPct}%`, `${rptN(S.drivenLoad * 100, 0)}%`],
+    ["Gaya traksi maksimum", "F<sub>t</sub> = μ × W × porsi beban", `${S.tire.mu} × ${rptN(S.Wt)} × ${rptN(S.drivenLoad, 2)}`, `${rptN(S.Ftrac)} N`],
+    ["Gaya dorong efektif", "F = min(F<sub>m</sub>, F<sub>t</sub>)", `min(${rptN(S.Fmotor)}, ${rptN(S.Ftrac)})`, `${rptN(S.Feff)} N (dibatasi ${S.limit})`],
+    ["Percepatan ideal", "a = F / m", `${rptN(S.Feff)} / ${rptN(S.mass, 3)}`, `${rptN(S.accel)} m/s²`],
+    ["Rasio dorong / berat", "F / W", `${rptN(S.Feff)} / ${rptN(S.Wt)}`, rptN(S.tw)],
+    ["Waktu 0 → v puncak (ideal)", "t = v / a", `${rptN(S.vMs)} / ${rptN(S.accel)}`, Number.isFinite(S.tAccel) ? `${rptN(S.tAccel)} s` : "—"]
+  ];
+
+  const weightRows = [
+    ["Plat sasis", `W × L × t × 0,00118${state.stackedChassis ? " × 1,85" : ""}`, `${state.W} × ${state.L} × ${state.thickness} × 0,00118${state.stackedChassis ? " × 1,85" : ""}`, `${S.plate} g`],
+    ["Dinamo", "n × berat dinamo", `${S.n} × ${S.motor.weight}`, `${motorsW} g`],
+    ["Roda", "n × π(D/2)² × lebar × densitas", `${S.n} × π(${S.D / 2})² × ${state.wheelWidth} × ${S.tire.density}`, `${wheelsW} g`],
+    ...geom.elecBoxes.map(e => [rptEsc(e.label), "data komponen", "—", `${e.weight} g`]),
+    ["Total", "Σ", "—", `${geom.totalWeight} g`]
+  ];
+
+  const cogCalc = calc([
+    ["CoG X", "Σ(m·x) / Σm", `${cogRows.map(r => `${r[1]}×${r[2]}`).join(" + ")} / ${sumM}`, `${rptN(geom.cogX, 2)} mm`],
+    ["CoG Y", "Σ(m·y) / Σm", `${cogRows.map(r => `${r[1]}×${r[3]}`).join(" + ")} / ${sumM}`, `${rptN(geom.cogY, 2)} mm`],
+    ["Target CoG Y", S.is4wd ? "(Y<sub>sumbu 1</sub> + Y<sub>sumbu 2</sub>) / 2" : "Y<sub>sumbu</sub> + 6", S.is4wd ? `(${rptN(geom.axlesY[0], 1)} + ${rptN(geom.axlesY[1], 1)}) / 2` : `${rptN(geom.axlesY[0], 1)} + 6`, `${rptN(geom.targetCogY, 2)} mm`],
+    ["Beban belakang", "clamp(55 − (CoG<sub>y</sub> − Target<sub>y</sub>) × 0,45 ; 20…85)", `55 − (${rptN(geom.cogY, 1)} − ${rptN(geom.targetCogY, 1)}) × 0,45`, `${S.rearPct}% belakang / ${100 - S.rearPct}% depan`]
+  ]);
+
+  const items = R.map(r => `
+    <div class="item ${r.status}">
+      <div class="ih"><span>${rptEsc(r.title)}</span><span class="b ${r.status}">${tx[r.status]}</span></div>
+      <p>${rptEsc(r.desc)}</p>
+      ${buildAuditFormulaHtml(r.id, r)}
+      ${r.fixes.length ? `<div class="sg"><b>Saran:</b> ${r.fixes.map(f => rptEsc(f.label)).join(" · ")}</div>` : ""}
+    </div>`).join("");
+
+  const sugg = [...R.filter(r => r.status !== "pass").map(r => `<li><b>${rptEsc(r.title)}:</b> ${rptEsc(r.desc)}${r.fixes.length ? " → " + r.fixes.map(f => rptEsc(f.label)).join(" / ") : ""}</li>`),
+    ...buildRobotSuggestions(S).map(t => `<li>${rptEsc(t)}</li>`)].join("");
+
+  return `<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Report Analisa - ${rptEsc(currentProjectName)}</title>
+<style>
+*{box-sizing:border-box}body{font-family:Segoe UI,Arial,sans-serif;color:#1e293b;background:#f1f5f9;margin:0;padding:24px;font-size:13px;line-height:1.5}
+.page{max-width:900px;margin:0 auto;background:#fff;padding:32px 36px;border-radius:8px;box-shadow:0 2px 12px #0002}
+h1{margin:0;font-size:22px}h2{font-size:15px;margin:26px 0 8px;padding-bottom:4px;border-bottom:2px solid #0ea5e9;color:#0369a1}
+.sub{color:#64748b;font-size:12px}.score{display:flex;justify-content:space-between;align-items:center;margin:16px 0;padding:14px 18px;border-radius:8px;background:#f8fafc;border:1px solid #cbd5e1}
+.score b{font-size:20px}.t{width:100%;border-collapse:collapse;margin:6px 0;font-size:12px}.t th,.t td{border:1px solid #cbd5e1;padding:5px 8px;text-align:left;vertical-align:top}
+.t th{background:#f1f5f9}.kv th{width:200px}.m{font-family:Consolas,monospace;font-size:11.5px}
+.item{border:1px solid #cbd5e1;border-left:5px solid #10b981;border-radius:6px;padding:10px 14px;margin:10px 0;break-inside:avoid}.item.warn{border-left-color:#f59e0b}.item.fail{border-left-color:#ef4444}
+.ih{display:flex;justify-content:space-between;font-weight:700}.item p{margin:4px 0}.b{font-size:10px;padding:2px 8px;border-radius:10px;color:#fff;background:#10b981}.b.warn{background:#f59e0b}.b.fail{background:#ef4444}
+.fx{background:#f8fafc;border:1px dashed #94a3b8;border-radius:4px;padding:6px 10px;margin:6px 0;font-size:12px}.fx-s{margin-top:4px;color:#0f766e}.sg{margin-top:6px;color:#b45309}
+ul{padding-left:20px}li{margin:4px 0}.btn{background:#0284c7;color:#fff;border:0;padding:8px 16px;border-radius:6px;cursor:pointer;font-weight:600}.note{font-size:11px;color:#64748b;margin-top:20px}
+@media print{body{background:#fff;padding:0}.page{box-shadow:none;padding:0}.np{display:none}}
+</style></head><body><div class="page">
+<div class="np" style="text-align:right"><button class="btn" onclick="window.print()">🖨️ Cetak / Simpan PDF</button></div>
+<h1>Report Check Design &amp; Analisa Robot</h1>
+<div class="sub">RoboCAD Design · DmarchX Robotic · dibuat ${rptEsc(new Date().toLocaleString("id-ID"))}</div>
+<div class="score"><div><b>Skor Kesiapan Desain: ${score}/100</b><div class="sub">${fails} gagal · ${warns} peringatan dari ${R.length} pemeriksaan (skor = 100 − 20×gagal − 7×peringatan)</div></div><b>${verdict}</b></div>
+<h2>1. Spesifikasi Robot</h2>${specTable}
+<h2>2. Performa: Kecepatan, Torsi &amp; Traksi</h2>${calc(perfRows)}
+<h2>3. Berat Robot</h2>${calc(weightRows)}
+<h2>4. Titik Berat (CoG) &amp; Distribusi Beban</h2>${cogCalc}
+<table class="t"><tr><th>Komponen</th><th>Massa (g)</th><th>X (mm)</th><th>Y (mm)</th></tr>${cogRows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join("")}</table>
+<h2>5. Hasil Pemeriksaan Desain</h2>${items}
+<h2>6. Rekomendasi &amp; Saran</h2><ul>${sugg}</ul>
+<div class="note">Catatan: perhitungan bersifat estimasi teknik. Torsi memakai data basis dinamo di aplikasi (asumsi kgf·cm) tanpa memperhitungkan efisiensi gearbox, hambatan gelinding, atau penurunan torsi akibat tegangan. Berat belum mencakup dinding vertikal, baut, dan kabel. Selalu verifikasi dengan datasheet komponen.</div>
+</div></body></html>`;
+}
+
+function exportDesignReport() {
+  let html;
+  try { html = buildDesignReportHtml(); } catch (e) { showToast("⚠️ Gagal membuat report: " + e.message); return; }
+  triggerDownload(new Blob([html], { type: "text/html;charset=utf-8" }), `${currentProjectName.replace(/[^a-zA-Z0-9_-]/g, "_")}_Report_Analisa.html`);
+  showToast("📄 Report analisa berhasil diekspor! (buka lalu Cetak → Simpan PDF)");
+}
+
+function finishAudit(results) {
+  const fails = results.filter(r => r.status === "fail").length, warns = results.filter(r => r.status === "warn").length;
+  const score = Math.max(0, 100 - fails * 20 - warns * 7);
+  $("auditStageLabel").textContent = "Pemeriksaan selesai";
+  $("auditScoreBanner").style.display = "flex";
+  $("auditOverallTitle").textContent = `Skor Kesiapan Desain: ${score}/100`;
+  $("auditOverallSub").textContent = fails || warns ? `${fails} gagal • ${warns} peringatan dari ${results.length} pemeriksaan.` : "Semua parameter mekanik & elektrik lolos verifikasi.";
+  const badge = $("auditOverallBadge");
+  badge.className = "status-pill " + (score >= 90 ? "st-ok" : (score >= 70 ? "st-warn" : "st-err"));
+  badge.textContent = score >= 90 ? "SIAP POTONG" : (score >= 70 ? "PERLU REVISI" : "BELUM LAYAK");
+  $("btnAutoFixAll").style.display = results.some(r => r.status !== "pass" && r.fixes.length) ? "inline-flex" : "none";
+  const body = $("auditChecklistBody"); body.scrollTop = body.scrollHeight;
+}
+
+function applyAuditFix(resIdx, fixIdx) {
+  const f = lastAuditResults[resIdx] && lastAuditResults[resIdx].fixes[fixIdx];
+  if (!f) return;
+  try { f.fn(); showToast(`🔧 ${f.label} — diterapkan`); } catch (e) { showToast("⚠️ Gagal menerapkan perbaikan."); }
+  openDesignCheckModal();
+}
+
+function applyAllAuditFixes() {
+  let n = 0;
+  const tried = new Set(), unresolved = [];
+  // Satu perbaikan per putaran, analisa diulang di antaranya; item yang sudah dicoba tidak diulang.
+  for (let round = 0; round < 12; round++) {
+    const fresh = runDesignAudit();
+    let target = fresh.find(r => r.status !== "pass" && r.fixes.length && !tried.has(r.id));
+    if (!target && round > 0 && !tried.has("__pass2")) {   // putaran kedua: perbaikan lain bisa membuat item lama kambuh
+      tried.clear(); tried.add("__pass2");
+      target = fresh.find(r => r.status !== "pass" && r.fixes.length);
+    }
+    if (!target) break;
+    tried.add(target.id);
+    try { target.fixes[0].fn(); n++; } catch (e) { continue; }
+    const after = runDesignAudit().find(r => r.id === target.id);
+    if (after && after.status !== "pass") unresolved.push(target.title);
+  }
+  showToast(n ? `✨ ${n} perbaikan diterapkan` + (unresolved.length ? ` — belum tuntas: ${unresolved.join(", ")}` : "") : "Tidak ada perbaikan otomatis yang tersedia.");
+  openDesignCheckModal();
+}
+
 function showToast(msg) { const t = $("toast"); if (!t) return; t.textContent = msg; t.classList.add("show"); clearTimeout(t._timer); t._timer = setTimeout(() => t.classList.remove("show"), 2500); }
 
 window.addEventListener("resize", () => { resizeCanvas(); if (!view.userAdjusted) fitView(true); });

@@ -1,0 +1,88 @@
+<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Report Analisa - Soccer_Bot_2WD</title>
+<style>
+*{box-sizing:border-box}body{font-family:Segoe UI,Arial,sans-serif;color:#1e293b;background:#f1f5f9;margin:0;padding:24px;font-size:13px;line-height:1.5}
+.page{max-width:900px;margin:0 auto;background:#fff;padding:32px 36px;border-radius:8px;box-shadow:0 2px 12px #0002}
+h1{margin:0;font-size:22px}h2{font-size:15px;margin:26px 0 8px;padding-bottom:4px;border-bottom:2px solid #0ea5e9;color:#0369a1}
+.sub{color:#64748b;font-size:12px}.score{display:flex;justify-content:space-between;align-items:center;margin:16px 0;padding:14px 18px;border-radius:8px;background:#f8fafc;border:1px solid #cbd5e1}
+.score b{font-size:20px}.t{width:100%;border-collapse:collapse;margin:6px 0;font-size:12px}.t th,.t td{border:1px solid #cbd5e1;padding:5px 8px;text-align:left;vertical-align:top}
+.t th{background:#f1f5f9}.kv th{width:200px}.m{font-family:Consolas,monospace;font-size:11.5px}
+.item{border:1px solid #cbd5e1;border-left:5px solid #10b981;border-radius:6px;padding:10px 14px;margin:10px 0;break-inside:avoid}.item.warn{border-left-color:#f59e0b}.item.fail{border-left-color:#ef4444}
+.ih{display:flex;justify-content:space-between;font-weight:700}.item p{margin:4px 0}.b{font-size:10px;padding:2px 8px;border-radius:10px;color:#fff;background:#10b981}.b.warn{background:#f59e0b}.b.fail{background:#ef4444}
+.fx{background:#f8fafc;border:1px dashed #94a3b8;border-radius:4px;padding:6px 10px;margin:6px 0;font-size:12px}.fx-s{margin-top:4px;color:#0f766e}.sg{margin-top:6px;color:#b45309}
+ul{padding-left:20px}li{margin:4px 0}.btn{background:#0284c7;color:#fff;border:0;padding:8px 16px;border-radius:6px;cursor:pointer;font-weight:600}.note{font-size:11px;color:#64748b;margin-top:20px}
+@media print{body{background:#fff;padding:0}.page{box-shadow:none;padding:0}.np{display:none}}
+</style></head><body><div class="page">
+<div class="np" style="text-align:right"><button class="btn" onclick="window.print()">🖨️ Cetak / Simpan PDF</button></div>
+<h1>Report Check Design &amp; Analisa Robot</h1>
+<div class="sub">RoboCAD Design · DmarchX Robotic · dibuat 6/12/2026, 16.49.59</div>
+<div class="score"><div><b>Skor Kesiapan Desain: 46/100</b><div class="sub">2 gagal · 2 peringatan dari 10 pemeriksaan (skor = 100 − 20×gagal − 7×peringatan)</div></div><b>BELUM LAYAK</b></div>
+<h2>1. Spesifikasi Robot</h2><table class="t kv"><tr><th>Proyek</th><td>Soccer_Bot_2WD</td></tr><tr><th>Kategori / Penggerak</th><td>Soccer · 2WD (2 roda penggerak)</td></tr><tr><th>Sasis</th><td>140 × 150 × 3 mm · bentuk rounded · single deck</td></tr><tr><th>Dinamo</th><td>2× JGA25-370 · 600 RPM @ 12 V · gear ratio 1</td></tr><tr><th>Ban</th><td>Silicone High-Grip Ø44 × 18 mm (μ = 0.92)</td></tr><tr><th>Baterai / Regulator</th><td>LiPo 3S 850 = 11.1 V · Direct</td></tr><tr><th>Mikrokontroler / Driver</th><td>ESP32 DevKit · 1× TB6612FNG</td></tr><tr><th>Dinding vertikal</th><td>0 dinding</td></tr></table>
+<h2>2. Performa: Kecepatan, Torsi &amp; Traksi</h2><table class="t"><tr><th>Besaran</th><th>Rumus</th><th>Substitusi</th><th>Hasil</th></tr><tr><td>RPM roda efektif</td><td class="m">RPM<sub>motor</sub> / gear ratio</td><td class="m">600 / 1</td><td><b>600 RPM</b></td></tr><tr><td>Keliling roda</td><td class="m">π × D</td><td class="m">π × 44</td><td><b>138.2 mm</b></td></tr><tr><td>Kecepatan puncak</td><td class="m">v = π × D × RPM / 60000</td><td class="m">π × 44 × 600 / 60000</td><td><b>1.38 m/s = 4.98 km/jam</b></td></tr><tr><td>Torsi per dinamo (setelah gear)</td><td class="m">T = T<sub>basis</sub> × gear ratio</td><td class="m">2.5 × 1</td><td><b>2.50 kgf·cm = 0.245 N·m</b></td></tr><tr><td>Gaya dorong dinamo</td><td class="m">F<sub>m</sub> = n × T / r</td><td class="m">2 × 0.245 / 0.0220</td><td><b>22.29 N</b></td></tr><tr><td>Berat robot</td><td class="m">W = m × g</td><td class="m">0.400 kg × 9.80665</td><td><b>3.92 N (400 g)</b></td></tr><tr><td>Beban roda penggerak</td><td class="m">2WD: % beban belakang</td><td class="m">51%</td><td><b>51%</b></td></tr><tr><td>Gaya traksi maksimum</td><td class="m">F<sub>t</sub> = μ × W × porsi beban</td><td class="m">0.92 × 3.92 × 0.51</td><td><b>1.84 N</b></td></tr><tr><td>Gaya dorong efektif</td><td class="m">F = min(F<sub>m</sub>, F<sub>t</sub>)</td><td class="m">min(22.29, 1.84)</td><td><b>1.84 N (dibatasi traksi/gesekan ban)</b></td></tr><tr><td>Percepatan ideal</td><td class="m">a = F / m</td><td class="m">1.84 / 0.400</td><td><b>4.60 m/s²</b></td></tr><tr><td>Rasio dorong / berat</td><td class="m">F / W</td><td class="m">1.84 / 3.92</td><td><b>0.47</b></td></tr><tr><td>Waktu 0 → v puncak (ideal)</td><td class="m">t = v / a</td><td class="m">1.38 / 4.60</td><td><b>0.30 s</b></td></tr></table>
+<h2>3. Berat Robot</h2><table class="t"><tr><th>Besaran</th><th>Rumus</th><th>Substitusi</th><th>Hasil</th></tr><tr><td>Plat sasis</td><td class="m">W × L × t × 0,00118</td><td class="m">140 × 150 × 3 × 0,00118</td><td><b>74 g</b></td></tr><tr><td>Dinamo</td><td class="m">n × berat dinamo</td><td class="m">2 × 85</td><td><b>170 g</b></td></tr><tr><td>Roda</td><td class="m">n × π(D/2)² × lebar × densitas</td><td class="m">2 × π(22)² × 18 × 0.0012</td><td><b>66 g</b></td></tr><tr><td>LiPo 3S 850</td><td class="m">data komponen</td><td class="m">—</td><td><b>76 g</b></td></tr><tr><td>ESP32 DevKit</td><td class="m">data komponen</td><td class="m">—</td><td><b>10 g</b></td></tr><tr><td>TB6612FNG</td><td class="m">data komponen</td><td class="m">—</td><td><b>4 g</b></td></tr><tr><td>Total</td><td class="m">Σ</td><td class="m">—</td><td><b>400 g</b></td></tr></table>
+<h2>4. Titik Berat (CoG) &amp; Distribusi Beban</h2><table class="t"><tr><th>Besaran</th><th>Rumus</th><th>Substitusi</th><th>Hasil</th></tr><tr><td>CoG X</td><td class="m">Σ(m·x) / Σm</td><td class="m">74×0.0 + 236×0.0 + 76×0.0 + 10×0.0 + 4×0.0 / 400</td><td><b>0.00 mm</b></td></tr><tr><td>CoG Y</td><td class="m">Σ(m·y) / Σm</td><td class="m">74×0.0 + 236×-30.0 + 76×20.0 + 10×-43.0 + 4×-82.0 / 400</td><td><b>-15.79 mm</b></td></tr><tr><td>Target CoG Y</td><td class="m">Y<sub>sumbu</sub> + 6</td><td class="m">-30.0 + 6</td><td><b>-24.00 mm</b></td></tr><tr><td>Beban belakang</td><td class="m">clamp(55 − (CoG<sub>y</sub> − Target<sub>y</sub>) × 0,45 ; 20…85)</td><td class="m">55 − (-15.8 − -24.0) × 0,45</td><td><b>51% belakang / 49% depan</b></td></tr></table>
+<table class="t"><tr><th>Komponen</th><th>Massa (g)</th><th>X (mm)</th><th>Y (mm)</th></tr><tr><td>Plat sasis</td><td>74</td><td>0.0</td><td>0.0</td></tr><tr><td>Dinamo + roda</td><td>236</td><td>0.0</td><td>-30.0</td></tr><tr><td>LiPo 3S 850</td><td>76</td><td>0.0</td><td>20.0</td></tr><tr><td>ESP32 DevKit</td><td>10</td><td>0.0</td><td>-43.0</td></tr><tr><td>TB6612FNG</td><td>4</td><td>0.0</td><td>-82.0</td></tr></table>
+<h2>5. Hasil Pemeriksaan Desain</h2>
+    <div class="item fail">
+      <div class="ih"><span>Jarak Dinamo Kiri–Kanan</span><span class="b fail">GAGAL</span></div>
+      <p>Dinamo kiri &amp; kanan bertabrakan 12.0 mm. Lebarkan sasis atau perkecil coakan/dinamo.</p>
+      <div class="fx"><div class="fx-r">Celah = X<sub>min</sub>(dinamo kanan) − X<sub>max</sub>(dinamo kiri)<br>Kriteria: ≥ 3 mm Lulus · 0–3 mm Peringatan · &lt; 0 Gagal</div><div class="fx-s">Celah = <b>-12.0 mm</b></div></div>
+      <div class="sg"><b>Saran:</b> Lebarkan sasis → 154 mm</div>
+    </div>
+    <div class="item fail">
+      <div class="ih"><span>Posisi Modul Elektronik</span><span class="b fail">GAGAL</span></div>
+      <p>Keluar sasis: TB6612FNG.</p>
+      <div class="fx"><div class="fx-r">Di dalam sasis jika |x| ≤ hw − 1 (69.0) dan −hl − 1 (-76.0) ≤ y ≤ y<sub>depan</sub> + 1<br>Tabrakan jika rentang X dan Y dua modul (margin 1 mm) tumpang tindih pada deck yang sama.</div></div><table class="t"><tr><th>Modul</th><th>Deck</th><th>X (mm)</th><th>Y (mm)</th><th>Berat</th></tr><tr><td>LiPo 3S 850</td><td>lower</td><td>-17.5 … 17.5</td><td>-14.0 … 54.0</td><td>76 g</td></tr><tr><td>ESP32 DevKit</td><td>lower</td><td>-14.0 … 14.0</td><td>-68.8 … -17.3</td><td>10 g</td></tr><tr><td>TB6612FNG</td><td>lower</td><td>-10.3 … 10.3</td><td>-92.3 … -71.8</td><td>4 g</td></tr></table>
+      <div class="sg"><b>Saran:</b> Auto-Arrange modul · Panjang sasis → 190 mm</div>
+    </div>
+    <div class="item warn">
+      <div class="ih"><span>Titik Berat (CoG)</span><span class="b warn">PERINGATAN</span></div>
+      <p>CoG X 0.0 / Y -15.8 mm vs target Y -24.0 mm (selisih 8.2 mm). Geser baterai (komponen terberat) ke arah belakang (Y−) / kanan.</p>
+      <div class="fx"><div class="fx-r">Δ = √[(CoG<sub>x</sub> − 0)² + (CoG<sub>y</sub> − Target<sub>y</sub>)²]<br>Kriteria: ≤ 6 mm Lulus · ≤ 14 mm Peringatan · &gt; 14 mm Gagal</div><div class="fx-s">Δ = √[(0.0)² + (-15.8 − -24.0)²] = <b>8.2 mm</b></div></div>
+      
+    </div>
+    <div class="item warn">
+      <div class="ih"><span>Kecepatan &amp; Ukuran Ban</span><span class="b warn">PERINGATAN</span></div>
+      <p>Kecepatan 1.38 m/s (ideal 0.5–3.5), ban Ø44 mm vs rekomendasi Ø64 mm.</p>
+      <div class="fx"><div class="fx-r">v = π × D × RPM<sub>efektif</sub> / 60000<br>D<sub>rekomendasi</sub> = round[ (2,0 × 60 / (π × RPM<sub>efektif</sub>)) × 1000 / 2 ] × 2<br>Kriteria: v 0,5–3,5 m/s dan |D − D<sub>rek</sub>| ≤ 14 mm</div><div class="fx-s">v = π × 44 × 600 / 60000 = <b>1.38 m/s</b> · D<sub>rek</sub> = <b>Ø64 mm</b> (ban sekarang Ø44 mm)</div></div>
+      <div class="sg"><b>Saran:</b> Terapkan ban Ø64×27</div>
+    </div>
+    <div class="item pass">
+      <div class="ih"><span>Tegangan Baterai vs Dinamo</span><span class="b pass">LULUS</span></div>
+      <p>11.1V (Direct) cocok untuk dinamo 12V.</p>
+      <div class="fx"><div class="fx-r">V<sub>pack</sub> = V<sub>sel</sub> × jumlah sel<br>Tanpa regulator: &lt; 75% V<sub>dinamo</sub> Gagal · &gt; 130% V<sub>dinamo</sub> Peringatan<br>Step-down butuh V<sub>pack</sub> ≥ V<sub>dinamo</sub> · Step-up tidak perlu jika V<sub>pack</sub> &gt; 105% V<sub>dinamo</sub></div><div class="fx-s">V<sub>pack</sub> = <b>11.1 V</b> (LiPo 3S 850), regulator Direct, dinamo 12 V → rasio 93%</div></div>
+      
+    </div>
+    <div class="item pass">
+      <div class="ih"><span>Coakan Ban di Dalam Sasis</span><span class="b pass">LULUS</span></div>
+      <p>Coakan 24.0×50.0 mm muat di dalam sasis.</p>
+      <div class="fx"><div class="fx-r">Coakan muat jika Y<sub>sumbu</sub> − P<sub>coakan</sub>/2 ≥ −hl dan Y<sub>sumbu</sub> + P<sub>coakan</sub>/2 ≤ Y<sub>atas</sub></div><div class="fx-s">Coakan <b>24.0 × 50.0 mm</b>, posisi sumbu Y = -30.0 mm</div></div>
+      
+    </div>
+    <div class="item pass">
+      <div class="ih"><span>Vertical Wall &amp; Sambungan</span><span class="b pass">LULUS</span></div>
+      <p>Belum ada dinding vertikal.</p>
+      <div class="fx"><div class="fx-r">Tinggi dinding T-Slot ≥ 12 mm · semua titik di dalam sasis (± 2 mm) · panjang segmen ≥ 8 mm</div><div class="fx-s">Jumlah dinding aktif: <b>0</b></div></div>
+      
+    </div>
+    <div class="item pass">
+      <div class="ih"><span>Sasis Tumpuk &amp; Spacer</span><span class="b pass">LULUS</span></div>
+      <p>Sasis tunggal — tidak ada spacer.</p>
+      <div class="fx"><div class="fx-r">H<sub>spacer</sub> ≥ H<sub>komponen/dinding tertinggi Deck 1</sub> + 3 mm · semua titik spacer di dalam poligon sasis</div><div class="fx-s">Sasis tunggal</div></div>
+      
+    </div>
+    <div class="item pass">
+      <div class="ih"><span>Kekakuan Plat Sasis</span><span class="b pass">LULUS</span></div>
+      <p>Plat 3 mm untuk 140×150 mm memadai.</p>
+      <div class="fx"><div class="fx-r">Peringatan jika luas W × L &gt; 20.000 mm² dan tebal &lt; 2 mm</div><div class="fx-s">W × L = 140 × 150 = <b>21000 mm²</b>, tebal 3 mm</div></div>
+      
+    </div>
+    <div class="item pass">
+      <div class="ih"><span>Soccer: Cekungan Bola</span><span class="b pass">LULUS</span></div>
+      <p>Cekungan 48×16 mm untuk bola Ø42.7 mm.</p>
+      <div class="fx"><div class="fx-r">Cekungan: lebar ≥ 0,7 × Ø bola · dalam ≥ 0,25 × Ø bola</div><div class="fx-s">Bola Ø42.7 → min lebar 29.9 mm, min dalam 10.7 mm. Aktual 48 × 16 mm</div></div>
+      
+    </div>
+<h2>6. Rekomendasi &amp; Saran</h2><ul><li><b>Jarak Dinamo Kiri–Kanan:</b> Dinamo kiri &amp; kanan bertabrakan 12.0 mm. Lebarkan sasis atau perkecil coakan/dinamo. → Lebarkan sasis → 154 mm</li><li><b>Posisi Modul Elektronik:</b> Keluar sasis: TB6612FNG. → Auto-Arrange modul / Panjang sasis → 190 mm</li><li><b>Titik Berat (CoG):</b> CoG X 0.0 / Y -15.8 mm vs target Y -24.0 mm (selisih 8.2 mm). Geser baterai (komponen terberat) ke arah belakang (Y−) / kanan.</li><li><b>Kecepatan &amp; Ukuran Ban:</b> Kecepatan 1.38 m/s (ideal 0.5–3.5), ban Ø44 mm vs rekomendasi Ø64 mm. → Terapkan ban Ø64×27</li><li>Gaya dorong dinamo (22.29 N) lebih besar daripada traksi (1.84 N). Torsi berlebih tidak terpakai. Tambah beban di roda penggerak (geser baterai ke sumbu penggerak) atau pakai ban bergrip lebih tinggi (silicone μ 0.92).</li><li>Berat dinding vertikal, baut, kabel, dan solder belum masuk perhitungan. Sisakan margin ±5–10% pada hasil massa dan torsi di atas.</li><li>Nilai torsi dihitung dari data basis dinamo di aplikasi (diasumsikan kgf·cm per dinamo) dan efisiensi gearbox 100%. Torsi nyata biasanya 60–80% dari nilai ini. Verifikasi dengan datasheet dinamo Anda.</li></ul>
+<div class="note">Catatan: perhitungan bersifat estimasi teknik. Torsi memakai data basis dinamo di aplikasi (asumsi kgf·cm) tanpa memperhitungkan efisiensi gearbox, hambatan gelinding, atau penurunan torsi akibat tegangan. Berat belum mencakup dinding vertikal, baut, dan kabel. Selalu verifikasi dengan datasheet komponen.</div>
+</div></body></html>
