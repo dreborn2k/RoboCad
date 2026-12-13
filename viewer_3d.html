@@ -2167,10 +2167,12 @@ function buildRobot3D(design) {
       applyUnifiedSlotTransform(wMesh, "wheel", sign);
       layerGroups.wheels.add(wMesh);
 
-      const mMesh = createMotorMesh(motorKey, side, wx, mountEdgeX, 1);
+      const mBoxW = (lay.motorBoxes || []).find(b => b.id === `M_${side}_${idx}`);
+      const mEdgeX = mountEdgeX - Math.max(0, parseFloat(mBoxW?.wallShift) || 0);   // gearbox bergeser ke dalam setebal dinding vertikal
+      const mMesh = createMotorMesh(motorKey, side, wx, mEdgeX, 1);
       const motorAnchorX = customPartModels.motor
-        ? sign * Math.max(0, mountEdgeX - motorBodyLen / 2)
-        : sign * mountEdgeX;
+        ? sign * Math.max(0, mEdgeX - motorBodyLen / 2)
+        : sign * mEdgeX;
       mMesh.position.set(motorAnchorX, deckTopZ + explodeDist * 0.35, -ay);
       applyUnifiedSlotTransform(mMesh, "motor", sign);
       layerGroups.motors.add(mMesh);
