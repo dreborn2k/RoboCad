@@ -460,7 +460,7 @@ input[type="number"],input[type="text"],select{height:36px;font-size:12.5px}
           <div class="field"><label>Model Dinamo</label><select id="motorPreset" onchange="onMotorSelect()"><option value="n20">N20 Micro Metal (24×12×10 mm)</option><option value="ga12_enc">GA12-N20 Encoder (32×12×10 mm)</option><option value="jga25_370" selected>JGA25-370 DC Gearmotor (52×25×25 mm)</option><option value="jgb37_520">JGB37-520 High Torque (65×37×37 mm)</option><option value="tt_motor_lurus">TT Kuning Lurus (22.5×65×18 mm)</option><option value="tt_motor_siku">TT Kuning Siku 90° (50.5×37×18 mm)</option><option value="tt_motor_vertikal">TT Kuning Vertikal (3 Braket: 1 As+Baut, 2 Polos)</option><option value="custom_motor">Custom Motor (Input Manual)</option></select></div>
           <div class="field" id="motorFlipRow"><label>Orientasi Flip Gearbox</label><select id="motorFlipY" onchange="onParamChange()"><option value="normal" selected>⬆️ Normal (Menghadap Depan)</option><option value="flip_all">⬇️ Flip Vertikal (Menghadap Belakang)</option><option value="back_to_back">↕️ 4WD Saling Membelakangi</option></select></div>
           <div class="field" id="ttVertBaseRow" style="display:none;"><label>Dasar TT Vertikal di Deck</label><select id="ttVertBase" onchange="onParamChange()"><option value="body" selected>Ujung badan gearbox (12 mm dari as)</option><option value="tab">Ujung tab (17 mm dari as)</option></select></div>
-          <div class="field" id="motorWallRotRow" style="display:none;"><label>Orientasi Pola Lubang Baut di Dinding</label><select id="motorWallRot" onchange="onParamChange()"><option value="0" selected>Sesuai gambar datasheet</option><option value="90">Diputar 90°</option></select></div>
+          <div class="field" id="motorWallRotRow" style="display:none;"><label>Orientasi Pola Lubang Baut di Dinding</label><select id="motorWallRot" onchange="onParamChange()"><option value="0" selected>Standar (baut arah jam 9 &amp; 3)</option><option value="90">Diputar 90° (jam 12 &amp; 6 untuk JGA)</option></select></div>
           <div class="spec-box" id="motorSpecBox">Fisik: 52×25×25 mm | Shaft: Ø4mm</div>
           <div id="customMotorBox" class="grid-3" style="display:none;">
             <div class="field"><label>Panjang</label><input type="number" id="custMotorL" value="48" min="15" max="120" oninput="onParamChange()"></div>
@@ -4005,10 +4005,10 @@ const TT_WALL_BRACKET = { boltSpan: 17.8, boltFromAxle: 20, edgeToBolt: 2.4, gea
 let wallBracketWarnings = [];
 function isTtWallBracketMotor(m) { return !!m && (m.form === "tt_lurus" || m.form === "tt_siku" || m.form === "tt_vertikal"); }
 function isWallBracketMotor(m) { return !!m && !!m.wallBracket; }   // N20 / GA12-N20 memakai braket U terbalik di deck, motor lain memakai dinding
-/* Pola lubang pada muka gearbox (relatif terhadap as; dy = sejajar Y, dz = vertikal). Orientasi 0° = sesuai gambar datasheet.
+/* Pola lubang pada muka gearbox (relatif terhadap as; dy = sejajar Y, dz = vertikal). Orientasi 0° = baut JGA25 horizontal (jam 9 & 3).
    JGA25-370: 2xM3 atas-bawah, jarak 17 mm, boss Ø7. JGB37-520: 6xM3 merata pada lingkaran baut Ø31, boss Ø12. */
 function getMotorWallFaceSpec(m) {
-  if (m.wallBracket === "jga25") return { boltD: 3.2, axleD: 7.2, bolts: [{ dy: 0, dz: 8.5 }, { dy: 0, dz: -8.5 }] };
+  if (m.wallBracket === "jga25") return { boltD: 3.2, axleD: 7.2, bolts: [{ dy: 8.5, dz: 0 }, { dy: -8.5, dz: 0 }] };
   if (m.wallBracket === "jgb37") return { boltD: 3.2, axleD: 12.2, bolts: [0, 60, 120, 180, 240, 300].map(a => ({ dy: 15.5 * Math.cos(a * Math.PI / 180), dz: 15.5 * Math.sin(a * Math.PI / 180) })) };
   return { boltD: m.holeD || 3.2, axleD: Math.max(6.5, (m.shaftD || 4) + 2.5), bolts: [{ dy: -6, dz: 0 }, { dy: 6, dz: 0 }] };   // custom: 2 lubang horizontal 12 mm
 }
