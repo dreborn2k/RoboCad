@@ -1720,6 +1720,7 @@ function numOrDef(id, def) { const el = $(id), v = el ? parseFloat(el.value) : N
 function readInputs() {
   const mKey = $("motorPreset").value;
   let mSpec = { ...MOTOR_DB[mKey] };
+  if (mKey === "tt_motor_vertikal") mSpec.shaftOffsetZ = ($("ttVertBase") && $("ttVertBase").value === "tab") ? 17 : 12;   // tinggi as dari dasar gearbox di deck
   if (mKey === "custom_motor") {
     mSpec.l = Math.max(15, parseFloat($("custMotorL").value) || 48);
     mSpec.w = Math.max(8, parseFloat($("custMotorW").value) || 24);
@@ -2497,7 +2498,30 @@ function getWeightReductionPolygons() {
     }
   });
 
+  polys.push(...getTtVertikalDeckNotches(polys));
   return polys;
+}
+
+/* TT Vertikal: deck bawah dicoak seukuran penampang melintang gearbox (l x w + kelonggaran) tepat di bawah posisi dinamo.
+   Tepi coakan menyisakan web >= 1.5 mm dari coakan ban dan >= 1.0 mm dari lubang/slot tab dinding agar kontur tetap tertutup. */
+function getTtVertikalDeckNotches(existing) {
+  if (!state.motor || state.motor.form !== "tt_vertikal" || !geom || !geom.motorBoxes) return [];
+  const clr = 0.2, webWell = 1.5, webTab = 1.0, innerAbs = geom.hw - geom.wellWidth, out = [];
+  const bb = pl => ({ x0: Math.min(...pl.map(q => q.x)), x1: Math.max(...pl.map(q => q.x)), y0: Math.min(...pl.map(q => q.y)), y1: Math.max(...pl.map(q => q.y)) });
+  geom.motorBoxes.forEach(mb => {
+    const sign = mb.side === "L" ? -1 : 1;
+    let x0 = mb.xMin - clr, x1 = mb.xMax + clr; const y0 = mb.yMin - clr, y1 = mb.yMax + clr;
+    if (sign > 0) x1 = Math.min(x1, innerAbs - webWell); else x0 = Math.max(x0, -innerAbs + webWell);
+    (existing || []).forEach(pl => {
+      const b = bb(pl);
+      if (b.y1 < y0 - webTab || b.y0 > y1 + webTab) return;
+      if (sign > 0 && b.x1 > x0 && b.x0 - webTab < x1 && b.x0 > x0) x1 = Math.min(x1, b.x0 - webTab);
+      if (sign < 0 && b.x0 < x1 && b.x1 + webTab > x0 && b.x1 < x1) x0 = Math.max(x0, b.x1 + webTab);
+    });
+    if (x1 - x0 < 4) return;
+    out.push([{ x: x0, y: y0 }, { x: x1, y: y0 }, { x: x1, y: y1 }, { x: x0, y: y1 }]);
+  });
+  return out;
 }
 
 function getZipTiePolygons() {

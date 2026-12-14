@@ -1721,9 +1721,9 @@ function createMotorMesh(motorKey, side, wheelCenterX, mountEdgeX, flipDir = 1) 
         ga12_enc: { l: 32, d: 12, h: 10, gb: 10, sz: 5, sd: 3 },
         jga25_370: { l: 52, d: 25, h: 25, gb: 21, sz: 12.5, sd: 4 },
         jgb37_520: { l: 65, d: 37, h: 37, gb: 26, sz: 18.5, sd: 6 },
-        tt_motor_lurus: { l: 65, d: 22.5, h: 18, gb: 37, sz: 11.2, sd: 5.5 },
+        tt_motor_lurus: { l: 22.5, d: 65, h: 18, gb: 37, sz: 11.2, sd: 5.5 },
         tt_motor_siku: { l: 50.5, d: 37, h: 18, gb: 24, sz: 11.2, sd: 5.5 },
-        tt_motor_vertikal: { l: 22.3, d: 18.7, h: 64.4, gb: 22.3, sz: 14.5, sd: 5.5 },
+        tt_motor_vertikal: { l: 18.7, d: 22.3, h: 64.4, gb: 22.3, sz: 12, sd: 5.5 },
         custom_motor: { l: 48, d: 24, h: 24, gb: 18, sz: 12, sd: 4 }
       }[motorKey] || { l: 52, d: 25, h: 25, gb: 21, sz: 12.5, sd: 4 });
 
@@ -1735,6 +1735,10 @@ function createMotorMesh(motorKey, side, wheelCenterX, mountEdgeX, flipDir = 1) 
       mCustom.rotation.y += Math.PI;
     }
     return mCustom;
+  }
+
+  if (motorKey === "tt_motor_lurus" || motorKey === "tt_motor_vertikal") {
+    return createTtMotorMesh(motorKey, side, specs, wheelCenterX, mountEdgeX, flipDir);
   }
 
   const grp = new THREE.Group();
@@ -1773,6 +1777,48 @@ function createMotorMesh(motorKey, side, wheelCenterX, mountEdgeX, flipDir = 1) 
   shaftMesh.position.set(sign * (shaftReach / 2), specs.sz, 0);
   grp.add(shaftMesh);
 
+  return grp;
+}
+
+/* Dinamo TT Kuning Lurus / Vertikal: badan gearbox + dinamo sebagai kotak yang pas dengan box guidance (X=l, Y=d, Z=h).
+   Asal grup: X=0 muka luar (menempel dinding), Y=0 permukaan deck, Z=0 garis as roda (sama seperti dinamo lain). */
+function createTtMotorMesh(motorKey, side, specs, wheelCenterX, mountEdgeX, flipDir) {
+  const sign = side === "L" ? -1 : 1, fd = flipDir === -1 ? -1 : 1;
+  const L = specs.l, D = specs.d, Hh = specs.h, GB = Math.min(specs.gb, motorKey === "tt_motor_vertikal" ? Hh : D);
+  const grp = new THREE.Group();
+  grp.userData.partLabel = `Dinamo ${motorKey.toUpperCase()} (${L}×${D}×${Hh} mm)`;
+  grp.userData.slotKey = "motor";
+  const bodyMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.35, metalness: 0.12 });
+  const gbMat = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.32, metalness: 0.15 });
+  const shaftMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.22, metalness: 0.9 });
+  const addBox = (dx, dy, dz, cx, cy, cz, mat) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(dx, dy, dz), mat);
+    m.position.set(cx, cy, cz); m.castShadow = true; grp.add(m);
+  };
+  const cxBox = -sign * L / 2;
+  let zc = 0;
+  if (motorKey === "tt_motor_vertikal") {
+    // berdiri: gearbox di bawah, dinamo di atas (pantat dinamo di atas); dasar gearbox = tinggi as - 12 mm bila dasar "ujung badan"
+    const bottom = Math.max(0, (specs.sz || 12) - 12);
+    addBox(L, GB, D, cxBox, bottom + GB / 2, 0, gbMat);
+    addBox(L, Hh - GB, D, cxBox, bottom + GB + (Hh - GB) / 2, 0, bodyMat);
+  } else {
+    // lurus: sumbu panjang searah Y; gearbox di sisi +flipDir, kotak tergeser 9.5 mm dari as (sama dengan kotak dinamo di CAD 2D)
+    const yShift = fd * 9.5, e = D / 2 - 9.5;
+    zc = yShift;
+    const gz0 = fd > 0 ? -e : e - GB;                                   // rentang z gearbox (z three = -y CAD)
+    addBox(L, Hh, GB, cxBox, Hh / 2, gz0 + GB / 2, gbMat);
+    const zEnd = fd * (D / 2 + 9.5);                                    // ujung dinamo (sisi -flipDir), z three = -y CAD
+    const mz0 = fd > 0 ? gz0 + GB : zEnd, mz1 = fd > 0 ? zEnd : gz0;
+    if (mz1 - mz0 > 0.5) addBox(L, Hh, mz1 - mz0, cxBox, Hh / 2, (mz0 + mz1) / 2, bodyMat);
+  }
+  const shaftReach = Math.abs(wheelCenterX - mountEdgeX) + 4;
+  const shaftGeo = new THREE.CylinderGeometry(specs.sd / 2, specs.sd / 2, shaftReach, 14);
+  shaftGeo.rotateZ(Math.PI / 2);
+  const shaftMesh = new THREE.Mesh(shaftGeo, shaftMat);
+  shaftMesh.position.set(sign * (shaftReach / 2), specs.sz, 0);
+  grp.add(shaftMesh);
+  grp.userData.ttBoxCenterZ = zc;      // dipakai pratinjau kalibrasi agar kotak dinamo pas di tengah box guidance
   return grp;
 }
 
@@ -2169,7 +2215,7 @@ function buildRobot3D(design) {
 
       const mBoxW = (lay.motorBoxes || []).find(b => b.id === `M_${side}_${idx}`);
       const mEdgeX = mountEdgeX - Math.max(0, parseFloat(mBoxW?.wallShift) || 0);   // gearbox bergeser ke dalam setebal dinding vertikal
-      const mMesh = createMotorMesh(motorKey, side, wx, mEdgeX, 1);
+      const mMesh = createMotorMesh(motorKey, side, wx, mEdgeX, (mBoxW && mBoxW.flipDir === -1) ? -1 : 1);
       const motorAnchorX = customPartModels.motor
         ? sign * Math.max(0, mEdgeX - motorBodyLen / 2)
         : sign * mEdgeX;
@@ -2825,9 +2871,9 @@ function getSlotReferenceDimensions(slotKey) {
       ga12_enc: { x: 32, y: 12, z: 10 },
       jga25_370: { x: 52, y: 25, z: 25 },
       jgb37_520: { x: 65, y: 37, z: 37 },
-      tt_motor_lurus: { x: 65, y: 22.5, z: 18 },
+      tt_motor_lurus: { x: 22.5, y: 65, z: 18 },
       tt_motor_siku: { x: 50.5, y: 37, z: 18 },
-      tt_motor_vertikal: { x: 22.3, y: 18.7, z: 64.4 },
+      tt_motor_vertikal: { x: 18.7, y: 22.3, z: 64.4 },
       custom_motor: {
         x: parseFloat(inp.custMotorL) || 48,
         y: parseFloat(inp.custMotorW) || 24,
@@ -2906,7 +2952,7 @@ function buildCalibTargetObject() {
     obj = createWheelMesh(parseFloat(inp.wheelDia) || 48, parseFloat(inp.wheelWidth) || 19, inp.tireType || "omni");
   } else if (activeEditSlot === "motor") {
     obj = createMotorMesh(inp.motorPreset || "jga25_370", "R", 60, 40, 1);
-    if (!customPartModels.motor) obj.position.x = refDims.x / 2;
+    if (!customPartModels.motor) { obj.position.x = refDims.x / 2; if (obj.userData && obj.userData.ttBoxCenterZ) obj.position.z -= obj.userData.ttBoxCenterZ; }
   } else {
     obj = createElectronicModuleMesh(activeEditSlot, refDims.x, refDims.y);
   }
