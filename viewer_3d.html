@@ -794,13 +794,11 @@ canvas#calibCanvas:active{cursor:grabbing}
 .sim-btns button:active,.sim-btns button.on{background:var(--accent-dark);border-color:var(--accent);color:#fff}
 .sim-set{display:none;flex-direction:column;gap:6px}
 .sim-set.show{display:flex}
-.sim-joy-zone{position:absolute;left:0;bottom:0;width:52%;height:68%;display:none;z-index:35;touch-action:none;-webkit-user-select:none;user-select:none}
-.sim-joy-zone.show{display:block}
-.sim-joy-base{position:absolute;width:112px;height:112px;margin:-56px 0 0 -56px;border-radius:50%;border:2px solid rgba(56,189,248,.55);background:radial-gradient(circle,rgba(56,189,248,.16),rgba(56,189,248,.05));display:none;pointer-events:none}
-.sim-joy-base.on{display:block}
-.sim-joy-thumb{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;background:rgba(56,189,248,.8);box-shadow:0 2px 10px rgba(0,0,0,.5);will-change:transform}
-.sim-joy-hint{position:absolute;left:14px;bottom:14px;font-size:11px;color:rgba(148,163,184,.85);background:rgba(17,24,39,.6);border:1px dashed rgba(56,189,248,.35);border-radius:8px;padding:6px 9px;pointer-events:none;transition:opacity .4s}
-.sim-joy-hint.hide{opacity:0}
+.sim-dpad{position:absolute;left:16px;bottom:16px;width:156px;height:156px;display:none;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:4px;z-index:36;touch-action:none;-webkit-user-select:none;user-select:none;padding:4px;border-radius:50%}
+.sim-dpad.show{display:grid}
+.sim-dpad span{display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;color:rgba(255,255,255,.62);background:rgba(15,23,42,.16);border:1.5px solid rgba(255,255,255,.28);border-radius:14px;pointer-events:none;transition:background .06s,border-color .06s}
+.sim-dpad span.on{background:rgba(56,189,248,.5);border-color:rgba(56,189,248,.95);color:#fff}
+.sim-dpad span.c{border-radius:50%;font-size:11px;color:rgba(255,255,255,.4)}
 .sim-stat{font-family:var(--font-mono);font-size:10.5px;color:var(--text-main);background:var(--bg-input);border:1px solid var(--border);border-radius:6px;padding:5px 7px;line-height:1.5}
 .sim-stat b{color:var(--accent)}
 .sim-msg{font-size:11px;font-weight:800;color:#fca5a5;min-height:14px;text-align:center}
@@ -901,9 +899,10 @@ canvas#calibCanvas:active{cursor:grabbing}
     </div>
   </div>
 
-  <div class="sim-joy-zone" id="simJoyZone">
-    <div class="sim-joy-base" id="simJoyBase"><div class="sim-joy-thumb" id="simJoyThumb"></div></div>
-    <div class="sim-joy-hint" id="simJoyHint">🕹️ Sentuh &amp; geser di area ini untuk joystick</div>
+  <div class="sim-dpad" id="simDpad">
+    <span data-c="0,0">↖</span><span data-c="1,0">▲</span><span data-c="2,0">↗</span>
+    <span data-c="0,1">◀</span><span class="c" data-c="1,1">●</span><span data-c="2,1">▶</span>
+    <span data-c="0,2">↙</span><span data-c="1,2">▼</span><span data-c="2,2">↘</span>
   </div>
 
   <div class="sim-panel" id="simPanel">
@@ -1398,13 +1397,14 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.2;
+renderer.toneMappingExposure = 1.05;
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x070b14);
-scene.fog = new THREE.FogExp2(0x070b14, 0.0014);
+scene.fog = new THREE.FogExp2(0x070b14, 0.00016);
 
-const camera = new THREE.PerspectiveCamera(42, 1, 1, 2200);
+const camera = new THREE.PerspectiveCamera(42, 1, 1, 6000);
+let camMaxRadius = 950;
 const camState = {
   target: new THREE.Vector3(0, 14, 0),
   radius: 290,
@@ -1414,7 +1414,7 @@ const camState = {
 
 function updateCameraTransform() {
   camState.phi = Math.max(0.06, Math.min(Math.PI * 0.49, camState.phi));
-  camState.radius = Math.max(65, Math.min(950, camState.radius));
+  camState.radius = Math.max(65, Math.min(camMaxRadius, camState.radius));
   camera.position.set(
     camState.target.x + camState.radius * Math.sin(camState.phi) * Math.sin(camState.theta),
     camState.target.y + camState.radius * Math.cos(camState.phi),
@@ -1424,7 +1424,7 @@ function updateCameraTransform() {
 }
 updateCameraTransform();
 
-const hemiLight = new THREE.HemisphereLight(0xe2e8f0, 0x475569, 0.95);
+const hemiLight = new THREE.HemisphereLight(0xe2e8f0, 0x475569, 0.8);
 scene.add(hemiLight);
 
 const dirLight = new THREE.DirectionalLight(0xffffff, 1.25);
@@ -1447,8 +1447,8 @@ function setStudioLightIntensity(pctVal) {
   const pct = Math.max(45, Math.min(130, parseFloat(pctVal) || 82));
   lightScaleFactor = pct / 82;
   if ($("lightLevelLbl")) $("lightLevelLbl").textContent = `${Math.round(pct)}%`;
-  renderer.toneMappingExposure = +(1.2 * lightScaleFactor).toFixed(2);
-  hemiLight.intensity = +(0.95 * lightScaleFactor).toFixed(2);
+  renderer.toneMappingExposure = +(1.05 * lightScaleFactor).toFixed(2);
+  hemiLight.intensity = +(0.8 * lightScaleFactor).toFixed(2);
   dirLight.intensity = +(1.25 * lightScaleFactor).toFixed(2);
   rimLight.intensity = +(0.4 * lightScaleFactor).toFixed(2);
   fillLight.intensity = +(0.5 * lightScaleFactor).toFixed(2);
@@ -2374,13 +2374,13 @@ function setWallColorMode3D(mode) {
 function applyStudioPreset(preset) {
   if (preset === "blueprint") {
     scene.background = new THREE.Color(0x07192e);
-    scene.fog = new THREE.FogExp2(0x07192e, 0.0014);
+    scene.fog = new THREE.FogExp2(0x07192e, 0.00016);
   } else if (preset === "warm") {
     scene.background = new THREE.Color(0x141210);
-    scene.fog = new THREE.FogExp2(0x141210, 0.0014);
+    scene.fog = new THREE.FogExp2(0x141210, 0.00016);
   } else {
     scene.background = new THREE.Color(0x070b14);
-    scene.fog = new THREE.FogExp2(0x070b14, 0.0014);
+    scene.fog = new THREE.FogExp2(0x070b14, 0.00016);
   }
   closeAllMenus();
 }
@@ -2486,6 +2486,8 @@ canvas.addEventListener("pointermove", e => {
   updateCameraTransform();
 });
 
+canvas.addEventListener("pointercancel", e => { pointers3D.delete(e.pointerId); if (pointers3D.size < 2) lastPinch3D = 0; });
+canvas.addEventListener("lostpointercapture", e => { pointers3D.delete(e.pointerId); if (pointers3D.size < 2) lastPinch3D = 0; });
 canvas.addEventListener("pointerup", e => {
   pointers3D.delete(e.pointerId);
   if (pointers3D.size < 2) lastPinch3D = 0;
@@ -3669,8 +3671,7 @@ window.addEventListener("resize", onResize3D);
 const SIM = {
   on: false, arena: null, arenaKind: "none",
   keys: { up: false, down: false, left: false, right: false, brake: false },
-  pad: { brake: false },
-  joy: { active: false, id: null, cx: 0, cy: 0, dx: 0, dy: 0, R: 52 },
+  pad: { up: false, down: false, left: false, right: false, brake: false },
   px: 0, pz: 0, th: 0, vL: 0, vR: 0, last: 0,
   pivotZ: 0, hw: 70, hl: 80, track: 140, vmax: 1000, acc: 3000,
   ball: null, msg: "", outTimer: 0
@@ -3748,14 +3749,11 @@ function simCorners() {
   return out;
 }
 function simInput() {
-  const k = SIM.keys, p = SIM.pad, j = SIM.joy;
-  let t = (k.up ? 1 : 0) - (k.down ? 1 : 0);
-  let st = (k.right ? 1 : 0) - (k.left ? 1 : 0);
+  const k = SIM.keys, p = SIM.pad;
+  let t = ((k.up || p.up) ? 1 : 0) - ((k.down || p.down) ? 1 : 0);
+  let st = ((k.right || p.right) ? 1 : 0) - ((k.left || p.left) ? 1 : 0);
+  if (t !== 0 && st !== 0) { st *= 0.7; }              // diagonal: belok lebih landai
   let brake = k.brake || p.brake;
-  if (j.active) {                                   // joystick floating (analog)
-    const nx = j.dx / j.R, ny = j.dy / j.R, m = Math.hypot(nx, ny);
-    if (m > 0.12) { t = -ny; st = nx; }
-  }
   const gp = (navigator.getGamepads && navigator.getGamepads()[0]) || null;
   if (gp) {
     const ay = Math.abs(gp.axes[1]) > 0.12 ? -gp.axes[1] : 0, ax = Math.abs(gp.axes[0]) > 0.12 ? gp.axes[0] : 0;
@@ -3831,9 +3829,9 @@ function toggleSimulator(force) {
   if (on === SIM.on) return;
   SIM.on = on;
   $("simPanel").classList.toggle("show", on);
-  $("simJoyZone").classList.toggle("show", on);
-  if (!on) { $("simJoyBase").classList.remove("on"); }
+  $("simDpad").classList.toggle("show", on);
   $("btnSimToggle").style.outline = on ? "1px solid var(--accent)" : "";
+  camMaxRadius = on ? 2400 : 950;
   if (on) {
     closeAllMenus();
     SIM.last = 0;
@@ -3843,7 +3841,7 @@ function toggleSimulator(force) {
     simClearArena();
     robotGroup.position.set(0, 0, 0); robotGroup.rotation.y = 0;
     camState.target.set(0, 14, 0); updateCameraTransform();
-    Object.keys(SIM.keys).forEach(k => { SIM.keys[k] = false; }); SIM.pad.brake = false; SIM.joy.active = false;
+    Object.keys(SIM.keys).forEach(k => { SIM.keys[k] = false; }); Object.keys(SIM.pad).forEach(k => { SIM.pad[k] = false; });
   }
 }
 (function initSimInputs() {
@@ -3864,26 +3862,24 @@ function toggleSimulator(force) {
     btn.addEventListener("pointerdown", down);
     btn.addEventListener("pointerup", up); btn.addEventListener("pointercancel", up); btn.addEventListener("pointerleave", up);
   });
-  // Joystick floating: muncul di titik sentuh pertama, lepas = hilang
-  const zone = document.getElementById("simJoyZone"), base = document.getElementById("simJoyBase"), thumb = document.getElementById("simJoyThumb"), hint = document.getElementById("simJoyHint"), J = SIM.joy;
-  const place = (x, y) => { base.style.left = x + "px"; base.style.top = y + "px"; };
-  zone.addEventListener("pointerdown", e => {
-    if (!SIM.on || J.active) return;
-    e.preventDefault();
-    const r = zone.getBoundingClientRect();
-    J.active = true; J.id = e.pointerId; J.cx = e.clientX; J.cy = e.clientY; J.dx = 0; J.dy = 0;
-    place(e.clientX - r.left, e.clientY - r.top);
-    thumb.style.transform = "translate(0px,0px)"; base.classList.add("on"); hint.classList.add("hide");
-    try { zone.setPointerCapture(e.pointerId); } catch (_) {}
-  });
-  zone.addEventListener("pointermove", e => {
-    if (!J.active || e.pointerId !== J.id) return;
-    let dx = e.clientX - J.cx, dy = e.clientY - J.cy; const m = Math.hypot(dx, dy);
-    if (m > J.R) { dx *= J.R / m; dy *= J.R / m; }
-    J.dx = dx; J.dy = dy; thumb.style.transform = `translate(${dx}px,${dy}px)`;
-  });
-  const end = e => { if (e.pointerId !== J.id) return; J.active = false; J.dx = 0; J.dy = 0; base.classList.remove("on"); };
-  zone.addEventListener("pointerup", end); zone.addEventListener("pointercancel", end);
+  // D-Pad transparan 8 arah: tekan/geser jari di atas pad, diagonal = dua arah sekaligus
+  const dpad = document.getElementById("simDpad"), cells = [...dpad.querySelectorAll("span")];
+  let dpId = null;
+  const setDir = e => {
+    const r = dpad.getBoundingClientRect(), ax = (e.clientX - (r.left + r.width / 2)) / (r.width / 2), ay = (e.clientY - (r.top + r.height / 2)) / (r.height / 2);
+    const P = SIM.pad, TH = 0.3;
+    P.up = ay < -TH; P.down = ay > TH; P.left = ax < -TH; P.right = ax > TH;
+    const col = P.left ? 0 : (P.right ? 2 : 1), row = P.up ? 0 : (P.down ? 2 : 1), key = col + "," + row;
+    cells.forEach(c => c.classList.toggle("on", c.dataset.c === key && key !== "1,1"));
+  };
+  const dpEnd = e => {
+    if (e.pointerId !== dpId) return;
+    dpId = null; SIM.pad.up = SIM.pad.down = SIM.pad.left = SIM.pad.right = false;
+    cells.forEach(c => c.classList.remove("on"));
+  };
+  dpad.addEventListener("pointerdown", e => { if (!SIM.on || dpId !== null) return; e.preventDefault(); dpId = e.pointerId; try { dpad.setPointerCapture(e.pointerId); } catch (_) {} setDir(e); });
+  dpad.addEventListener("pointermove", e => { if (e.pointerId === dpId) setDir(e); });
+  dpad.addEventListener("pointerup", dpEnd); dpad.addEventListener("pointercancel", dpEnd); dpad.addEventListener("lostpointercapture", dpEnd);
 })();
 
 function animate3D() {
