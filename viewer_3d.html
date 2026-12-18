@@ -783,25 +783,36 @@ canvas#calibCanvas:active{cursor:grabbing}
 #toast.show{opacity:1;transform:translateY(0)}
 
 /* ===== SIMULATOR 3D + NAVIGATION PAD ===== */
-.sim-panel{position:absolute;right:10px;bottom:10px;width:236px;max-width:calc(100vw - 20px);background:rgba(17,24,39,.94);backdrop-filter:blur(10px);border:1px solid rgba(56,189,248,.55);border-radius:12px;padding:10px;display:none;flex-direction:column;gap:8px;z-index:40;user-select:none;-webkit-user-select:none;touch-action:none}
-.sim-panel.show{display:flex}
-.sim-head{display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:800;color:var(--accent)}
-.sim-head button{background:none;border:1px solid var(--border);color:var(--text-muted);border-radius:6px;padding:2px 8px;cursor:pointer}
-.sim-row{display:flex;gap:6px;align-items:center;font-size:10.5px;color:var(--text-muted)}
-.sim-row select,.sim-row input[type=range]{flex:1;min-width:0;background:var(--bg-input);color:var(--text-main);border:1px solid var(--border);border-radius:6px;padding:3px 4px;font-size:11px}
-.sim-btns{display:flex;gap:6px}
-.sim-btns button{flex:1;background:var(--bg-card);border:1px solid var(--border);color:#fca5a5;border-radius:8px;font-size:11px;font-weight:800;padding:6px 0;cursor:pointer;touch-action:none}
-.sim-btns button:active,.sim-btns button.on{background:var(--accent-dark);border-color:var(--accent);color:#fff}
-.sim-set{display:none;flex-direction:column;gap:6px}
-.sim-set.show{display:flex}
-.sim-dpad{position:absolute;left:16px;bottom:16px;width:156px;height:156px;display:none;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:4px;z-index:36;touch-action:none;-webkit-user-select:none;user-select:none;padding:4px;border-radius:50%}
+.sim-bar{position:absolute;top:0;left:0;right:0;height:62px;display:none;align-items:center;gap:8px;padding:0 10px;background:rgba(11,15,25,.9);backdrop-filter:blur(8px);border-bottom:1px solid rgba(56,189,248,.45);z-index:45;overflow-x:auto;white-space:nowrap;scrollbar-width:none}
+.sim-bar::-webkit-scrollbar{display:none}
+body.sim-full .sim-bar{display:flex}
+.sim-bar>*{flex-shrink:0}
+.sim-title{font-size:12px;font-weight:800;color:var(--accent)}
+.sim-gauge{width:92px;height:auto;display:block}
+.sim-gauge text{font-family:var(--font-mono)}
+.sim-spd{display:flex;flex-direction:column;line-height:1.15;min-width:84px}
+.sim-spd b{font-family:var(--font-mono);font-size:17px;color:#f1f5f9}
+.sim-spd span{font-family:var(--font-mono);font-size:10.5px;color:var(--text-muted)}
+.sim-data{display:flex;flex-direction:column;line-height:1.35;font-family:var(--font-mono);font-size:10px;color:var(--text-main);min-width:170px}
+.sim-data span:last-child{color:var(--text-muted)}
+.sim-msg{font-size:11px;font-weight:800;color:#fca5a5}
+.sim-sp{flex:1 1 0;min-width:4px}
+.sim-bar select{background:var(--bg-input);color:var(--text-main);border:1px solid var(--border);border-radius:6px;padding:4px 5px;font-size:11px;max-width:128px}
+.sim-bar input[type=range]{width:70px}
+.sim-bar label{font-size:10px;color:var(--text-muted);display:flex;align-items:center;gap:4px}
+.sim-bar button{background:var(--bg-card);border:1px solid var(--border);color:var(--text-main);border-radius:8px;font-size:12px;font-weight:800;padding:0 10px;height:32px;cursor:pointer;touch-action:none}
+.sim-bar button:active,.sim-bar button.on{background:var(--accent-dark);border-color:var(--accent);color:#fff}
+.sim-bar #simBtns{display:flex;gap:6px}
+.sim-bar #simBtns button{color:#fca5a5}
+.sim-bar #simBtns button:active,.sim-bar #simBtns button.on{color:#fff}
+.sim-bar .sim-x{color:#fca5a5}
+.sim-dpad{position:absolute;right:16px;bottom:16px;width:156px;height:156px;display:none;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:4px;z-index:36;touch-action:none;-webkit-user-select:none;user-select:none;padding:4px;border-radius:50%}
 .sim-dpad.show{display:grid}
 .sim-dpad span{display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;color:rgba(255,255,255,.62);background:rgba(15,23,42,.16);border:1.5px solid rgba(255,255,255,.28);border-radius:14px;pointer-events:none;transition:background .06s,border-color .06s}
 .sim-dpad span.on{background:rgba(56,189,248,.5);border-color:rgba(56,189,248,.95);color:#fff}
 .sim-dpad span.c{border-radius:50%;font-size:11px;color:rgba(255,255,255,.4)}
-.sim-stat{font-family:var(--font-mono);font-size:10.5px;color:var(--text-main);background:var(--bg-input);border:1px solid var(--border);border-radius:6px;padding:5px 7px;line-height:1.5}
-.sim-stat b{color:var(--accent)}
-.sim-msg{font-size:11px;font-weight:800;color:#fca5a5;min-height:14px;text-align:center}
+body.sim-full header,body.sim-full .floating-top-bar,body.sim-full .floating-tf-hud,body.sim-full .cam-capsule-wrap,body.sim-full .comp-popup,body.sim-full .bottom-hud{display:none!important}
+body.sim-full .viewport-wrap{height:100vh;height:100dvh}
 </style>
 </head>
 <body>
@@ -905,26 +916,33 @@ canvas#calibCanvas:active{cursor:grabbing}
     <span data-c="0,2">↙</span><span data-c="1,2">▼</span><span data-c="2,2">↘</span>
   </div>
 
-  <div class="sim-panel" id="simPanel">
-    <div class="sim-head"><span>🎮 Simulator</span>
-      <span style="display:flex;gap:5px"><button type="button" onclick="document.getElementById('simSet').classList.toggle('show')" title="Pengaturan">⚙</button><button type="button" onclick="toggleSimulator(false)">✕</button></span></div>
-    <div class="sim-stat" id="simStat">—</div>
-    <div class="sim-btns" id="simBtns"><button type="button" data-k="brake">REM</button><button type="button" data-k="reset">RESET</button></div>
-    <div class="sim-set" id="simSet">
-      <div class="sim-row"><span>Arena</span>
-        <select id="simArenaSel" onchange="simBuildArena(this.value)">
-          <option value="auto">Otomatis</option>
-          <option value="sumo">Dohyo Mini Sumo</option>
-          <option value="soccer">Lapangan Soccer</option>
-          <option value="lf">Lintasan LF</option>
-          <option value="none">Kosong</option>
-        </select></div>
-      <div class="sim-row"><span>Kamera</span>
-        <select id="simCamSel"><option value="free">Bebas</option><option value="follow">Ikuti robot</option><option value="chase">Dari belakang</option></select></div>
-      <div class="sim-row"><span>Maks <b id="simSpdLbl" style="color:var(--accent)">100%</b></span><input type="range" id="simSpdSlider" min="10" max="150" value="100" step="5" oninput="document.getElementById('simSpdLbl').textContent=this.value+'%'"></div>
-      <div class="sim-row" style="font-size:9.5px;line-height:1.35">Keyboard: WASD/panah, Spasi = rem, R = reset. Gamepad didukung. Kinematik: tanpa selip dan tanpa benturan antar-robot.</div>
-    </div>
-    <div class="sim-msg" id="simMsg"></div>
+  <div class="sim-bar" id="simBar">
+    <span class="sim-title">🎮 Simulator</span>
+    <svg class="sim-gauge" id="simGauge" viewBox="0 0 200 112" aria-label="Speedometer">
+      <path d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="#1f2a40" stroke-width="12" stroke-linecap="round"/>
+      <path id="simGArc" d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="#10b981" stroke-width="12" stroke-linecap="round" stroke-dasharray="251.33" stroke-dashoffset="251.33"/>
+      <g id="simGTicks"></g>
+      <g id="simGNeedle" transform="rotate(-90 100 100)"><line x1="100" y1="100" x2="100" y2="38" stroke="#f1f5f9" stroke-width="3.5" stroke-linecap="round"/></g>
+      <circle cx="100" cy="100" r="8" fill="#38bdf8"/><circle cx="100" cy="100" r="3.5" fill="#0b0f19"/>
+    </svg>
+    <div class="sim-spd"><b id="simGV">0.00 m/s</b><span id="simGK">0.0 km/j</span></div>
+    <div class="sim-data"><span id="simStat">—</span><span id="simPar">—</span></div>
+    <span class="sim-msg" id="simMsg"></span>
+    <span class="sim-sp"></span>
+    <select id="simArenaSel" onchange="simBuildArena(this.value)" title="Arena">
+      <option value="auto">Arena: Otomatis</option>
+      <option value="sumo">Dohyo Mini Sumo</option>
+      <option value="soccer">Lapangan Soccer</option>
+      <option value="lf">Lintasan LF</option>
+      <option value="none">Lantai Kosong</option>
+    </select>
+    <select id="simCamSel" onchange="simCamChanged(this.value)" title="Kamera"><option value="free">Kamera: Fit</option><option value="follow">Ikuti robot</option><option value="chase">Dari belakang</option></select>
+    <label title="Batas kecepatan maksimum">Maks <b id="simSpdLbl" style="color:var(--accent)">100%</b><input type="range" id="simSpdSlider" min="10" max="150" value="100" step="5" oninput="document.getElementById('simSpdLbl').textContent=this.value+'%'"></label>
+    <button type="button" onclick="zoomCamera(0.84)" title="Zoom in">＋</button>
+    <button type="button" onclick="zoomCamera(1.19)" title="Zoom out">－</button>
+    <button type="button" onclick="simFitView()" title="Fit ke lapangan">⤢</button>
+    <span id="simBtns"><button type="button" data-k="brake">REM</button><button type="button" data-k="reset">RESET</button></span>
+    <button type="button" class="sim-x" onclick="toggleSimulator(false)" title="Keluar simulator (Esc)">✕</button>
   </div>
 
   <!-- FLOATING QUICK TRANSFORM HUD (STEPPER −/+ PRESS-AND-HOLD + DRO READONLY) -->
@@ -2491,7 +2509,7 @@ canvas.addEventListener("lostpointercapture", e => { pointers3D.delete(e.pointer
 canvas.addEventListener("pointerup", e => {
   pointers3D.delete(e.pointerId);
   if (pointers3D.size < 2) lastPinch3D = 0;
-  if (!moved3D && pointers3D.size === 0) inspectTappedPart(e.clientX, e.clientY);
+  if (!moved3D && pointers3D.size === 0 && !SIM.on) inspectTappedPart(e.clientX, e.clientY);
 });
 
 canvas.addEventListener("wheel", e => {
@@ -3686,6 +3704,9 @@ function simCfg() {
   SIM.track = Math.max(40, 2 * wx);
   SIM.vmax = Math.max(100, (parseFloat(sm.speedMs) || 1.0) * 1000);
   SIM.acc = Math.max(400, Math.min(20000, (parseFloat(sm.accel) || 3) * 1000));
+  SIM.mu = Math.max(0.2, parseFloat(sm.mu) || 0.8);
+  SIM.load = Math.max(0.2, Math.min(1, parseFloat(sm.drivenLoad) || 1));
+  SIM.brakeAcc = Math.max(SIM.acc, SIM.mu * 9810 * SIM.load);                 // pengereman dibatasi traksi ban
   SIM.role = inp.robotRole || "soccer";
   SIM.ballR = (parseFloat(inp.ballDia) || 43) / 2;
 }
@@ -3728,6 +3749,48 @@ function simBuildArena(kind) {
   }
   scene.add(g); SIM.arena = g;
   simResetPose();
+  if (SIM.on && $("simCamSel").value === "free") simFitView();
+}
+let simGMax = 0;
+function simUpdateHud(v, om, deg, vlim) {
+  const gmax = Math.max(0.5, Math.ceil((vlim / 1000) / 0.5) * 0.5);                 // skala speedometer (m/s), kelipatan 0,5
+  if (gmax !== simGMax) {
+    simGMax = gmax;
+    let t = "";
+    for (let i = 0; i <= 10; i++) {
+      const a = (-90 + i * 18) * Math.PI / 180, major = i % 2 === 0, r1 = major ? 62 : 67, r2 = 72;
+      t += `<line x1="${(100 + r1 * Math.sin(a)).toFixed(1)}" y1="${(100 - r1 * Math.cos(a)).toFixed(1)}" x2="${(100 + r2 * Math.sin(a)).toFixed(1)}" y2="${(100 - r2 * Math.cos(a)).toFixed(1)}" stroke="${major ? "#94a3b8" : "#475569"}" stroke-width="${major ? 1.6 : 1}"/>`;
+      if (i % 5 === 0) t += `<text x="${(100 + 50 * Math.sin(a)).toFixed(1)}" y="${(100 - 50 * Math.cos(a) + 3).toFixed(1)}" text-anchor="middle" font-size="8" fill="#94a3b8">${(gmax * i / 10).toFixed(gmax >= 2 ? 0 : 1)}</text>`;
+    }
+    $("simGTicks").innerHTML = t;
+  }
+  const ms = Math.abs(v) / 1000, ratio = Math.max(0, Math.min(1, ms / gmax));
+  $("simGNeedle").setAttribute("transform", `rotate(${(-90 + ratio * 180).toFixed(1)} 100 100)`);
+  const arc = $("simGArc");
+  arc.setAttribute("stroke-dashoffset", (251.33 * (1 - ratio)).toFixed(1));
+  arc.setAttribute("stroke", ratio < 0.6 ? "#10b981" : (ratio < 0.85 ? "#f59e0b" : "#ef4444"));
+  $("simGV").textContent = `${v < -1 ? "R " : ""}${ms.toFixed(2)} m/s`;
+  $("simGK").textContent = `${(ms * 3.6).toFixed(1)} km/j`;
+  $("simPar").textContent = `Vmaks ${(SIM.vmax / 1000).toFixed(2)} m/s · a₀ ${(SIM.acc / 1000).toFixed(1)} m/s² · μ ${SIM.mu.toFixed(2)}`;
+  $("simStat").textContent = `Heading ${deg.toFixed(0)}° · Putar ${(om * 180 / Math.PI).toFixed(0)}°/s · X ${SIM.px.toFixed(0)} Y ${(-SIM.pz).toFixed(0)}`;
+}
+function simFitView() {
+  simCfg();
+  const k = SIM.arenaKind;
+  let hx = 300, hz = 300;
+  if (k === "sumo") { hx = hz = 430; } else if (k === "soccer") { hx = 640; hz = 945; } else if (k === "lf") { hx = 620; hz = 400; }
+  const w = container.clientWidth || window.innerWidth, h = container.clientHeight || window.innerHeight, aspect = Math.max(0.2, w / h);
+  const tanV = Math.tan(camera.fov * Math.PI / 360);
+  let theta = 0, halfW = hx, halfH = hz;
+  if (hz > hx && aspect > 1) { theta = Math.PI / 2; halfW = hz; halfH = hx; }     // sisi panjang lapangan = sisi panjang layar
+  camState.target.set(0, 0, 0);
+  camState.theta = theta; camState.phi = 0.5;
+  camState.radius = 1.2 * Math.max(halfH / tanV, halfW / (tanV * aspect));
+  updateCameraTransform();
+}
+function simCamChanged(mode) {
+  if (mode === "free") simFitView();
+  else { camState.radius = Math.min(camState.radius, 520); camState.phi = 0.75; updateCameraTransform(); }
 }
 function simResetPose() {
   SIM.px = 0; SIM.pz = SIM.arenaKind === "soccer" ? 560 : (SIM.arenaKind === "lf" ? 520 : 0);
@@ -3767,9 +3830,18 @@ function simStep(dt) {
   let tL = Math.max(-1, Math.min(1, inp.t + inp.st * 0.45)) * vmax, tR = Math.max(-1, Math.min(1, inp.t - inp.st * 0.45)) * vmax;
   if (inp.brake) { tL = 0; tR = 0; }
   if (SIM.outTimer > 0) { tL = 0; tR = 0; }
-  const dv = SIM.acc * dt * (inp.brake ? 2 : 1);
-  SIM.vL += Math.max(-dv, Math.min(dv, tL - SIM.vL));
-  SIM.vR += Math.max(-dv, Math.min(dv, tR - SIM.vR));
+  // Model dinamo DC: gaya dorong turun linear terhadap kecepatan (a = a0·(1 − |v|/Vmaks desain)); pengereman = traksi (μ·g·beban roda)
+  const step = (v0, tg) => {
+    const aTr = SIM.mu * 9810 * SIM.load, k = Math.abs(v0) / SIM.vmax;
+    let d;
+    if (inp.brake) d = SIM.brakeAcc;
+    else if (tg !== 0 && (v0 === 0 || Math.sign(tg) === Math.sign(v0)) && Math.abs(tg) > Math.abs(v0)) d = Math.min(aTr, SIM.acc * Math.max(0.04, 1 - k));   // menambah kecepatan
+    else if (tg === 0) d = Math.min(aTr, SIM.acc * 0.6);                                                                           // lepas gas: engine brake
+    else d = Math.min(aTr, SIM.acc * (1 + Math.min(1, k)));                                                                        // melambat / berbalik arah
+    d *= dt;
+    return v0 + Math.max(-d, Math.min(d, tg - v0));
+  };
+  SIM.vL = step(SIM.vL, tL); SIM.vR = step(SIM.vR, tR);
   const v = (SIM.vL + SIM.vR) / 2, om = (SIM.vR - SIM.vL) / SIM.track;
   const px0 = SIM.px, pz0 = SIM.pz, th0 = SIM.th;
   SIM.th += om * dt;
@@ -3821,34 +3893,38 @@ function simStep(dt) {
     updateCameraTransform();
   }
   const deg = ((SIM.th * 180 / Math.PI) % 360 + 360) % 360;
-  $("simStat").innerHTML = `Kecepatan <b>${(v / 1000).toFixed(2)}</b> m/s (maks ${(vmax / 1000).toFixed(2)}) · ${(v * 0.0036).toFixed(1)} km/j<br>Putaran <b>${(om * 180 / Math.PI).toFixed(0)}</b>°/s · Heading <b>${deg.toFixed(0)}</b>°<br>Posisi X ${SIM.px.toFixed(0)} · Y ${(-SIM.pz).toFixed(0)} mm`;
+  simUpdateHud(v, om, deg, vmax);
   $("simMsg").textContent = SIM.msg;
 }
 function toggleSimulator(force) {
   const on = typeof force === "boolean" ? force : !SIM.on;
   if (on === SIM.on) return;
   SIM.on = on;
-  $("simPanel").classList.toggle("show", on);
+  document.body.classList.toggle("sim-full", on);           // layar penuh khusus simulator
   $("simDpad").classList.toggle("show", on);
   $("btnSimToggle").style.outline = on ? "1px solid var(--accent)" : "";
-  camMaxRadius = on ? 2400 : 950;
+  camMaxRadius = on ? 4200 : 950;
+  onResize3D();
   if (on) {
     closeAllMenus();
-    SIM.last = 0;
+    SIM.last = 0; simGMax = 0;
     simBuildArena($("simArenaSel").value);
-    camState.radius = Math.max(camState.radius, 420); updateCameraTransform();
+    if ($("simCamSel").value !== "free") simCamChanged($("simCamSel").value);
   } else {
     simClearArena();
     robotGroup.position.set(0, 0, 0); robotGroup.rotation.y = 0;
-    camState.target.set(0, 14, 0); updateCameraTransform();
+    camState.target.set(0, 14, 0); camState.radius = Math.min(camState.radius, 950); updateCameraTransform();
     Object.keys(SIM.keys).forEach(k => { SIM.keys[k] = false; }); Object.keys(SIM.pad).forEach(k => { SIM.pad[k] = false; });
   }
+  requestAnimationFrame(() => { onResize3D(); if (on && $("simCamSel").value === "free") simFitView(); });
 }
+window.addEventListener("resize", () => { if (SIM.on && $("simCamSel").value === "free") simFitView(); });
 (function initSimInputs() {
   const map = { ArrowUp: "up", KeyW: "up", ArrowDown: "down", KeyS: "down", ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right", Space: "brake" };
   const typing = e => /^(INPUT|SELECT|TEXTAREA)$/.test((e.target && e.target.tagName) || "") && e.target.type !== "range";
   window.addEventListener("keydown", e => {
     if (!SIM.on || typing(e)) return;
+    if (e.code === "Escape") { toggleSimulator(false); return; }
     if (e.code === "KeyR") { simResetPose(); return; }
     const k = map[e.code]; if (!k) return;
     SIM.keys[k] = true; e.preventDefault();

@@ -1436,7 +1436,7 @@ function serializeDesign(name) {
           wellLength: geom.wellLength,
           tireElev,
           casters: getCasterBalls(),
-          sim: (() => { try { const S = buildRobotSpecData(); return { speedMs: S.vMs, accel: S.accel, massG: Math.round(S.mass * 1000), mu: S.tire.mu, trackMm: 2 * ((geom.wheelCenterXByAxle && geom.wheelCenterXByAxle[0]) || geom.wheelCenterX || 0), is4wd: S.is4wd }; } catch (e) { return null; } })(),
+          sim: (() => { try { const S = buildRobotSpecData(); return { speedMs: S.vMs, accel: S.accel, massG: Math.round(S.mass * 1000), mu: S.tire.mu, drivenLoad: S.drivenLoad, trackMm: 2 * ((geom.wheelCenterXByAxle && geom.wheelCenterXByAxle[0]) || geom.wheelCenterX || 0), is4wd: S.is4wd }; } catch (e) { return null; } })(),
           verticalWalls: wallsPayload,
           motorBoxes: geom.motorBoxes.map(mb => ({
             id: mb.id, side: mb.side, ay: mb.ay, flipDir: mb.flipDir || 1, wallShift: mb.wallShift || 0,
