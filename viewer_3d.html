@@ -781,6 +781,29 @@ canvas#calibCanvas:active{cursor:grabbing}
   z-index:130;
 }
 #toast.show{opacity:1;transform:translateY(0)}
+
+/* ===== SIMULATOR 3D + NAVIGATION PAD ===== */
+.sim-panel{position:absolute;right:10px;bottom:10px;width:236px;max-width:calc(100vw - 20px);background:rgba(17,24,39,.94);backdrop-filter:blur(10px);border:1px solid rgba(56,189,248,.55);border-radius:12px;padding:10px;display:none;flex-direction:column;gap:8px;z-index:40;user-select:none;-webkit-user-select:none;touch-action:none}
+.sim-panel.show{display:flex}
+.sim-head{display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:800;color:var(--accent)}
+.sim-head button{background:none;border:1px solid var(--border);color:var(--text-muted);border-radius:6px;padding:2px 8px;cursor:pointer}
+.sim-row{display:flex;gap:6px;align-items:center;font-size:10.5px;color:var(--text-muted)}
+.sim-row select,.sim-row input[type=range]{flex:1;min-width:0;background:var(--bg-input);color:var(--text-main);border:1px solid var(--border);border-radius:6px;padding:3px 4px;font-size:11px}
+.sim-btns{display:flex;gap:6px}
+.sim-btns button{flex:1;background:var(--bg-card);border:1px solid var(--border);color:#fca5a5;border-radius:8px;font-size:11px;font-weight:800;padding:6px 0;cursor:pointer;touch-action:none}
+.sim-btns button:active,.sim-btns button.on{background:var(--accent-dark);border-color:var(--accent);color:#fff}
+.sim-set{display:none;flex-direction:column;gap:6px}
+.sim-set.show{display:flex}
+.sim-joy-zone{position:absolute;left:0;bottom:0;width:52%;height:68%;display:none;z-index:35;touch-action:none;-webkit-user-select:none;user-select:none}
+.sim-joy-zone.show{display:block}
+.sim-joy-base{position:absolute;width:112px;height:112px;margin:-56px 0 0 -56px;border-radius:50%;border:2px solid rgba(56,189,248,.55);background:radial-gradient(circle,rgba(56,189,248,.16),rgba(56,189,248,.05));display:none;pointer-events:none}
+.sim-joy-base.on{display:block}
+.sim-joy-thumb{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;background:rgba(56,189,248,.8);box-shadow:0 2px 10px rgba(0,0,0,.5);will-change:transform}
+.sim-joy-hint{position:absolute;left:14px;bottom:14px;font-size:11px;color:rgba(148,163,184,.85);background:rgba(17,24,39,.6);border:1px dashed rgba(56,189,248,.35);border-radius:8px;padding:6px 9px;pointer-events:none;transition:opacity .4s}
+.sim-joy-hint.hide{opacity:0}
+.sim-stat{font-family:var(--font-mono);font-size:10.5px;color:var(--text-main);background:var(--bg-input);border:1px solid var(--border);border-radius:6px;padding:5px 7px;line-height:1.5}
+.sim-stat b{color:var(--accent)}
+.sim-msg{font-size:11px;font-weight:800;color:#fca5a5;min-height:14px;text-align:center}
 </style>
 </head>
 <body>
@@ -871,7 +894,38 @@ canvas#calibCanvas:active{cursor:grabbing}
           <button type="button" class="drop-item" onclick="toggleAutoSpin()"><span>🔄 Auto-Rotate Meja Putar</span><strong id="spinStateLbl">OFF</strong></button>
         </div>
       </div>
+
+      <div class="drop-pill-wrap">
+        <button type="button" class="drop-pill-btn" id="btnSimToggle" onclick="toggleSimulator()">🎮 Simulator</button>
+      </div>
     </div>
+  </div>
+
+  <div class="sim-joy-zone" id="simJoyZone">
+    <div class="sim-joy-base" id="simJoyBase"><div class="sim-joy-thumb" id="simJoyThumb"></div></div>
+    <div class="sim-joy-hint" id="simJoyHint">🕹️ Sentuh &amp; geser di area ini untuk joystick</div>
+  </div>
+
+  <div class="sim-panel" id="simPanel">
+    <div class="sim-head"><span>🎮 Simulator</span>
+      <span style="display:flex;gap:5px"><button type="button" onclick="document.getElementById('simSet').classList.toggle('show')" title="Pengaturan">⚙</button><button type="button" onclick="toggleSimulator(false)">✕</button></span></div>
+    <div class="sim-stat" id="simStat">—</div>
+    <div class="sim-btns" id="simBtns"><button type="button" data-k="brake">REM</button><button type="button" data-k="reset">RESET</button></div>
+    <div class="sim-set" id="simSet">
+      <div class="sim-row"><span>Arena</span>
+        <select id="simArenaSel" onchange="simBuildArena(this.value)">
+          <option value="auto">Otomatis</option>
+          <option value="sumo">Dohyo Mini Sumo</option>
+          <option value="soccer">Lapangan Soccer</option>
+          <option value="lf">Lintasan LF</option>
+          <option value="none">Kosong</option>
+        </select></div>
+      <div class="sim-row"><span>Kamera</span>
+        <select id="simCamSel"><option value="free">Bebas</option><option value="follow">Ikuti robot</option><option value="chase">Dari belakang</option></select></div>
+      <div class="sim-row"><span>Maks <b id="simSpdLbl" style="color:var(--accent)">100%</b></span><input type="range" id="simSpdSlider" min="10" max="150" value="100" step="5" oninput="document.getElementById('simSpdLbl').textContent=this.value+'%'"></div>
+      <div class="sim-row" style="font-size:9.5px;line-height:1.35">Keyboard: WASD/panah, Spasi = rem, R = reset. Gamepad didukung. Kinematik: tanpa selip dan tanpa benturan antar-robot.</div>
+    </div>
+    <div class="sim-msg" id="simMsg"></div>
   </div>
 
   <!-- FLOATING QUICK TRANSFORM HUD (STEPPER −/+ PRESS-AND-HOLD + DRO READONLY) -->
@@ -1344,7 +1398,7 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 0.82;
+renderer.toneMappingExposure = 1.2;
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x070b14);
@@ -1370,21 +1424,21 @@ function updateCameraTransform() {
 }
 updateCameraTransform();
 
-const hemiLight = new THREE.HemisphereLight(0xcbd5e1, 0x0f172a, 0.42);
+const hemiLight = new THREE.HemisphereLight(0xe2e8f0, 0x475569, 0.95);
 scene.add(hemiLight);
 
-const dirLight = new THREE.DirectionalLight(0xffffff, 0.72);
+const dirLight = new THREE.DirectionalLight(0xffffff, 1.25);
 dirLight.position.set(140, 240, 160);
 dirLight.castShadow = true;
 dirLight.shadow.mapSize.set(2048, 2048);
 dirLight.shadow.bias = -0.0005;
 scene.add(dirLight);
 
-const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.28);
+const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.4);
 rimLight.position.set(-160, 110, -140);
 scene.add(rimLight);
 
-const fillLight = new THREE.DirectionalLight(0xe2e8f0, 0.18);
+const fillLight = new THREE.DirectionalLight(0xe2e8f0, 0.5);
 fillLight.position.set(-90, 80, 150);
 scene.add(fillLight);
 
@@ -1393,11 +1447,11 @@ function setStudioLightIntensity(pctVal) {
   const pct = Math.max(45, Math.min(130, parseFloat(pctVal) || 82));
   lightScaleFactor = pct / 82;
   if ($("lightLevelLbl")) $("lightLevelLbl").textContent = `${Math.round(pct)}%`;
-  renderer.toneMappingExposure = +(0.82 * lightScaleFactor).toFixed(2);
-  hemiLight.intensity = +(0.42 * lightScaleFactor).toFixed(2);
-  dirLight.intensity = +(0.72 * lightScaleFactor).toFixed(2);
-  rimLight.intensity = +(0.28 * lightScaleFactor).toFixed(2);
-  fillLight.intensity = +(0.18 * lightScaleFactor).toFixed(2);
+  renderer.toneMappingExposure = +(1.2 * lightScaleFactor).toFixed(2);
+  hemiLight.intensity = +(0.95 * lightScaleFactor).toFixed(2);
+  dirLight.intensity = +(1.25 * lightScaleFactor).toFixed(2);
+  rimLight.intensity = +(0.4 * lightScaleFactor).toFixed(2);
+  fillLight.intensity = +(0.5 * lightScaleFactor).toFixed(2);
 }
 
 const gridHelper = new THREE.GridHelper(460, 46, 0x1e3a5f, 0x111827);
@@ -3607,8 +3661,238 @@ function onResize3D() {
 }
 window.addEventListener("resize", onResize3D);
 
+/* ============================================================================
+   SIMULATOR 3D — navigation pad, penggerak diferensial (kinematik)
+   Satuan mm. Maju = −Z (Y CAD = −Z three). Sudut heading positif = belok kiri.
+   Data kecepatan/percepatan diambil dari perhitungan editor 2D (lay.sim).
+   ============================================================================ */
+const SIM = {
+  on: false, arena: null, arenaKind: "none",
+  keys: { up: false, down: false, left: false, right: false, brake: false },
+  pad: { brake: false },
+  joy: { active: false, id: null, cx: 0, cy: 0, dx: 0, dy: 0, R: 52 },
+  px: 0, pz: 0, th: 0, vL: 0, vR: 0, last: 0,
+  pivotZ: 0, hw: 70, hl: 80, track: 140, vmax: 1000, acc: 3000,
+  ball: null, msg: "", outTimer: 0
+};
+function simCfg() {
+  const d = loadedDesign || {}, inp = d.inputs || {}, lay = (d.cadPolygons && d.cadPolygons.exactLayout) || {}, sm = lay.sim || {};
+  const axles = (lay.axlesY && lay.axlesY.length) ? lay.axlesY : [0];
+  SIM.pivotZ = -axles.reduce((a, b) => a + b, 0) / axles.length;
+  SIM.hw = (parseFloat(inp.chassisWidth) || 140) / 2 + 8;
+  SIM.hl = (parseFloat(inp.chassisLength) || 150) / 2;
+  const wx = (lay.wheelCenterXByAxle && lay.wheelCenterXByAxle[0]) || lay.wheelCenterX || (SIM.hw - 8);
+  SIM.track = Math.max(40, 2 * wx);
+  SIM.vmax = Math.max(100, (parseFloat(sm.speedMs) || 1.0) * 1000);
+  SIM.acc = Math.max(400, Math.min(20000, (parseFloat(sm.accel) || 3) * 1000));
+  SIM.role = inp.robotRole || "soccer";
+  SIM.ballR = (parseFloat(inp.ballDia) || 43) / 2;
+}
+function simClearArena() {
+  if (SIM.arena) { scene.remove(SIM.arena); SIM.arena.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); SIM.arena = null; }
+  SIM.ball = null; SIM.ballMesh = null;
+}
+function simBuildArena(kind) {
+  simCfg();
+  simClearArena();
+  if (kind === "auto" || !kind) kind = SIM.role === "sumo" ? "sumo" : (SIM.role === "line_follower" ? "lf" : "soccer");
+  SIM.arenaKind = kind;
+  if (kind === "none") return;
+  const g = new THREE.Group();
+  const mat = (c, r) => new THREE.MeshStandardMaterial({ color: c, roughness: r === undefined ? 0.85 : r, metalness: 0.0 });
+  const flat = (geo, c, y) => { const m = new THREE.Mesh(geo, mat(c)); m.rotation.x = -Math.PI / 2; m.position.y = y; m.receiveShadow = true; return m; };
+  if (kind === "sumo") {
+    g.add(flat(new THREE.CircleGeometry(410, 96), 0xf8fafc, 0.12));
+    g.add(flat(new THREE.CircleGeometry(385, 96), 0x0b0b0b, 0.2));
+    [-1, 1].forEach(sg => { const l = new THREE.Mesh(new THREE.BoxGeometry(10, 0.3, 20), mat(0xb91c1c)); l.position.set(sg * 45, 0.35, 0); g.add(l); });  // garis start
+    SIM.bounds = { type: "circle", r: 410 };
+  } else if (kind === "soccer") {
+    const FW = 1220, FL = 1830;
+    g.add(flat(new THREE.PlaneGeometry(FW + 160, FL + 160), 0x0f172a, 0.05));
+    g.add(flat(new THREE.PlaneGeometry(FW, FL), 0x1f7a3a, 0.12));
+    const wl = (w, h, x, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.4, h), mat(0xf8fafc)); m.position.set(x, 0.3, z); g.add(m); };
+    wl(FW, 6, 0, 0);
+    const ring = flat(new THREE.RingGeometry(147, 153, 64), 0xf8fafc, 0.3); g.add(ring);
+    const wallMat = mat(0xe5e7eb, 0.6);
+    [[FW + 24, 24, 0, -FL / 2 - 12], [FW + 24, 24, 0, FL / 2 + 12], [24, FL, -FW / 2 - 12, 0], [24, FL, FW / 2 + 12, 0]].forEach(a => { const w = new THREE.Mesh(new THREE.BoxGeometry(a[0], 60, a[1]), wallMat); w.position.set(a[2], 30, a[3]); w.castShadow = true; w.receiveShadow = true; g.add(w); });
+    SIM.bounds = { type: "rect", hx: FW / 2, hz: FL / 2 };
+    const bm = new THREE.Mesh(new THREE.SphereGeometry(SIM.ballR, 24, 16), new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.4, metalness: 0.1 }));
+    bm.castShadow = true; g.add(bm);
+    SIM.ballMesh = bm; SIM.ball = { x: 0, z: -FL / 6, vx: 0, vz: 0 };
+    bm.position.set(SIM.ball.x, SIM.ballR, SIM.ball.z);
+  } else if (kind === "lf") {
+    g.add(flat(new THREE.PlaneGeometry(1700, 1200), 0xf8fafc, 0.12));
+    const track = flat(new THREE.RingGeometry(335, 355, 96), 0x0b0b0b, 0.2); track.scale.set(1.6, 1, 1); g.add(track);
+    SIM.bounds = { type: "rect", hx: 850, hz: 600 };
+  }
+  scene.add(g); SIM.arena = g;
+  simResetPose();
+}
+function simResetPose() {
+  SIM.px = 0; SIM.pz = SIM.arenaKind === "soccer" ? 560 : (SIM.arenaKind === "lf" ? 520 : 0);
+  SIM.th = 0; SIM.vL = 0; SIM.vR = 0; SIM.outTimer = 0; SIM.msg = "";
+  if (SIM.arenaKind === "soccer" && SIM.ball) { SIM.ball.x = 0; SIM.ball.z = -300; SIM.ball.vx = 0; SIM.ball.vz = 0; }
+  if (SIM.arenaKind === "sumo") SIM.pz = 150;
+  simApplyPose();
+}
+function simApplyPose() {
+  const s = Math.sin(SIM.th), c = Math.cos(SIM.th), pz = SIM.pivotZ;
+  robotGroup.rotation.y = SIM.th;
+  robotGroup.position.set(SIM.px - pz * s, 0, SIM.pz - pz * c);
+}
+function simCorners() {
+  const s = Math.sin(SIM.th), c = Math.cos(SIM.th), out = [];
+  [[-SIM.hw, -SIM.hl], [SIM.hw, -SIM.hl], [SIM.hw, SIM.hl], [-SIM.hw, SIM.hl]].forEach(([lx, lz]) => {
+    out.push({ x: robotGroup.position.x + lx * c + lz * s, z: robotGroup.position.z - lx * s + lz * c });
+  });
+  return out;
+}
+function simInput() {
+  const k = SIM.keys, p = SIM.pad, j = SIM.joy;
+  let t = (k.up ? 1 : 0) - (k.down ? 1 : 0);
+  let st = (k.right ? 1 : 0) - (k.left ? 1 : 0);
+  let brake = k.brake || p.brake;
+  if (j.active) {                                   // joystick floating (analog)
+    const nx = j.dx / j.R, ny = j.dy / j.R, m = Math.hypot(nx, ny);
+    if (m > 0.12) { t = -ny; st = nx; }
+  }
+  const gp = (navigator.getGamepads && navigator.getGamepads()[0]) || null;
+  if (gp) {
+    const ay = Math.abs(gp.axes[1]) > 0.12 ? -gp.axes[1] : 0, ax = Math.abs(gp.axes[0]) > 0.12 ? gp.axes[0] : 0;
+    if (ay || ax) { t = ay; st = ax; }
+    if (gp.buttons[0] && gp.buttons[0].pressed) brake = true;
+  }
+  return { t: Math.max(-1, Math.min(1, t)), st: Math.max(-1, Math.min(1, st)), brake };
+}
+function simStep(dt) {
+  const inp = simInput(), vmax = SIM.vmax * (parseFloat($("simSpdSlider").value) || 100) / 100;
+  let tL = Math.max(-1, Math.min(1, inp.t + inp.st * 0.45)) * vmax, tR = Math.max(-1, Math.min(1, inp.t - inp.st * 0.45)) * vmax;
+  if (inp.brake) { tL = 0; tR = 0; }
+  if (SIM.outTimer > 0) { tL = 0; tR = 0; }
+  const dv = SIM.acc * dt * (inp.brake ? 2 : 1);
+  SIM.vL += Math.max(-dv, Math.min(dv, tL - SIM.vL));
+  SIM.vR += Math.max(-dv, Math.min(dv, tR - SIM.vR));
+  const v = (SIM.vL + SIM.vR) / 2, om = (SIM.vR - SIM.vL) / SIM.track;
+  const px0 = SIM.px, pz0 = SIM.pz, th0 = SIM.th;
+  SIM.th += om * dt;
+  SIM.px += -Math.sin(SIM.th) * v * dt;
+  SIM.pz += -Math.cos(SIM.th) * v * dt;
+  simApplyPose();
+  // batas arena
+  const b = SIM.bounds, cs = simCorners();
+  if (SIM.arenaKind === "sumo" && b) {
+    if (cs.some(q => Math.hypot(q.x, q.z) > b.r)) { SIM.msg = "KELUAR DOHYO! Tekan RESET."; SIM.outTimer = 1; }
+  } else if (b && b.type === "rect") {
+    const lim = SIM.arenaKind === "lf" ? 1e9 : 1;
+    if (cs.some(q => Math.abs(q.x) > b.hx || Math.abs(q.z) > b.hz)) {
+      SIM.px = px0; SIM.pz = pz0; SIM.th = th0; SIM.vL *= 0.2; SIM.vR *= 0.2; simApplyPose();
+    }
+  }
+  // bola soccer
+  const bl = SIM.ball;
+  if (bl && SIM.bounds) {
+    const r = SIM.ballR, hx = SIM.bounds.hx - r, hz = SIM.bounds.hz - r;
+    bl.x += bl.vx * dt; bl.z += bl.vz * dt;
+    const damp = Math.exp(-0.9 * dt); bl.vx *= damp; bl.vz *= damp;
+    if (bl.x > hx) { bl.x = hx; bl.vx = -Math.abs(bl.vx) * 0.6; } if (bl.x < -hx) { bl.x = -hx; bl.vx = Math.abs(bl.vx) * 0.6; }
+    if (bl.z > hz) { bl.z = hz; bl.vz = -Math.abs(bl.vz) * 0.6; } if (bl.z < -hz) { bl.z = -hz; bl.vz = Math.abs(bl.vz) * 0.6; }
+    const s = Math.sin(SIM.th), c = Math.cos(SIM.th), dx = bl.x - robotGroup.position.x, dz = bl.z - robotGroup.position.z;
+    const lx = dx * c - dz * s, lz = dx * s + dz * c;
+    const cx = Math.max(-SIM.hw, Math.min(SIM.hw, lx)), cz = Math.max(-SIM.hl, Math.min(SIM.hl, lz));
+    let nx = lx - cx, nz = lz - cz, dist = Math.hypot(nx, nz);
+    if (dist < r) {
+      if (dist < 1e-6) { nx = 0; nz = -1; dist = 1; }
+      nx /= dist; nz /= dist;
+      const wnx = nx * c + nz * s, wnz = -nx * s + nz * c;               // normal di koordinat dunia
+      bl.x += wnx * (r - dist); bl.z += wnz * (r - dist);
+      const rvx = bl.vx + Math.sin(SIM.th) * v, rvz = bl.vz + Math.cos(SIM.th) * v, vn = rvx * wnx + rvz * wnz;
+      if (vn < 0) { bl.vx -= 1.5 * vn * wnx; bl.vz -= 1.5 * vn * wnz; }
+    }
+    SIM.ballMesh.position.set(bl.x, r, bl.z);
+    SIM.ballMesh.rotation.x += (bl.vz * dt) / r; SIM.ballMesh.rotation.z -= (bl.vx * dt) / r;
+  }
+  // kamera
+  const cm = $("simCamSel").value;
+  if (cm !== "free") {
+    camState.target.x += (SIM.px - camState.target.x) * Math.min(1, dt * 6);
+    camState.target.z += (SIM.pz - camState.target.z) * Math.min(1, dt * 6);
+    if (cm === "chase") {
+      let d = SIM.th - camState.theta; d = Math.atan2(Math.sin(d), Math.cos(d));
+      camState.theta += d * Math.min(1, dt * 3);
+    }
+    updateCameraTransform();
+  }
+  const deg = ((SIM.th * 180 / Math.PI) % 360 + 360) % 360;
+  $("simStat").innerHTML = `Kecepatan <b>${(v / 1000).toFixed(2)}</b> m/s (maks ${(vmax / 1000).toFixed(2)}) · ${(v * 0.0036).toFixed(1)} km/j<br>Putaran <b>${(om * 180 / Math.PI).toFixed(0)}</b>°/s · Heading <b>${deg.toFixed(0)}</b>°<br>Posisi X ${SIM.px.toFixed(0)} · Y ${(-SIM.pz).toFixed(0)} mm`;
+  $("simMsg").textContent = SIM.msg;
+}
+function toggleSimulator(force) {
+  const on = typeof force === "boolean" ? force : !SIM.on;
+  if (on === SIM.on) return;
+  SIM.on = on;
+  $("simPanel").classList.toggle("show", on);
+  $("simJoyZone").classList.toggle("show", on);
+  if (!on) { $("simJoyBase").classList.remove("on"); }
+  $("btnSimToggle").style.outline = on ? "1px solid var(--accent)" : "";
+  if (on) {
+    closeAllMenus();
+    SIM.last = 0;
+    simBuildArena($("simArenaSel").value);
+    camState.radius = Math.max(camState.radius, 420); updateCameraTransform();
+  } else {
+    simClearArena();
+    robotGroup.position.set(0, 0, 0); robotGroup.rotation.y = 0;
+    camState.target.set(0, 14, 0); updateCameraTransform();
+    Object.keys(SIM.keys).forEach(k => { SIM.keys[k] = false; }); SIM.pad.brake = false; SIM.joy.active = false;
+  }
+}
+(function initSimInputs() {
+  const map = { ArrowUp: "up", KeyW: "up", ArrowDown: "down", KeyS: "down", ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right", Space: "brake" };
+  const typing = e => /^(INPUT|SELECT|TEXTAREA)$/.test((e.target && e.target.tagName) || "") && e.target.type !== "range";
+  window.addEventListener("keydown", e => {
+    if (!SIM.on || typing(e)) return;
+    if (e.code === "KeyR") { simResetPose(); return; }
+    const k = map[e.code]; if (!k) return;
+    SIM.keys[k] = true; e.preventDefault();
+  });
+  window.addEventListener("keyup", e => { const k = map[e.code]; if (k) SIM.keys[k] = false; });
+  window.addEventListener("blur", () => Object.keys(SIM.keys).forEach(k => { SIM.keys[k] = false; }));
+  document.querySelectorAll("#simBtns button").forEach(btn => {
+    const k = btn.dataset.k;
+    const down = e => { e.preventDefault(); if (k === "reset") { simResetPose(); return; } SIM.pad.brake = true; btn.classList.add("on"); try { btn.setPointerCapture(e.pointerId); } catch (_) {} };
+    const up = () => { if (k !== "reset") SIM.pad.brake = false; btn.classList.remove("on"); };
+    btn.addEventListener("pointerdown", down);
+    btn.addEventListener("pointerup", up); btn.addEventListener("pointercancel", up); btn.addEventListener("pointerleave", up);
+  });
+  // Joystick floating: muncul di titik sentuh pertama, lepas = hilang
+  const zone = document.getElementById("simJoyZone"), base = document.getElementById("simJoyBase"), thumb = document.getElementById("simJoyThumb"), hint = document.getElementById("simJoyHint"), J = SIM.joy;
+  const place = (x, y) => { base.style.left = x + "px"; base.style.top = y + "px"; };
+  zone.addEventListener("pointerdown", e => {
+    if (!SIM.on || J.active) return;
+    e.preventDefault();
+    const r = zone.getBoundingClientRect();
+    J.active = true; J.id = e.pointerId; J.cx = e.clientX; J.cy = e.clientY; J.dx = 0; J.dy = 0;
+    place(e.clientX - r.left, e.clientY - r.top);
+    thumb.style.transform = "translate(0px,0px)"; base.classList.add("on"); hint.classList.add("hide");
+    try { zone.setPointerCapture(e.pointerId); } catch (_) {}
+  });
+  zone.addEventListener("pointermove", e => {
+    if (!J.active || e.pointerId !== J.id) return;
+    let dx = e.clientX - J.cx, dy = e.clientY - J.cy; const m = Math.hypot(dx, dy);
+    if (m > J.R) { dx *= J.R / m; dy *= J.R / m; }
+    J.dx = dx; J.dy = dy; thumb.style.transform = `translate(${dx}px,${dy}px)`;
+  });
+  const end = e => { if (e.pointerId !== J.id) return; J.active = false; J.dx = 0; J.dy = 0; base.classList.remove("on"); };
+  zone.addEventListener("pointerup", end); zone.addEventListener("pointercancel", end);
+})();
+
 function animate3D() {
   requestAnimationFrame(animate3D);
+  if (SIM.on) {
+    const now = performance.now(), dt = SIM.last ? Math.min(0.05, (now - SIM.last) / 1000) : 0;
+    SIM.last = now;
+    if (dt > 0) simStep(dt);
+  }
   if (opts.spin) {
     camState.theta += 0.005;
     updateCameraTransform();
