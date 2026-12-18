@@ -1,0 +1,3626 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<meta name="theme-color" content="#0B0F19">
+<link rel="icon" href="data:,">
+<title>RoboCAD 3D Viewer — By DmarchX Robotic</title>
+<style>
+:root{
+  --bg-app:#0B0F19;
+  --bg-panel:#111827;
+  --bg-card:#162032;
+  --bg-card-hover:#1d2b44;
+  --bg-input:#090d16;
+  --border:#253248;
+  --accent:#38bdf8;
+  --accent-dark:#0284c7;
+  --green:#10b981;
+  --amber:#f59e0b;
+  --purple:#a855f7;
+  --text-main:#f1f5f9;
+  --text-muted:#94a3b8;
+  --font-sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --font-mono:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{
+  font-family:var(--font-sans);
+  background-color:var(--bg-app);
+  color:var(--text-main);
+  width:100%;
+  height:100%;
+  overflow:hidden;
+  display:flex;
+  flex-direction:column;
+  user-select:none;
+}
+header{
+  height:48px;
+  min-height:48px;
+  background-color:var(--bg-panel);
+  border-bottom:1px solid var(--border);
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:0 8px;
+  gap:4px;
+  z-index:40;
+  width:100%;
+  max-width:100vw;
+  overflow:visible;
+}
+.brand-block{
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  line-height:1.12;
+  min-width:0;
+  flex:1 1 auto;
+  overflow:hidden;
+}
+.brand-title{
+  font-weight:800;
+  font-size:13.5px;
+  color:#ffffff;
+  letter-spacing:-0.2px;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.brand-sub{
+  font-size:9px;
+  font-weight:700;
+  color:var(--accent);
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.header-actions{
+  display:flex;
+  align-items:center;
+  gap:4px;
+  flex-shrink:0;
+}
+.icon-btn{
+  width:30px;
+  height:30px;
+  border-radius:7px;
+  background-color:var(--bg-card);
+  border:1px solid var(--border);
+  color:var(--text-main);
+  font-size:13px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  cursor:pointer;
+  text-decoration:none;
+  transition:0.15s;
+  flex-shrink:0;
+}
+.icon-btn:hover{background-color:var(--bg-card-hover);border-color:#3b4f70}
+.icon-btn.snap{background-color:rgba(16,185,129,0.22);border-color:rgba(16,185,129,0.55);color:#34d399}
+.icon-btn.wa{background-color:rgba(16,185,129,0.12);border-color:rgba(16,185,129,0.38);color:#34d399}
+.hdr-btn{
+  height:30px;
+  padding:0 7px;
+  border-radius:7px;
+  background-color:var(--bg-card);
+  border:1px solid var(--border);
+  color:var(--text-main);
+  font-size:11px;
+  font-weight:700;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:3px;
+  cursor:pointer;
+  text-decoration:none;
+  white-space:nowrap;
+  flex-shrink:0;
+}
+.hdr-btn:hover{border-color:var(--accent);background-color:var(--bg-card-hover)}
+.hdr-btn.primary{background-color:#0284c7;border-color:#0ea5e9;color:#ffffff}
+.hdr-btn.success{background-color:#059669;border-color:#10b981;color:#ffffff}
+.hdr-btn.gh{background-color:#238636;border-color:#2ea043;color:#ffffff}
+@media (max-width:420px){
+  header{padding:0 6px;gap:3px}
+  .brand-title{font-size:12.5px}
+  .brand-sub{font-size:8px}
+  .header-actions{gap:3px}
+  .icon-btn{width:27px;height:28px;font-size:12px;border-radius:6px}
+  .hdr-btn{height:28px;padding:0 6px;font-size:10.5px;border-radius:6px}
+  .btn-lbl-hide-xs{display:none}
+}
+.viewport-wrap{
+  flex:1;
+  position:relative;
+  width:100%;
+  height:calc(100vh - 48px);
+  overflow:hidden;
+  background:#070b14;
+}
+canvas#glCanvas{
+  display:block;
+  width:100%;
+  height:100%;
+  touch-action:none;
+  cursor:grab;
+}
+canvas#glCanvas:active{cursor:grabbing}
+
+.floating-top-bar{
+  position:absolute;
+  top:10px;
+  left:10px;
+  right:10px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:6px;
+  pointer-events:none;
+  z-index:25;
+}
+.pill-group{
+  display:flex;
+  align-items:center;
+  gap:5px;
+  pointer-events:auto;
+  flex-wrap:wrap;
+}
+.drop-pill-wrap{position:relative;pointer-events:auto}
+.drop-pill-btn{
+  height:30px;
+  padding:0 10px;
+  border-radius:8px;
+  background-color:rgba(17,24,39,0.88);
+  backdrop-filter:blur(8px);
+  border:1px solid var(--border);
+  color:var(--text-main);
+  font-size:11px;
+  font-weight:700;
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  cursor:pointer;
+  box-shadow:0 4px 14px rgba(0,0,0,0.45);
+}
+.drop-pill-btn.active{border-color:var(--accent);color:var(--accent)}
+.dropdown-panel{
+  position:fixed;
+  min-width:225px;
+  max-width:calc(100vw - 20px);
+  max-height:calc(100vh - 72px);
+  overflow-y:auto;
+  background-color:rgba(17,24,39,0.97);
+  backdrop-filter:blur(12px);
+  border:1px solid var(--border);
+  border-radius:10px;
+  padding:8px;
+  display:none;
+  flex-direction:column;
+  gap:6px;
+  box-shadow:0 14px 36px rgba(0,0,0,0.72);
+  z-index:85;
+}
+.dropdown-panel.open{display:flex}
+.drop-sec-title{
+  font-size:10px;
+  font-weight:800;
+  text-transform:uppercase;
+  letter-spacing:0.4px;
+  color:var(--accent);
+  padding:2px 4px;
+}
+.drop-item{
+  width:100%;
+  height:32px;
+  background:transparent;
+  border:none;
+  color:var(--text-main);
+  font-size:11.5px;
+  font-weight:600;
+  padding:0 8px;
+  border-radius:6px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  cursor:pointer;
+  text-align:left;
+}
+.drop-item:hover{background-color:var(--bg-card-hover);color:var(--accent)}
+.drop-sep{height:1px;background-color:var(--border);margin:2px 0}
+.layer-toggle-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.layer-chip{
+  height:30px;
+  padding:0 8px;
+  border-radius:6px;
+  background-color:var(--bg-card);
+  border:1px solid var(--border);
+  color:var(--text-muted);
+  font-size:11px;
+  font-weight:700;
+  display:flex;
+  align-items:center;
+  gap:5px;
+  cursor:pointer;
+}
+.layer-chip.on{
+  background-color:rgba(56,189,248,0.16);
+  border-color:rgba(56,189,248,0.5);
+  color:#e0f2fe;
+}
+
+/* KAPSUL POP-UP KAMERA & ZOOM KANAN BAWAH RINGKAS */
+.cam-capsule-wrap{
+  position:absolute;
+  right:10px;
+  bottom:68px;
+  display:flex;
+  flex-direction:column;
+  align-items:flex-end;
+  gap:6px;
+  z-index:26;
+}
+.cam-popup-menu{
+  display:none;
+  flex-direction:column;
+  gap:5px;
+  background-color:rgba(17,24,39,0.95);
+  backdrop-filter:blur(12px);
+  border:1px solid rgba(56,189,248,0.48);
+  border-radius:14px;
+  padding:6px;
+  box-shadow:0 12px 28px rgba(0,0,0,0.72);
+  min-width:142px;
+}
+.cam-popup-menu.open{display:flex}
+.cam-pop-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:4px}
+.cam-pop-btn{
+  height:30px;
+  padding:0 8px;
+  background:rgba(30,41,59,0.78);
+  border:1px solid rgba(51,65,85,0.65);
+  border-radius:9px;
+  color:var(--text-main);
+  font-family:var(--font-mono);
+  font-size:10.5px;
+  font-weight:800;
+  cursor:pointer;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:4px;
+  transition:0.15s;
+}
+.cam-pop-btn:hover{background:rgba(56,189,248,0.22);border-color:var(--accent);color:var(--accent)}
+.cam-capsule-pill{
+  display:inline-flex;
+  align-items:center;
+  gap:3px;
+  background-color:rgba(17,24,39,0.92);
+  backdrop-filter:blur(10px);
+  border:1px solid var(--border);
+  border-radius:999px;
+  padding:3px;
+  box-shadow:0 8px 22px rgba(0,0,0,0.58);
+}
+.cam-cap-btn{
+  height:30px;
+  min-width:32px;
+  padding:0 8px;
+  background:transparent;
+  border:none;
+  border-radius:999px;
+  color:var(--text-main);
+  font-family:var(--font-mono);
+  font-size:11px;
+  font-weight:800;
+  cursor:pointer;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:3px;
+  transition:0.15s;
+}
+.cam-cap-btn:hover{background-color:rgba(56,189,248,0.18);color:var(--accent)}
+.cam-cap-trigger.active{background-color:rgba(56,189,248,0.22);color:var(--accent)}
+.cam-cap-div{width:1px;height:16px;background-color:var(--border)}
+
+.bottom-hud{
+  position:absolute;
+  left:10px;
+  right:10px;
+  bottom:10px;
+  background-color:rgba(17,24,39,0.9);
+  backdrop-filter:blur(10px);
+  border:1px solid var(--border);
+  border-radius:10px;
+  padding:8px 12px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  z-index:25;
+}
+.hud-title{font-size:12px;font-weight:800;color:#ffffff}
+.hud-sub{font-family:var(--font-mono);font-size:10px;color:var(--text-muted);margin-top:2px}
+.hud-badges{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.hud-pill{
+  font-family:var(--font-mono);
+  font-size:10px;
+  font-weight:700;
+  padding:3px 8px;
+  border-radius:5px;
+  background-color:rgba(56,189,248,0.14);
+  border:1px solid rgba(56,189,248,0.35);
+  color:#7dd3fc;
+}
+
+.comp-popup{
+  position:absolute;
+  bottom:68px;
+  left:10px;
+  background-color:rgba(17,24,39,0.95);
+  backdrop-filter:blur(10px);
+  border:1px solid rgba(56,189,248,0.5);
+  border-radius:8px;
+  padding:6px 10px;
+  display:none;
+  align-items:center;
+  gap:7px;
+  font-family:var(--font-mono);
+  font-size:10.5px;
+  color:#e0f2fe;
+  box-shadow:0 8px 24px rgba(0,0,0,0.65);
+  z-index:32;
+}
+.comp-popup.show{display:flex}
+
+/* STEPPER −/+ & MODE READ-ONLY DRO (DIGITAL READOUT) */
+.stepper-wrap{
+  display:flex;
+  align-items:stretch;
+  width:100%;
+  background-color:#090d16;
+  border:1px solid var(--border);
+  border-radius:6px;
+  overflow:hidden;
+  transition:border-color 0.15s,box-shadow 0.15s;
+}
+.stepper-wrap:focus-within{
+  border-color:var(--accent);
+  box-shadow:0 0 0 1px rgba(56,189,248,0.3);
+}
+.stepper-wrap input.dro-input{
+  border:none !important;
+  border-radius:0 !important;
+  background:transparent !important;
+  text-align:center;
+  padding:0 2px !important;
+  min-width:0;
+  flex:1;
+  font-family:var(--font-mono);
+  font-weight:700;
+  color:#f8fafc;
+  cursor:pointer;
+}
+.stepper-wrap input.dro-input[readonly]{
+  color:#7dd3fc;
+}
+.stepper-wrap input.dro-input:not([readonly]){
+  background:rgba(56,189,248,0.14) !important;
+  color:#ffffff;
+  cursor:text;
+}
+.step-btn{
+  width:27px;
+  min-width:27px;
+  background-color:#182234;
+  border:none;
+  color:var(--text-main);
+  font-size:14px;
+  font-weight:900;
+  cursor:pointer;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  touch-action:manipulation;
+  transition:background-color 0.12s,color 0.12s;
+}
+.step-btn:first-child{border-right:1px solid var(--border)}
+.step-btn:last-child{border-left:1px solid var(--border)}
+.step-btn:hover{background-color:#26354f;color:var(--accent)}
+.step-btn:active,.step-btn.holding{background-color:var(--accent-dark);color:#ffffff}
+
+/* PEMILIH LANGKAH (HALUS / NORMAL / CEPAT) */
+.step-mode-bar{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:6px;
+  background:#090d16;
+  border:1px solid var(--border);
+  border-radius:7px;
+  padding:4px 6px;
+}
+.step-mode-pills{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:4px;
+  flex:1;
+}
+.step-mode-btn{
+  height:24px;
+  padding:0 6px;
+  border-radius:5px;
+  background:transparent;
+  border:1px solid transparent;
+  color:var(--text-muted);
+  font-size:10px;
+  font-weight:800;
+  cursor:pointer;
+  transition:0.15s;
+}
+.step-mode-btn:hover{color:var(--text-main);background:rgba(255,255,255,0.04)}
+.step-mode-btn.active{
+  background:rgba(56,189,248,0.18);
+  border-color:rgba(56,189,248,0.5);
+  color:var(--accent);
+}
+.step-mode-hint{
+  font-family:var(--font-mono);
+  font-size:9.5px;
+  color:#94a3b8;
+  white-space:nowrap;
+}
+
+.floating-tf-hud{
+  position:absolute;
+  top:52px;
+  right:10px;
+  width:282px;
+  max-width:calc(100vw - 20px);
+  background:rgba(17,24,39,0.96);
+  backdrop-filter:blur(10px);
+  border:1px solid rgba(56,189,248,0.55);
+  border-radius:10px;
+  padding:9px;
+  display:none;
+  flex-direction:column;
+  gap:7px;
+  box-shadow:0 12px 32px rgba(0,0,0,0.72);
+  z-index:35;
+}
+.floating-tf-hud.show{display:flex}
+.floating-tf-hud input[type="range"]{width:100%;height:20px;accent-color:var(--accent);cursor:pointer}
+.tf-sync-badge{
+  font-family:var(--font-mono);
+  font-size:9.5px;
+  font-weight:800;
+  padding:2px 6px;
+  border-radius:4px;
+  background:rgba(16,185,129,0.18);
+  color:#34d399;
+  border:1px solid rgba(16,185,129,0.4);
+}
+
+.modal-backdrop{
+  position:fixed;
+  inset:0;
+  background-color:rgba(5,8,15,0.78);
+  backdrop-filter:blur(4px);
+  display:none;
+  align-items:center;
+  justify-content:center;
+  padding:12px;
+  z-index:90;
+}
+.modal-backdrop.show{display:flex}
+#assetExplorerModal{z-index:110}
+.modal-box{
+  width:100%;
+  max-width:440px;
+  background-color:var(--bg-panel);
+  border:1px solid var(--border);
+  border-radius:12px;
+  padding:16px;
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+  box-shadow:0 24px 60px rgba(0,0,0,0.85);
+}
+.modal-header{display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:800}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.field{display:flex;flex-direction:column;gap:4px}
+.field label{font-size:10px;font-weight:600;color:var(--text-muted)}
+.field input,.field select{
+  width:100%;
+  height:32px;
+  background-color:var(--bg-input);
+  border:1px solid var(--border);
+  border-radius:6px;
+  color:var(--text-main);
+  font-size:11.5px;
+  padding:0 8px;
+  outline:none;
+  font-family:var(--font-mono);
+}
+.field select{font-family:var(--font-sans)}
+.saved-list{max-height:200px;overflow-y:auto;display:flex;flex-direction:column;gap:6px}
+.saved-item{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  background-color:var(--bg-card);
+  border:1px solid var(--border);
+  border-radius:7px;
+  padding:7px 9px;
+}
+.spec-box{
+  background-color:var(--bg-input);
+  border:1px dashed var(--border);
+  border-radius:6px;
+  padding:7px 9px;
+  font-family:var(--font-mono);
+  font-size:10.5px;
+  color:#cbd5e1;
+  line-height:1.45;
+}
+
+/* MODAL CEK 3D KOMPONEN & PUSH GLB KE GITHUB PAGES */
+.calib-modal{
+  width:100%;
+  max-width:860px;
+  background:var(--bg-panel);
+  border:1px solid var(--border);
+  border-radius:12px;
+  box-shadow:0 24px 60px rgba(0,0,0,0.8);
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+  height:92vh;
+  max-height:92vh;
+}
+.calib-head{
+  padding:10px 14px;
+  background:#0e1422;
+  border-bottom:1px solid var(--border);
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  font-size:13.5px;
+  font-weight:800;
+  gap:8px;
+  flex-shrink:0;
+}
+.calib-body{
+  display:grid;
+  grid-template-columns:1.05fr 1.15fr;
+  gap:12px;
+  padding:12px;
+  flex:1;
+  min-height:0;
+  overflow:hidden;
+}
+.calib-preview-wrap{
+  position:relative;
+  background:#080c14;
+  border:1px solid var(--border);
+  border-radius:8px;
+  min-height:240px;
+  height:100%;
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+  flex-shrink:0;
+}
+canvas#calibCanvas{width:100%;height:100%;flex:1;min-height:0;display:block;cursor:grab;touch-action:none}
+canvas#calibCanvas:active{cursor:grabbing}
+.calib-top-pill{
+  position:absolute;
+  top:7px;
+  left:7px;
+  background:rgba(11,15,25,0.84);
+  backdrop-filter:blur(6px);
+  border:1px solid rgba(56,189,248,0.42);
+  border-radius:6px;
+  padding:3px 8px;
+  font-family:var(--font-mono);
+  font-size:10px;
+  font-weight:700;
+  color:#7dd3fc;
+  pointer-events:none;
+  z-index:2;
+}
+.calib-axis-legend{
+  position:absolute;
+  bottom:34px;
+  left:7px;
+  background:rgba(11,15,25,0.82);
+  border:1px solid var(--border);
+  border-radius:5px;
+  padding:2px 6px;
+  font-family:var(--font-mono);
+  font-size:9px;
+  color:#cbd5e1;
+  pointer-events:none;
+  z-index:2;
+}
+.calib-badge-info{
+  background:#0b111e;
+  border-top:1px solid var(--border);
+  padding:5px 8px;
+  font-family:var(--font-mono);
+  font-size:10px;
+  color:#94a3b8;
+  line-height:1.35;
+  flex-shrink:0;
+}
+.calib-controls{
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+  overflow-y:auto;
+  min-height:0;
+  padding-right:3px;
+  overscroll-behavior:contain;
+}
+.calib-controls::-webkit-scrollbar{width:5px}
+.calib-controls::-webkit-scrollbar-thumb{background:#334155;border-radius:4px}
+.c-group{
+  background:var(--bg-card);
+  border:1px solid var(--border);
+  border-radius:8px;
+  padding:9px;
+  display:flex;
+  flex-direction:column;
+  gap:7px;
+  flex-shrink:0;
+}
+.c-title{
+  font-size:10.5px;
+  font-weight:800;
+  text-transform:uppercase;
+  letter-spacing:0.4px;
+  color:var(--accent);
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:6px;
+}
+.c-row-2{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.c-row-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.c-field{display:flex;flex-direction:column;gap:3px}
+.c-field label{font-size:10px;font-weight:600;color:var(--text-muted)}
+.c-field select,.c-field input{
+  width:100%;
+  height:32px;
+  background:#090d16;
+  border:1px solid var(--border);
+  border-radius:6px;
+  color:var(--text-main);
+  font-family:var(--font-mono);
+  font-size:11.5px;
+  padding:0 7px;
+  outline:none;
+}
+.c-field select{font-family:var(--font-sans)}
+.c-field input:focus,.c-field select:focus{border-color:var(--accent)}
+.c-mini-btn{
+  height:28px;
+  background:#1e293b;
+  border:1px solid var(--border);
+  border-radius:5px;
+  color:var(--text-main);
+  font-size:11px;
+  font-weight:700;
+  cursor:pointer;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:4px;
+}
+.c-mini-btn:hover{background:#334155;border-color:var(--accent)}
+.gh-sync-box{
+  background:rgba(56,189,248,0.08);
+  border:1px solid rgba(56,189,248,0.35);
+  border-radius:7px;
+  padding:8px;
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+  flex-shrink:0;
+}
+.asset-save-note{font-size:10px;color:#bae6fd;line-height:1.45}
+.asset-save-note code{
+  background:rgba(0,0,0,0.35);
+  padding:1px 4px;
+  border-radius:3px;
+  font-family:var(--font-mono);
+  color:#38bdf8;
+}
+.calib-foot{
+  padding:10px 14px;
+  background:#0e1422;
+  border-top:1px solid var(--border);
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  flex-wrap:wrap;
+  flex-shrink:0;
+}
+
+@media (max-width:767px){
+  .calib-modal{height:94dvh;max-height:94dvh}
+  .calib-body{display:flex;flex-direction:column;gap:8px;padding:9px;overflow:hidden}
+  .calib-preview-wrap{height:230px;min-height:230px;max-height:230px;flex-shrink:0}
+  .calib-controls{flex:1;min-height:0;overflow-y:auto;padding-bottom:16px}
+}
+
+#toast{
+  position:fixed;
+  top:58px;
+  right:12px;
+  background-color:#0284c7;
+  color:#ffffff;
+  padding:8px 14px;
+  border-radius:7px;
+  font-size:11.5px;
+  font-weight:700;
+  box-shadow:0 8px 24px rgba(0,0,0,0.55);
+  opacity:0;
+  transform:translateY(-10px);
+  pointer-events:none;
+  transition:all 0.2s ease;
+  z-index:130;
+}
+#toast.show{opacity:1;transform:translateY(0)}
+</style>
+</head>
+<body>
+<input type="file" id="jsonImport3D" accept=".json,.robocad.json" style="display:none" onchange="handleImport3DJson(event)">
+<input type="file" id="custom3DPartInput" accept=".glb,.gltf,.step,.stp" style="display:none" onchange="handleCustom3DPartUpload(event)">
+<input type="file" id="calibJsonImportInput" accept=".json" style="display:none" onchange="importCalibrationJSON(event)">
+
+<header>
+  <div class="brand-block">
+    <div class="brand-title">RoboCAD 3D</div>
+    <div class="brand-sub">By DmarchX Robotic</div>
+  </div>
+  <div class="header-actions">
+    <button type="button" class="icon-btn snap" onclick="captureScreenshot()" title="Ambil Screenshot 3D (PNG)">📷</button>
+    <button type="button" class="icon-btn" id="btnQuickExplode" onclick="toggleQuickExplode()" title="Toggle Exploded Assembly">🎛️</button>
+    <button type="button" class="hdr-btn" onclick="openCalibModal()" title="Cek, Putar, Upload GLB & Push ke GitHub"><span>🧩</span><span class="btn-lbl-hide-xs"> Cek 3D Komponen</span></button>
+    <button type="button" class="icon-btn" onclick="reloadFromLocalStorage()" title="Sinkronkan Ulang dari Editor 2D">🔄</button>
+    <a href="https://wa.me/628551291055?text=Halo%20DmarchX%20Robotic%2C%20saya%20sedang%20melihat%20desain%203D%20di%20RoboCAD" target="_blank" rel="noopener noreferrer" class="icon-btn wa" title="Hubungi DmarchX Robotic">💬</a>
+    <div class="drop-pill-wrap">
+      <button type="button" class="hdr-btn" id="btnFileDrop" onclick="toggleDropMenu('menuFile', this, event)">📁<span class="btn-lbl-hide-xs"> File</span> ▾</button>
+      <div class="dropdown-panel align-right" id="menuFile">
+        <div class="drop-sec-title">Proyek &amp; Ekspor 3D</div>
+        <button type="button" class="drop-item" onclick="closeAllMenus();openCalibModal()" style="color:#38bdf8;"><span>🎛️ Cek &amp; Push GLB ke GitHub</span></button>
+        <button type="button" class="drop-item" onclick="closeAllMenus();reloadFromLocalStorage()"><span>🔄 Sync dari Editor 2D</span></button>
+        <button type="button" class="drop-item" onclick="closeAllMenus();openCloudModal3D()"><span>☁️ Open from Cloud (Save/)</span></button>
+        <button type="button" class="drop-item" onclick="closeAllMenus();document.getElementById('jsonImport3D').click()"><span>📂 Buka File .JSON...</span></button>
+        <div class="drop-sep"></div>
+        <button type="button" class="drop-item" onclick="closeAllMenus();exportAssemblySTL()"><span>📦 Export 3D Mesh (.STL)</span></button>
+        <button type="button" class="drop-item" onclick="closeAllMenus();captureScreenshot()"><span>📸 Simpan Gambar (.PNG)</span></button>
+      </div>
+    </div>
+    <a href="./index.html" class="hdr-btn primary" onclick="if(window.opener){window.close();return false;}">📐 2D</a>
+  </div>
+</header>
+
+<div class="viewport-wrap" id="viewport3D">
+  <canvas id="glCanvas"></canvas>
+
+  <div class="floating-top-bar">
+    <div class="pill-group">
+      <div class="drop-pill-wrap">
+        <button type="button" class="drop-pill-btn" onclick="toggleDropMenu('menuLayers', this, event)">👁️ Layer ▾</button>
+        <div class="dropdown-panel" id="menuLayers" style="min-width:255px;">
+          <div class="drop-sec-title">Visibilitas Komponen 3D</div>
+          <div class="layer-toggle-grid">
+            <button type="button" class="layer-chip on" id="chkChassis" onclick="toggleLayer3D('chassis',this)">📐 Plat Sasis</button>
+            <button type="button" class="layer-chip on" id="chkWalls" onclick="toggleLayer3D('walls',this)">🧱 Vertical Wall</button>
+            <button type="button" class="layer-chip on" id="chkWheels" onclick="toggleLayer3D('wheels',this)">🛞 Roda &amp; Ban</button>
+            <button type="button" class="layer-chip on" id="chkMotors" onclick="toggleLayer3D('motors',this)">⚙️ Dinamo</button>
+            <button type="button" class="layer-chip on" id="chkElec" onclick="toggleLayer3D('elec',this)">🔋 Elektronik</button>
+            <button type="button" class="layer-chip on" id="chkHardware" onclick="toggleLayer3D('hardware',this)">🔩 Baut &amp; Spacer</button>
+            <button type="button" class="layer-chip on" id="chkWire" onclick="toggleLayer3D('wire',this)">✏️ Garis Tepi</button>
+            <button type="button" class="layer-chip on" id="chkGrid" onclick="toggleLayer3D('grid',this)">▦ Grid Lantai</button>
+          </div>
+          <div class="drop-sep"></div>
+          <div class="drop-sec-title">Exploded View: <span id="explodeValLbl">0 mm</span></div>
+          <input type="range" id="explodeSlider" min="0" max="60" value="0" step="1" oninput="setExplodeDistance(this.value)">
+        </div>
+      </div>
+
+      <div class="drop-pill-wrap">
+        <button type="button" class="drop-pill-btn" onclick="toggleDropMenu('menuMaterial', this, event)">🎨 Material ▾</button>
+        <div class="dropdown-panel" id="menuMaterial" style="min-width:230px;">
+          <div class="drop-sec-title">Material Plat Sasis</div>
+          <button type="button" class="drop-item" onclick="setChassisMaterial('acrylic')"><span>💎 Akrilik Bening / Warna</span></button>
+          <button type="button" class="drop-item" onclick="setChassisMaterial('carbon')"><span>🖤 Carbon Fiber 3K</span></button>
+          <button type="button" class="drop-item" onclick="setChassisMaterial('fr4')"><span>🟩 FR4 PCB Matte</span></button>
+          <button type="button" class="drop-item" onclick="setChassisMaterial('alu')"><span>⚙️ Aluminium Brushed</span></button>
+          <div class="drop-sep"></div>
+          <div class="drop-sec-title">Warna Dinding Vertikal</div>
+          <button type="button" class="drop-item" onclick="setWallColorMode3D('sync')"><span>🔗 Ikuti Warna Editor 2D</span></button>
+          <button type="button" class="drop-item" onclick="setWallColorMode3D('acrylic_clear')"><span>🧊 Akrilik Bening (Clear)</span></button>
+          <button type="button" class="drop-item" onclick="setWallColorMode3D('custom')"><span>🎨 Warna Kustom (#10b981)</span></button>
+        </div>
+      </div>
+
+      <div class="drop-pill-wrap">
+        <button type="button" class="drop-pill-btn" onclick="toggleDropMenu('menuStudio', this, event)">💡 Studio ▾</button>
+        <div class="dropdown-panel" id="menuStudio" style="min-width:225px;">
+          <div class="drop-sec-title">Preset Pencahayaan Studio</div>
+          <button type="button" class="drop-item" onclick="applyStudioPreset('dark')"><span>🌑 Soft Dark Studio</span></button>
+          <button type="button" class="drop-item" onclick="applyStudioPreset('warm')"><span>🌅 Warm Workshop</span></button>
+          <button type="button" class="drop-item" onclick="applyStudioPreset('blueprint')"><span>📐 Blueprint Navy</span></button>
+          <div class="drop-sep"></div>
+          <div class="drop-sec-title">Intensitas Cahaya: <span id="lightLevelLbl">82%</span></div>
+          <input type="range" id="lightLevelSlider" min="45" max="130" value="82" step="1" oninput="setStudioLightIntensity(this.value)">
+          <div class="drop-sep"></div>
+          <button type="button" class="drop-item" onclick="toggleAutoSpin()"><span>🔄 Auto-Rotate Meja Putar</span><strong id="spinStateLbl">OFF</strong></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FLOATING QUICK TRANSFORM HUD (STEPPER −/+ PRESS-AND-HOLD + DRO READONLY) -->
+  <div class="floating-tf-hud" id="floatingTfHud">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:4px;">
+      <span id="hudTfTitle" style="font-size:11px;font-weight:800;color:var(--accent);">⚙️ Dinamo</span>
+      <span id="hudTfCountBadge" class="tf-sync-badge">4× Kembaran</span>
+      <button type="button" style="background:none;border:none;color:#94a3b8;font-weight:800;cursor:pointer;" onclick="closeFloatingTfHud()">✕</button>
+    </div>
+
+    <!-- Pemilih Step di HUD -->
+    <div class="step-mode-bar" style="padding:3px 5px;">
+      <div class="step-mode-pills">
+        <button type="button" class="step-mode-btn" data-step-preset="fine" onclick="setStepPreset('fine')">Halus</button>
+        <button type="button" class="step-mode-btn active" data-step-preset="normal" onclick="setStepPreset('normal')">Normal</button>
+        <button type="button" class="step-mode-btn" data-step-preset="coarse" onclick="setStepPreset('coarse')">Cepat</button>
+      </div>
+    </div>
+
+    <div style="font-size:10px;color:var(--text-muted);display:flex;justify-content:space-between;">
+      <span>Skala Seragam</span>
+      <strong id="hudTfScaleVal" style="color:#fff;font-family:var(--font-mono);">100%</strong>
+    </div>
+    <input type="range" id="hudTfScaleSlider" min="0.25" max="2.5" step="0.05" value="1" oninput="setSlotTransformProp(activeEditSlot,'scale',parseFloat(this.value))">
+
+    <div class="grid-3">
+      <div class="field">
+        <label>Offset X (mm)</label>
+        <div class="stepper-wrap">
+          <button type="button" class="step-btn" data-hold-prop="px" data-hold-dir="-1">−</button>
+          <input type="text" id="hudTfPosX" class="dro-input" readonly value="0.0" data-dro-prop="px" title="Ketuk 2× untuk ketik manual">
+          <button type="button" class="step-btn" data-hold-prop="px" data-hold-dir="1">+</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>Offset Y (mm)</label>
+        <div class="stepper-wrap">
+          <button type="button" class="step-btn" data-hold-prop="py" data-hold-dir="-1">−</button>
+          <input type="text" id="hudTfPosY" class="dro-input" readonly value="0.0" data-dro-prop="py" title="Ketuk 2× untuk ketik manual">
+          <button type="button" class="step-btn" data-hold-prop="py" data-hold-dir="1">+</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>Offset Z (mm)</label>
+        <div class="stepper-wrap">
+          <button type="button" class="step-btn" data-hold-prop="pz" data-hold-dir="-1">−</button>
+          <input type="text" id="hudTfPosZ" class="dro-input" readonly value="0.0" data-dro-prop="pz" title="Ketuk 2× untuk ketik manual">
+          <button type="button" class="step-btn" data-hold-prop="pz" data-hold-dir="1">+</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <button type="button" class="hdr-btn" style="height:26px;font-size:10px;" onclick="rotateSlotAxis(activeEditSlot,'rz',90)">🔄 Putar Z +90°</button>
+      <button type="button" class="hdr-btn primary" style="height:26px;font-size:10px;" onclick="openCalibModal(activeEditSlot)">🎛️ Cek &amp; Push GLB</button>
+    </div>
+  </div>
+
+  <!-- KAPSUL POP-UP KAMERA & ZOOM KANAN BAWAH RINGKAS -->
+  <div class="cam-capsule-wrap" onclick="event.stopPropagation()">
+    <div class="cam-popup-menu" id="camPopupMenu">
+      <div class="cam-pop-grid">
+        <button type="button" class="cam-pop-btn" onclick="setCameraPreset('iso')" title="Sudut Isometrik">ISO</button>
+        <button type="button" class="cam-pop-btn" onclick="setCameraPreset('top')" title="Tampak Atas">TOP</button>
+        <button type="button" class="cam-pop-btn" onclick="setCameraPreset('front')" title="Tampak Depan">FRT</button>
+        <button type="button" class="cam-pop-btn" onclick="setCameraPreset('side')" title="Tampak Samping">SIDE</button>
+      </div>
+      <div class="cam-pop-grid">
+        <button type="button" class="cam-pop-btn" onclick="zoomCamera(0.84)" title="Zoom In">🔍+</button>
+        <button type="button" class="cam-pop-btn" onclick="zoomCamera(1.18)" title="Zoom Out">🔍−</button>
+      </div>
+    </div>
+    <div class="cam-capsule-pill">
+      <button type="button" class="cam-cap-btn" onclick="setCameraPreset('iso')" title="Reset Sudut Isometrik">ISO</button>
+      <div class="cam-cap-div"></div>
+      <button type="button" class="cam-cap-btn cam-cap-trigger" id="camCapsuleTrigger" onclick="toggleCamPopup(event)" title="Sudut Kamera & Zoom">🎥 ▴</button>
+    </div>
+  </div>
+
+  <div class="comp-popup" id="compInfoPopup">
+    <span id="compInfoText">Komponen terpilih</span>
+    <button type="button" id="btnPopupExplore" class="hdr-btn success" style="height:24px;padding:0 7px;font-size:10px;" onclick="openAssetExplorerModal()">🗂️ Explore Assets</button>
+    <button type="button" id="btnPopupTransform" class="hdr-btn primary" style="height:24px;padding:0 7px;font-size:10px;" onclick="openFloatingTfHud()">📐 Transform</button>
+    <button type="button" style="background:none;border:none;color:#94a3b8;font-weight:800;cursor:pointer;" onclick="hideCompPopup()">✕</button>
+  </div>
+
+  <div class="bottom-hud">
+    <div>
+      <div class="hud-title" id="hudDesignName">Soccer_Bot_4WD</div>
+      <div class="hud-sub" id="hudSpecsText">165 × 175 × 3.0 mm • 4WD • Vertical Wall T-Slot</div>
+    </div>
+    <div class="hud-badges">
+      <span class="hud-pill" id="hudAssetsBadge" style="cursor:pointer;" onclick="openAssetExplorerModal()" title="Klik untuk menelusuri database GLB di folder assets/">📦 Auto-Sync Assets</span>
+      <span class="hud-pill" id="hudWallBadge">🧱 0 Dinding</span>
+      <span class="hud-pill" id="hudCornerBadge">🔩 T-Slot Sudut</span>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL EXPLORE ASSETS (DATABASE GLB DI GITHUB FOLDER ASSETS/) -->
+<div class="modal-backdrop" id="assetExplorerModal" onclick="if(event.target===this)closeAssetExplorerModal()">
+  <div class="modal-box" style="max-width:460px;">
+    <div class="modal-header">
+      <span id="assetExplorerTitle">🗂️ Explore Database GLB (assets/)</span>
+      <button type="button" class="hdr-btn" style="height:28px;padding:0 8px;" onclick="closeAssetExplorerModal()">✕</button>
+    </div>
+    <div class="grid-2">
+      <div class="field">
+        <label>Slot Komponen Target</label>
+        <select id="explorerSlotSelect" onchange="selectExplorerSlot(this.value)"></select>
+      </div>
+      <div class="field">
+        <label>Filter Nama File .GLB</label>
+        <input type="text" id="explorerSearchInput" placeholder="Cari jga25, wheel, esp32..." oninput="filterExplorerAssets()">
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="field"><label>GitHub Repo (owner/repo)</label><input type="text" id="explorerGhRepo" placeholder="dreborn2k/RoboCad"></div>
+      <div class="field"><label>Branch</label><input type="text" id="explorerGhBranch" value="main"></div>
+    </div>
+    <div class="field">
+      <label>GitHub Token (Opsional — Wajib jika Repo Private / Rate Limit)</label>
+      <input type="password" id="explorerGhToken" placeholder="ghp_xxxx atau github_pat_xxxx">
+    </div>
+    <div style="display:flex;gap:6px;">
+      <button type="button" class="hdr-btn primary" style="flex:1;height:32px;" onclick="fetchGitHubAssetsList(true)">🔄 Refresh Folder assets/</button>
+      <button type="button" class="hdr-btn success" style="height:32px;" onclick="autoSyncAllAssetsFromDatabase(true)">⚡ Auto-Sync Semua</button>
+    </div>
+    <div class="saved-list" id="assetExplorerList" style="max-height:220px;">
+      <div class="spec-box">Memuat daftar file .glb dari folder assets/...</div>
+    </div>
+    <div class="spec-box" id="assetExplorerStatus" style="font-size:10px;">Klik file .glb di atas untuk langsung memasangnya ke komponen 3D.</div>
+  </div>
+</div>
+
+<!-- CLOUD MODAL -->
+<div class="modal-backdrop" id="cloudModal3D" onclick="if(event.target===this)closeCloudModal3D()">
+  <div class="modal-box">
+    <div class="modal-header"><span>☁️ Open from Cloud (Folder Save/)</span><button type="button" class="hdr-btn" style="height:28px;padding:0 8px;" onclick="closeCloudModal3D()">✕</button></div>
+    <div class="grid-2">
+      <div class="field"><label>GitHub Owner</label><input type="text" id="ghOwner3D" placeholder="username"></div>
+      <div class="field"><label>Repository</label><input type="text" id="ghRepo3D" placeholder="RoboCad"></div>
+    </div>
+    <button type="button" class="hdr-btn primary" onclick="fetchCloudDesigns3D()">🔄 Muat Daftar Desain</button>
+    <div class="saved-list" id="cloudList3D"><div class="spec-box">Klik "Muat Daftar Desain" untuk mengambil file dari folder Save/.</div></div>
+  </div>
+</div>
+
+<!-- MODAL CEK 3D KOMPONEN & PUSH GLB KE GITHUB PAGES -->
+<div class="modal-backdrop" id="custom3DModal" onclick="if(event.target===this)closeCalibModal()">
+  <div class="calib-modal">
+    <div class="calib-head">
+      <span>🎛️ Kalibrasi Objek 3D &amp; Auto-Push GitHub Pages</span>
+      <button type="button" class="hdr-btn" style="height:28px;padding:0 9px;" onclick="closeCalibModal()">✕</button>
+    </div>
+
+    <div class="calib-body">
+      <div class="calib-preview-wrap">
+        <div class="calib-top-pill" id="calibRefPill">REF (X×Y×Z): 52.0 × 25.0 × 25.0 mm</div>
+        <canvas id="calibCanvas"></canvas>
+        <div class="calib-axis-legend">
+          <span style="color:#f87171;">■ X: Sumbu Komponen</span> • <span style="color:#4ade80;">■ Y: Dpn/Blkg</span> • <span style="color:#60a5fa;">■ Z: Ketinggian</span>
+        </div>
+        <div class="calib-badge-info" id="calibDimNote">
+          Kotak Biru: <b>Body Motor 52 × 25 × 25 mm</b> • Tahan tombol −/+ untuk geser kontinu.
+        </div>
+      </div>
+
+      <div class="calib-controls">
+        <div class="c-group">
+          <div class="c-title">
+            <span>1. Pilih Komponen &amp; File 3D</span>
+            <span class="tf-sync-badge" id="modalTfCountBadge">4× Unit Ukuran Sama</span>
+          </div>
+          <div class="c-field">
+            <select id="calibSlotSelect" onchange="selectEditSlot(this.value)"></select>
+          </div>
+          <div class="c-row-2">
+            <div class="c-field">
+              <label>Unggah Model (.GLB / .STEP)</label>
+              <button type="button" class="hdr-btn" style="height:32px;width:100%;justify-content:flex-start;overflow:hidden;" onclick="triggerCustom3DUpload(activeEditSlot)">
+                <span>📁</span>
+                <span id="calibFileNameLabel" style="overflow:hidden;text-overflow:ellipsis;">Pilih File 3D...</span>
+              </button>
+            </div>
+            <div class="c-field">
+              <label>Database GitHub (./assets/)</label>
+              <button type="button" class="hdr-btn primary" style="height:32px;width:100%;" onclick="openAssetExplorerModal(activeEditSlot)">
+                <span>🗂️ Jelajahi GLB</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="c-group">
+          <div class="c-title">
+            <span>2. Orientasi Rotasi, Skala &amp; Offset</span>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <label style="font-size:10px;color:var(--text-muted);display:inline-flex;align-items:center;gap:4px;cursor:pointer;">
+                <input type="checkbox" id="chkCalibDimBox" checked onchange="renderCalibPreview()" style="width:13px;height:13px;accent-color:var(--accent);">
+                <span>Dimension Box</span>
+              </label>
+              <button type="button" class="c-mini-btn" style="height:24px;padding:0 8px;" onclick="resetSlotTransform(activeEditSlot)">↺ Reset</button>
+            </div>
+          </div>
+
+          <!-- PEMILIH LANGKAH (STEP SELECTOR: HALUS / NORMAL / CEPAT) -->
+          <div class="step-mode-bar">
+            <div class="step-mode-pills">
+              <button type="button" class="step-mode-btn" data-step-preset="fine" onclick="setStepPreset('fine')">Halus</button>
+              <button type="button" class="step-mode-btn active" data-step-preset="normal" onclick="setStepPreset('normal')">Normal</button>
+              <button type="button" class="step-mode-btn" data-step-preset="coarse" onclick="setStepPreset('coarse')">Cepat</button>
+            </div>
+            <span class="step-mode-hint" id="stepModeHintText">15° | 0.05× | 0.5mm</span>
+          </div>
+
+          <!-- BARIS ROTASI DENGAN STEPPER −/+ PRESS-AND-HOLD & DRO READ-ONLY -->
+          <div class="c-row-3">
+            <div class="c-field">
+              <label>Rotate X (Sumbu °)</label>
+              <div class="stepper-wrap">
+                <button type="button" class="step-btn" data-hold-prop="rx" data-hold-dir="-1">−</button>
+                <input type="text" id="modalTfRotX" class="dro-input" readonly value="0°" data-dro-prop="rx" title="Ketuk 2× untuk ketik manual">
+                <button type="button" class="step-btn" data-hold-prop="rx" data-hold-dir="1">+</button>
+              </div>
+            </div>
+            <div class="c-field">
+              <label>Rotate Y (Dpn/Blkg °)</label>
+              <div class="stepper-wrap">
+                <button type="button" class="step-btn" data-hold-prop="ry" data-hold-dir="-1">−</button>
+                <input type="text" id="modalTfRotY" class="dro-input" readonly value="0°" data-dro-prop="ry" title="Ketuk 2× untuk ketik manual">
+                <button type="button" class="step-btn" data-hold-prop="ry" data-hold-dir="1">+</button>
+              </div>
+            </div>
+            <div class="c-field">
+              <label>Rotate Z (Tinggi °)</label>
+              <div class="stepper-wrap">
+                <button type="button" class="step-btn" data-hold-prop="rz" data-hold-dir="-1">−</button>
+                <input type="text" id="modalTfRotZ" class="dro-input" readonly value="0°" data-dro-prop="rz" title="Ketuk 2× untuk ketik manual">
+                <button type="button" class="step-btn" data-hold-prop="rz" data-hold-dir="1">+</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- BARIS SKALA DENGAN STEPPER −/+ PRESS-AND-HOLD & DRO READ-ONLY -->
+          <div class="c-row-3">
+            <div class="c-field">
+              <label>Scale X (Sumbu)</label>
+              <div class="stepper-wrap">
+                <button type="button" class="step-btn" data-hold-prop="sx" data-hold-dir="-1">−</button>
+                <input type="text" id="modalTfScaleX" class="dro-input" readonly value="1.00" data-dro-prop="sx" title="Ketuk 2× untuk ketik manual">
+                <button type="button" class="step-btn" data-hold-prop="sx" data-hold-dir="1">+</button>
+              </div>
+            </div>
+            <div class="c-field">
+              <label>Scale Y (Dpn/Blkg)</label>
+              <div class="stepper-wrap">
+                <button type="button" class="step-btn" data-hold-prop="sy" data-hold-dir="-1">−</button>
+                <input type="text" id="modalTfScaleY" class="dro-input" readonly value="1.00" data-dro-prop="sy" title="Ketuk 2× untuk ketik manual">
+                <button type="button" class="step-btn" data-hold-prop="sy" data-hold-dir="1">+</button>
+              </div>
+            </div>
+            <div class="c-field">
+              <label>Scale Z (Tinggi)</label>
+              <div class="stepper-wrap">
+                <button type="button" class="step-btn" data-hold-prop="sz" data-hold-dir="-1">−</button>
+                <input type="text" id="modalTfScaleZ" class="dro-input" readonly value="1.00" data-dro-prop="sz" title="Ketuk 2× untuk ketik manual">
+                <button type="button" class="step-btn" data-hold-prop="sz" data-hold-dir="1">+</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- BARIS OFFSET DENGAN STEPPER −/+ PRESS-AND-HOLD & DRO READ-ONLY -->
+          <div class="c-row-3">
+            <div class="c-field">
+              <label>Offset X (Sumbu mm)</label>
+              <div class="stepper-wrap">
+                <button type="button" class="step-btn" data-hold-prop="px" data-hold-dir="-1">−</button>
+                <input type="text" id="modalTfPosX" class="dro-input" readonly value="0.0" data-dro-prop="px" title="Ketuk 2× untuk ketik manual">
+                <button type="button" class="step-btn" data-hold-prop="px" data-hold-dir="1">+</button>
+              </div>
+            </div>
+            <div class="c-field">
+              <label>Offset Y (Dpn/Blkg mm)</label>
+              <div class="stepper-wrap">
+                <button type="button" class="step-btn" data-hold-prop="py" data-hold-dir="-1">−</button>
+                <input type="text" id="modalTfPosY" class="dro-input" readonly value="0.0" data-dro-prop="py" title="Ketuk 2× untuk ketik manual">
+                <button type="button" class="step-btn" data-hold-prop="py" data-hold-dir="1">+</button>
+              </div>
+            </div>
+            <div class="c-field">
+              <label>Offset Z (Tinggi mm)</label>
+              <div class="stepper-wrap">
+                <button type="button" class="step-btn" data-hold-prop="pz" data-hold-dir="-1">−</button>
+                <input type="text" id="modalTfPosZ" class="dro-input" readonly value="0.0" data-dro-prop="pz" title="Ketuk 2× untuk ketik manual">
+                <button type="button" class="step-btn" data-hold-prop="pz" data-hold-dir="1">+</button>
+              </div>
+            </div>
+          </div>
+          <div style="font-size:9.5px;color:var(--text-muted);text-align:center;">
+            💡 Tahan tombol <b>−</b> / <b>+</b> (&gt;0.35 dtk) untuk geser kontinu • Ketuk 2× kotak angka untuk ketik manual
+          </div>
+        </div>
+
+        <div class="gh-sync-box">
+          <div class="c-title">
+            <span>3. Direct Push ke GitHub Repo (./assets/)</span>
+            <span style="font-family:var(--font-mono);font-size:9.5px;">GITHUB API</span>
+          </div>
+          <div class="c-row-2">
+            <div class="c-field"><label>Repository (owner/repo)</label><input type="text" id="calibGhRepo" placeholder="dreborn2k/RoboCad"></div>
+            <div class="c-field"><label>Branch</label><input type="text" id="calibGhBranch" value="main"></div>
+          </div>
+          <div class="c-field">
+            <label>GitHub Token (PAT - Contents: Read &amp; Write)</label>
+            <input type="password" id="calibGhToken" placeholder="github_pat_xxxx atau ghp_xxxx">
+          </div>
+          <div class="asset-save-note">
+            Target file di repo: <code id="calibTargetRepoFile">assets/jga25_370.glb</code> (Otomatis commit &amp; deploy GitHub Pages)
+          </div>
+          <div class="c-row-2">
+            <button type="button" class="hdr-btn gh" id="btnPushGlbGitHub" style="height:32px;width:100%;" onclick="pushCalibratedAssetToGitHub()">🚀 Push GLB ke GitHub</button>
+            <button type="button" class="hdr-btn success" style="height:32px;width:100%;" onclick="downloadCalibratedGLB()">💾 Download .GLB</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="calib-foot">
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button type="button" class="hdr-btn" onclick="exportCalibrationJSON()">📤 Export JSON</button>
+        <button type="button" class="hdr-btn" onclick="document.getElementById('calibJsonImportInput').click()">📂 Import JSON</button>
+      </div>
+      <button type="button" class="hdr-btn primary" onclick="closeCalibModal()">✓ Terapkan ke Robot 3D</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast">Notifikasi</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/exporters/GLTFExporter.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/occt-import-js@0.0.12/dist/occt-import-js.js"></script>
+<script>
+const STORAGE_LAST_KEY = "robocad2d_last_active_v1",
+      STORAGE_CLOUD_CFG_KEY = "robocad2d_cloud_cfg_v1",
+      STORAGE_CALIB_CFG_KEY = "robocad3d_calib_profiles_v1",
+      $ = id => document.getElementById(id);
+
+const opts = {
+  chassis: true,
+  walls: true,
+  wheels: true,
+  motors: true,
+  elec: true,
+  hardware: true,
+  wire: true,
+  grid: true,
+  spin: false
+};
+
+let currentMatKey = "acrylic",
+    customAcrylicHex = "#0ea5e9",
+    wallColorMode = "sync",
+    customWallHex3D = "#10b981",
+    wallTranslucent3D = true,
+    explodeDist = 0,
+    loadedDesign = null;
+
+/* ============================================================================
+   PEMILIH LANGKAH (STEP SELECTOR: HALUS / NORMAL / CEPAT) & PRESS-AND-HOLD
+   ============================================================================ */
+const STEP_PRESETS = {
+  fine:   { rot: 1,  scale: 0.01, offset: 0.1, label: "1° | 0.01× | 0.1mm" },
+  normal: { rot: 15, scale: 0.05, offset: 0.5, label: "15° | 0.05× | 0.5mm" },
+  coarse: { rot: 45, scale: 0.10, offset: 2.0, label: "45° | 0.10× | 2.0mm" }
+};
+let activeStepPreset = "normal";
+
+function setStepPreset(presetKey) {
+  if (!STEP_PRESETS[presetKey]) return;
+  activeStepPreset = presetKey;
+  document.querySelectorAll(".step-mode-btn").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.stepPreset === presetKey);
+  });
+  const hint = $("stepModeHintText");
+  if (hint) hint.textContent = STEP_PRESETS[presetKey].label;
+}
+
+function getStepAmountForProp(prop) {
+  const cfg = STEP_PRESETS[activeStepPreset] || STEP_PRESETS.normal;
+  if (prop === "rx" || prop === "ry" || prop === "rz") return cfg.rot;
+  if (prop === "sx" || prop === "sy" || prop === "sz") return cfg.scale;
+  return cfg.offset;
+}
+
+function applyStepDelta(prop, dir) {
+  const tf = slotTransforms[activeEditSlot];
+  if (!tf) return;
+  const step = getStepAmountForProp(prop);
+  const cur = Number(tf[prop]) || (prop.startsWith("s") ? 1 : 0);
+  if (prop === "rx" || prop === "ry" || prop === "rz") {
+    const next = Math.round((cur + dir * step) * 10) / 10;
+    setSlotTransformProp(activeEditSlot, prop, ((next % 360) + 360) % 360);
+  } else if (prop === "sx" || prop === "sy" || prop === "sz") {
+    const next = Math.max(0.05, Math.min(10, +(cur + dir * step).toFixed(3)));
+    setSlotTransformProp(activeEditSlot, prop, next);
+  } else {
+    const next = +(cur + dir * step).toFixed(2);
+    setSlotTransformProp(activeEditSlot, prop, next);
+  }
+}
+
+/* ============================================================================
+   KOORDINAT STANDAR MEKANIK & CAD:
+   - X : Searah sumbu komponen / lebar kiri-kanan (mm)
+   - Y : Searah panjang depan-belakang sasis (mm)
+   - Z : Sumbu ketinggian vertikal dari lantai/permukaan chasis (mm)
+   ============================================================================ */
+const customPartModels = {};
+const slotTransforms = {
+  wheel:   { scale: 1, sx: 1, sy: 1, sz: 1, px: 0, py: 0, pz: 0, rx: 0, ry: 0, rz: 0 },
+  motor:   { scale: 1, sx: 1, sy: 1, sz: 1, px: 0, py: 0, pz: 0, rx: 0, ry: 0, rz: 0 },
+  battery: { scale: 1, sx: 1, sy: 1, sz: 1, px: 0, py: 0, pz: 0, rx: 0, ry: 0, rz: 0 },
+  mcu:     { scale: 1, sx: 1, sy: 1, sz: 1, px: 0, py: 0, pz: 0, rx: 0, ry: 0, rz: 0 },
+  driver:  { scale: 1, sx: 1, sy: 1, sz: 1, px: 0, py: 0, pz: 0, rx: 0, ry: 0, rz: 0 },
+  reg:     { scale: 1, sx: 1, sy: 1, sz: 1, px: 0, py: 0, pz: 0, rx: 0, ry: 0, rz: 0 }
+};
+
+const slotBaseDimensions = {
+  wheel:   { x: 19, y: 48, z: 48 },
+  motor:   { x: 52, y: 25, z: 25 },
+  battery: { x: 42, y: 70, z: 18 },
+  mcu:     { x: 28, y: 52, z: 8 },
+  driver:  { x: 21, y: 21, z: 8 },
+  reg:     { x: 17, y: 36, z: 8 }
+};
+
+let activeEditSlot = "motor",
+    activeUploadSlot = null,
+    occtInstancePromise = null;
+
+function persistCalibProfiles() {
+  try {
+    localStorage.setItem(STORAGE_CALIB_CFG_KEY, JSON.stringify(slotTransforms));
+  } catch (e) {}
+}
+
+function loadPersistedCalibProfiles() {
+  try {
+    const raw = localStorage.getItem(STORAGE_CALIB_CFG_KEY);
+    if (!raw) return;
+    const parsed = JSON.parse(raw);
+    Object.keys(slotTransforms).forEach(k => {
+      if (parsed[k]) slotTransforms[k] = { ...slotTransforms[k], ...parsed[k] };
+    });
+  } catch (e) {}
+}
+loadPersistedCalibProfiles();
+
+/* ============================================================================
+   INISIALISASI SCENE, KAMERA, PENCAHAYAAN & RENDERER THREE.JS
+   ============================================================================ */
+const container = $("viewport3D"),
+      canvas = $("glCanvas");
+
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 0.82;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x070b14);
+scene.fog = new THREE.FogExp2(0x070b14, 0.0014);
+
+const camera = new THREE.PerspectiveCamera(42, 1, 1, 2200);
+const camState = {
+  target: new THREE.Vector3(0, 14, 0),
+  radius: 290,
+  theta: Math.PI * 0.24,
+  phi: Math.PI * 0.34
+};
+
+function updateCameraTransform() {
+  camState.phi = Math.max(0.06, Math.min(Math.PI * 0.49, camState.phi));
+  camState.radius = Math.max(65, Math.min(950, camState.radius));
+  camera.position.set(
+    camState.target.x + camState.radius * Math.sin(camState.phi) * Math.sin(camState.theta),
+    camState.target.y + camState.radius * Math.cos(camState.phi),
+    camState.target.z + camState.radius * Math.sin(camState.phi) * Math.cos(camState.theta)
+  );
+  camera.lookAt(camState.target);
+}
+updateCameraTransform();
+
+const hemiLight = new THREE.HemisphereLight(0xcbd5e1, 0x0f172a, 0.42);
+scene.add(hemiLight);
+
+const dirLight = new THREE.DirectionalLight(0xffffff, 0.72);
+dirLight.position.set(140, 240, 160);
+dirLight.castShadow = true;
+dirLight.shadow.mapSize.set(2048, 2048);
+dirLight.shadow.bias = -0.0005;
+scene.add(dirLight);
+
+const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.28);
+rimLight.position.set(-160, 110, -140);
+scene.add(rimLight);
+
+const fillLight = new THREE.DirectionalLight(0xe2e8f0, 0.18);
+fillLight.position.set(-90, 80, 150);
+scene.add(fillLight);
+
+let lightScaleFactor = 1.0;
+function setStudioLightIntensity(pctVal) {
+  const pct = Math.max(45, Math.min(130, parseFloat(pctVal) || 82));
+  lightScaleFactor = pct / 82;
+  if ($("lightLevelLbl")) $("lightLevelLbl").textContent = `${Math.round(pct)}%`;
+  renderer.toneMappingExposure = +(0.82 * lightScaleFactor).toFixed(2);
+  hemiLight.intensity = +(0.42 * lightScaleFactor).toFixed(2);
+  dirLight.intensity = +(0.72 * lightScaleFactor).toFixed(2);
+  rimLight.intensity = +(0.28 * lightScaleFactor).toFixed(2);
+  fillLight.intensity = +(0.18 * lightScaleFactor).toFixed(2);
+}
+
+const gridHelper = new THREE.GridHelper(460, 46, 0x1e3a5f, 0x111827);
+scene.add(gridHelper);
+
+const groundShadow = new THREE.Mesh(
+  new THREE.PlaneGeometry(600, 600),
+  new THREE.ShadowMaterial({ opacity: 0.36 })
+);
+groundShadow.rotation.x = -Math.PI / 2;
+groundShadow.receiveShadow = true;
+scene.add(groundShadow);
+
+const robotGroup = new THREE.Group();
+scene.add(robotGroup);
+
+const layerGroups = {
+  chassis: new THREE.Group(),
+  walls: new THREE.Group(),
+  wheels: new THREE.Group(),
+  motors: new THREE.Group(),
+  elec: new THREE.Group(),
+  hardware: new THREE.Group(),
+  wire: new THREE.Group()
+};
+Object.values(layerGroups).forEach(g => robotGroup.add(g));
+
+function clearGroup(g) {
+  while (g.children.length > 0) {
+    const obj = g.children[0];
+    g.remove(obj);
+    if (obj.geometry && !obj.userData?.sharedGeo) obj.geometry.dispose();
+  }
+}
+
+function addWireframeOverlay(mesh, colorHex = 0x38bdf8, opacity = 0.35) {
+  const edges = new THREE.LineSegments(
+    new THREE.EdgesGeometry(mesh.geometry, 25),
+    new THREE.LineBasicMaterial({ color: colorHex, transparent: true, opacity })
+  );
+  edges.position.copy(mesh.position);
+  edges.rotation.copy(mesh.rotation);
+  edges.scale.copy(mesh.scale);
+  layerGroups.wire.add(edges);
+}
+
+function getChassisMaterial3D(matKey) {
+  if (matKey === "carbon") {
+    return new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.48, metalness: 0.35 });
+  }
+  if (matKey === "fr4") {
+    return new THREE.MeshStandardMaterial({ color: 0x065f46, roughness: 0.62, metalness: 0.12 });
+  }
+  if (matKey === "alu") {
+    return new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.38, metalness: 0.65 });
+  }
+  return new THREE.MeshPhysicalMaterial({
+    color: new THREE.Color(customAcrylicHex),
+    roughness: 0.28,
+    metalness: 0.04,
+    transparent: true,
+    opacity: 0.84,
+    clearcoat: 0.45,
+    clearcoatRoughness: 0.25
+  });
+}
+
+function createExtrudedPlateMesh(outerPts, innerPolys, holes, thickness, mat) {
+  const shape = new THREE.Shape();
+  outerPts.forEach((p, idx) => (idx === 0 ? shape.moveTo(p.x, p.y) : shape.lineTo(p.x, p.y)));
+  shape.closePath();
+
+  (innerPolys || []).forEach(poly => {
+    if (!poly || poly.length < 3) return;
+    const hole = new THREE.Path();
+    poly.forEach((p, idx) => (idx === 0 ? hole.moveTo(p.x, p.y) : hole.lineTo(p.x, p.y)));
+    hole.closePath();
+    shape.holes.push(hole);
+  });
+
+  (holes || []).forEach(h => {
+    if (!h || !h.d || h.d <= 0.4) return;
+    const c = new THREE.Path();
+    c.absarc(h.x, h.y, h.d / 2, 0, Math.PI * 2, true);
+    shape.holes.push(c);
+  });
+
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: thickness,
+    bevelEnabled: true,
+    bevelThickness: 0.22,
+    bevelSize: 0.18,
+    bevelSegments: 2,
+    curveSegments: 16
+  });
+  geo.rotateX(-Math.PI / 2);
+  geo.translate(0, -thickness, 0);
+
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  return mesh;
+}
+
+const raycaster = new THREE.Raycaster(),
+      tapNdc = new THREE.Vector2();
+
+function inspectTappedPart(clientX, clientY) {
+  const rect = canvas.getBoundingClientRect();
+  tapNdc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+  tapNdc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera(tapNdc, camera);
+
+  const hits = raycaster.intersectObjects(robotGroup.children, true);
+  if (hits.length > 0) {
+    let obj = hits[0].object;
+    while (obj && !obj.userData?.partLabel) obj = obj.parent;
+    if (obj && obj.userData?.partLabel) {
+      $("compInfoText").textContent = obj.userData.partLabel;
+      const slot = obj.userData.slotKey;
+      const tfBtn = $("btnPopupTransform");
+      const expBtn = $("btnPopupExplore");
+      if (slot && slotTransforms[slot]) {
+        activeEditSlot = slot;
+        if (tfBtn) tfBtn.style.display = "inline-flex";
+        if (expBtn) expBtn.style.display = "inline-flex";
+      } else {
+        if (tfBtn) tfBtn.style.display = "none";
+        if (expBtn) expBtn.style.display = "none";
+      }
+      $("compInfoPopup").classList.add("show");
+      return;
+    }
+  }
+  hideCompPopup();
+}
+
+function hideCompPopup() {
+  $("compInfoPopup").classList.remove("show");
+}
+
+function buildFallbackPolygons(inp) {
+  const W = parseFloat(inp.chassisWidth) || 165,
+        L = parseFloat(inp.chassisLength) || 175,
+        thick = parseFloat(inp.chassisThickness) || 3,
+        hw = W / 2,
+        hl = L / 2;
+  const r = Math.min(parseFloat(inp.cornerRadius) || 12, hw * 0.4, hl * 0.4);
+  const outer = [
+    { x: -hw + r, y: -hl },
+    { x: hw - r, y: -hl },
+    { x: hw, y: -hl + r },
+    { x: hw, y: hl - r },
+    { x: hw - r, y: hl },
+    { x: -hw + r, y: hl },
+    { x: -hw, y: hl - r },
+    { x: -hw, y: -hl + r }
+  ];
+  const wheelDia = parseFloat(inp.wheelDia) || 48,
+        wheelWidth = parseFloat(inp.wheelWidth) || 19,
+        clear = parseFloat(inp.wheelClearance) || 3;
+  const inboard = (inp.wheelMountPos || "inboard") === "inboard",
+        wellW = inboard ? (wheelWidth + clear * 2) : 0;
+  const axlesY = (inp.driveType || "4wd") === "4wd" ? [45, -45] : [-25];
+  const wheelCenterX = inboard ? (hw - wellW + clear + wheelWidth / 2) : (hw + wheelWidth / 2 + 2.5);
+  const shaftOffsetZ = 12.5;
+  const deckTopZ = wheelDia / 2 - shaftOffsetZ;
+
+  return {
+    outer,
+    inner: [],
+    holes: [],
+    upper: null,
+    verticalWalls: [],
+    exactLayout: {
+      wheelCenterX,
+      wheelCenterXByAxle: axlesY.map(() => wheelCenterX),
+      axlesY,
+      wellWidth: wellW,
+      tireElev: {
+        axleCenterZ: wheelDia / 2,
+        shaftOffsetAboveDeck: shaftOffsetZ,
+        deckTopZ,
+        groundClearance: deckTopZ - thick
+      },
+      motorBoxes: [],
+      elecBoxes: [
+        { key: "battery", cx: 0, cy: 24, w: 42, l: 70, deckLevel: "lower" },
+        { key: "mcu", cx: -22, cy: -20, w: 28, l: 52, deckLevel: "lower" },
+        { key: "driver", cx: 22, cy: -12, w: 21, l: 21, deckLevel: "lower" }
+      ]
+    }
+  };
+}
+
+function getSlotInstanceCount(slotKey) {
+  const inp = (loadedDesign && loadedDesign.inputs) || {};
+  const is4wd = (inp.driveType || "4wd") === "4wd";
+  if (slotKey === "wheel" || slotKey === "motor") return is4wd ? 4 : 2;
+  if (slotKey === "driver") return parseInt(inp.driverCount) || 1;
+  return 1;
+}
+
+function cloneCustomSlotMesh(slotKey, cadDims, label, alignBottom = false) {
+  const entry = customPartModels[slotKey];
+  if (!entry || !entry.template) return null;
+  const wrapper = new THREE.Group();
+  wrapper.userData.partLabel = label;
+  wrapper.userData.slotKey = slotKey;
+
+  const clone = entry.template.clone(true);
+  const rx = Math.max(0.001, entry.rawSize.x || 1);
+  const ry = Math.max(0.001, entry.rawSize.y || 1);
+  const rz = Math.max(0.001, entry.rawSize.z || 1);
+
+  const sx = cadDims.x / rx;
+  const sy = cadDims.z / ry;
+  const sz = cadDims.y / rz;
+  const uniformScale = Math.min(sx, sy, sz);
+
+  if (entry.baked) {
+    clone.scale.set(1, 1, 1);   // GLB terkalibrasi: ukuran & posisi sudah final
+    clone.position.set(0, 0, 0);
+  } else {
+    clone.scale.set(uniformScale, uniformScale, uniformScale);
+    clone.position.set(
+      -entry.rawCenter.x * uniformScale,
+      alignBottom ? (-entry.rawMinY * uniformScale) : (-entry.rawCenter.y * uniformScale),
+      -entry.rawCenter.z * uniformScale
+    );
+  }
+
+  clone.traverse(ch => {
+    if (ch.isMesh) {
+      ch.castShadow = true;
+      ch.receiveShadow = true;
+    }
+  });
+  wrapper.add(clone);
+  return wrapper;
+}
+
+function applyUnifiedSlotTransform(targetObj, slotKey, sideMirrorSign = 1) {
+  const tf = slotTransforms[slotKey] || { scale: 1, sx: 1, sy: 1, sz: 1, px: 0, py: 0, pz: 0, rx: 0, ry: 0, rz: 0 };
+  const uScale = Number.isFinite(tf.scale) ? tf.scale : 1;
+  const scaleX = (Number.isFinite(tf.sx) ? tf.sx : 1) * uScale;
+  const scaleY_cad = (Number.isFinite(tf.sy) ? tf.sy : 1) * uScale;
+  const scaleZ_cad = (Number.isFinite(tf.sz) ? tf.sz : 1) * uScale;
+
+  targetObj.scale.set(
+    targetObj.scale.x * scaleX,
+    targetObj.scale.y * scaleZ_cad,
+    targetObj.scale.z * scaleY_cad
+  );
+
+  targetObj.position.x += (Number(tf.px) || 0) * sideMirrorSign;
+  targetObj.position.y += (Number(tf.pz) || 0);
+  targetObj.position.z -= (Number(tf.py) || 0);
+
+  targetObj.rotation.x += THREE.MathUtils.degToRad(Number(tf.rx) || 0);
+  targetObj.rotation.y += THREE.MathUtils.degToRad((Number(tf.rz) || 0) * sideMirrorSign);
+  targetObj.rotation.z -= THREE.MathUtils.degToRad((Number(tf.ry) || 0) * sideMirrorSign);
+
+  targetObj.userData.slotKey = slotKey;
+  targetObj.traverse(ch => {
+    ch.userData.slotKey = slotKey;
+  });
+}
+
+function createWheelMesh(dia, width, tireType) {
+  slotBaseDimensions.wheel = { x: width, y: dia, z: dia };
+  if (customPartModels.wheel) {
+    return cloneCustomSlotMesh("wheel", { x: width, y: dia, z: dia }, `Roda (${customPartModels.wheel.name})`, false);
+  }
+  const grp = new THREE.Group();
+  grp.userData.partLabel = `Roda ${tireType.toUpperCase()} Ø${dia}×${width} mm`;
+  grp.userData.slotKey = "wheel";
+
+  const tireMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.72, metalness: 0.1 });
+  const rimCol = { silicone: 0x10b981, foam: 0x38bdf8, rubber: 0xf59e0b, omni: 0xf97316 }[tireType] || 0x10b981;
+  const rimMat = new THREE.MeshStandardMaterial({ color: rimCol, roughness: 0.35, metalness: 0.35 });
+
+  const tireGeo = new THREE.CylinderGeometry(dia / 2, dia / 2, width, 28);
+  tireGeo.rotateZ(Math.PI / 2);
+  const tireMesh = new THREE.Mesh(tireGeo, tireMat);
+  tireMesh.castShadow = true;
+  grp.add(tireMesh);
+
+  const rimGeo = new THREE.CylinderGeometry(dia * 0.32, dia * 0.32, width + 0.6, 20);
+  rimGeo.rotateZ(Math.PI / 2);
+  const rimMesh = new THREE.Mesh(rimGeo, rimMat);
+  grp.add(rimMesh);
+
+  if (tireType === "omni") {
+    const rollerMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.55 });
+    for (let i = 0; i < 8; i++) {
+      const ang = (Math.PI * 2 * i) / 8;
+      const rGeo = new THREE.CylinderGeometry(width * 0.22, width * 0.22, dia * 0.26, 12);
+      const rMesh = new THREE.Mesh(rGeo, rollerMat);
+      rMesh.position.set(0, Math.cos(ang) * (dia * 0.44), Math.sin(ang) * (dia * 0.44));
+      rMesh.rotation.x = ang + Math.PI / 2;
+      grp.add(rMesh);
+    }
+  }
+  return grp;
+}
+
+function createMotorMesh(motorKey, side, wheelCenterX, mountEdgeX, flipDir = 1) {
+  const mSpec = loadedDesign?.cadPolygons?.exactLayout?.motorSpec;
+  const specs = mSpec
+    ? {
+        l: mSpec.l,
+        d: mSpec.w,
+        h: mSpec.h || mSpec.w,
+        gb: mSpec.gbLen || Math.round(mSpec.l * 0.38),
+        sz: mSpec.shaftOffsetZ || ((mSpec.h || mSpec.w) / 2),
+        sd: mSpec.shaftD || 4
+      }
+    : ({
+        n20: { l: 24, d: 12, h: 10, gb: 9, sz: 5, sd: 3 },
+        ga12_enc: { l: 32, d: 12, h: 10, gb: 10, sz: 5, sd: 3 },
+        jga25_370: { l: 52, d: 25, h: 25, gb: 21, sz: 12.5, sd: 4 },
+        jgb37_520: { l: 65, d: 37, h: 37, gb: 26, sz: 18.5, sd: 6 },
+        tt_motor_lurus: { l: 18.5, d: 65.3, h: 22.4, gb: 36.4, sz: 11.2, sd: 5.5 },
+        tt_motor_siku: { l: 45.1, d: 42, h: 22.8, gb: 42, sz: 11.4, sd: 5.5 },
+        tt_motor_vertikal: { l: 18.5, d: 22.4, h: 65.3, gb: 36.4, sz: 11.5, sd: 5.5 },
+        custom_motor: { l: 48, d: 24, h: 24, gb: 18, sz: 12, sd: 4 }
+      }[motorKey] || { l: 52, d: 25, h: 25, gb: 21, sz: 12.5, sd: 4 });
+
+  slotBaseDimensions.motor = { x: specs.l, y: specs.d, z: specs.h || specs.d };
+
+  if (customPartModels.motor) {
+    const mCustom = cloneCustomSlotMesh("motor", { x: specs.l, y: specs.d, z: specs.h || specs.d }, `Dinamo (${customPartModels.motor.name})`, true);
+    if (side === "L") {
+      mCustom.rotation.y += Math.PI;
+    }
+    return mCustom;
+  }
+
+  if (motorKey === "tt_motor_lurus" || motorKey === "tt_motor_vertikal" || motorKey === "tt_motor_siku") {
+    return createTtMotorMesh(motorKey, side, specs, wheelCenterX, mountEdgeX, flipDir);
+  }
+
+  const grp = new THREE.Group();
+  grp.userData.partLabel = `Dinamo ${motorKey.toUpperCase()} (${specs.l}×${specs.d}×${specs.h || specs.d} mm)`;
+  grp.userData.slotKey = "motor";
+
+  const sign = side === "L" ? -1 : 1;
+  const isTT = motorKey.startsWith("tt_motor");
+  const bodyMat = new THREE.MeshStandardMaterial({ color: isTT ? 0xfacc15 : 0x64748b, roughness: 0.35, metalness: isTT ? 0.12 : 0.72 });
+  const gbMat = new THREE.MeshStandardMaterial({ color: isTT ? 0xeab308 : 0xb45309, roughness: 0.32, metalness: isTT ? 0.15 : 0.78 });
+  const shaftMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.22, metalness: 0.9 });
+
+  const bodyLen = Math.max(6, specs.l - specs.gb);
+  const bodyGeo = isTT
+    ? new THREE.BoxGeometry(bodyLen, specs.h || specs.d, specs.d)
+    : new THREE.CylinderGeometry(specs.d / 2, specs.d / 2, bodyLen, 20);
+  if (!isTT) bodyGeo.rotateZ(Math.PI / 2);
+  const bodyMesh = new THREE.Mesh(bodyGeo, bodyMat);
+  bodyMesh.position.set(-sign * (specs.gb + bodyLen / 2), (specs.h || specs.d) / 2, 0);
+  bodyMesh.castShadow = true;
+  grp.add(bodyMesh);
+
+  const gbGeo = isTT
+    ? new THREE.BoxGeometry(specs.gb, specs.h || specs.d, specs.d)
+    : new THREE.CylinderGeometry(specs.d / 2, specs.d / 2, specs.gb, 20);
+  if (!isTT) gbGeo.rotateZ(Math.PI / 2);
+  const gbMesh = new THREE.Mesh(gbGeo, gbMat);
+  gbMesh.position.set(-sign * (specs.gb / 2), (specs.h || specs.d) / 2, 0);
+  gbMesh.castShadow = true;
+  grp.add(gbMesh);
+
+  const shaftReach = Math.abs(wheelCenterX - mountEdgeX) + 4;
+  const shaftGeo = new THREE.CylinderGeometry(specs.sd / 2, specs.sd / 2, shaftReach, 14);
+  shaftGeo.rotateZ(Math.PI / 2);
+  const shaftMesh = new THREE.Mesh(shaftGeo, shaftMat);
+  shaftMesh.position.set(sign * (shaftReach / 2), specs.sz, 0);
+  grp.add(shaftMesh);
+
+  return grp;
+}
+
+/* Dinamo TT Kuning Lurus / Vertikal: badan gearbox + dinamo sebagai kotak yang pas dengan box guidance (X=l, Y=d, Z=h).
+   Asal grup: X=0 muka luar (menempel dinding), Y=0 permukaan deck, Z=0 garis as roda (sama seperti dinamo lain). */
+function createTtMotorMesh(motorKey, side, specs, wheelCenterX, mountEdgeX, flipDir) {
+  const sign = side === "L" ? -1 : 1, fd = flipDir === -1 ? -1 : 1;
+  const L = specs.l, D = specs.d, Hh = specs.h, GB = Math.min(specs.gb, motorKey === "tt_motor_vertikal" ? Hh : D);
+  const grp = new THREE.Group();
+  grp.userData.partLabel = `Dinamo ${motorKey.toUpperCase()} (${L}×${D}×${Hh} mm)`;
+  grp.userData.slotKey = "motor";
+  const bodyMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.35, metalness: 0.12 });
+  const gbMat = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.32, metalness: 0.15 });
+  const shaftMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.22, metalness: 0.9 });
+  const addBox = (dx, dy, dz, cx, cy, cz, mat) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(dx, dy, dz), mat);
+    m.position.set(cx, cy, cz); m.castShadow = true; grp.add(m);
+  };
+  const cxBox = -sign * L / 2;
+  let zc = 0;
+  if (motorKey === "tt_motor_vertikal") {
+    // berdiri: gearbox di bawah, dinamo di atas (pantat dinamo di atas); dasar gearbox = tinggi as - 12 mm bila dasar "ujung badan"
+    const bottom = Math.max(0, (specs.sz || 11.5) - 11.5);
+    addBox(L, GB, D, cxBox, bottom + GB / 2, 0, gbMat);
+    addBox(L, Hh - GB, D, cxBox, bottom + GB + (Hh - GB) / 2, 0, bodyMat);
+  } else if (motorKey === "tt_motor_siku") {
+    // siku (gambar dimensi): rumah gearbox tebal 13,8 mm menempel di dinding, 42 mm panjang, ujung 11,15 mm dari as; dinamo menonjol ke dalam (sejajar as) 31,3 mm,
+    // lebar 17,4 mm, merapat ke ujung rumah yang jauh dari as (sisi tab)
+    const hz = fd * (D / 2 - 11.15);                       // pusat rumah gearbox (z three = -y CAD)
+    zc = hz;
+    const HOUS = Math.min(13.8, L), MOT = L - HOUS, mw = 17.4, mz = hz + fd * (D / 2 - mw / 2), mh = Math.min(15, Hh);
+    addBox(HOUS, Hh, D, -sign * HOUS / 2, Hh / 2, hz, gbMat);
+    if (MOT > 0.5) addBox(MOT, mh, mw, -sign * (HOUS + MOT / 2), Hh / 2, mz, bodyMat);
+  } else {
+    // lurus: sumbu panjang searah Y; gearbox di sisi +flipDir, ujung gearbox 11,5 mm dari as, kotak tergeser (D/2 − 11,5) dari as (sama dengan kotak dinamo di CAD 2D)
+    const eEnd = motorKey === "tt_motor_siku" ? 11.15 : 11.5, yShift = fd * (D / 2 - eEnd), e = eEnd;
+    zc = yShift;
+    const gz0 = fd > 0 ? -e : e - GB;                                   // rentang z gearbox (z three = -y CAD)
+    addBox(L, Hh, GB, cxBox, Hh / 2, gz0 + GB / 2, gbMat);
+    const zEnd = fd * (D / 2 - eEnd + D / 2);                                    // ujung dinamo (sisi -flipDir), z three = -y CAD
+    const mz0 = fd > 0 ? gz0 + GB : zEnd, mz1 = fd > 0 ? zEnd : gz0;
+    if (mz1 - mz0 > 0.5) addBox(L, Hh, mz1 - mz0, cxBox, Hh / 2, (mz0 + mz1) / 2, bodyMat);
+  }
+  const shaftReach = Math.abs(wheelCenterX - mountEdgeX) + 4;
+  const shaftGeo = new THREE.CylinderGeometry(specs.sd / 2, specs.sd / 2, shaftReach, 14);
+  shaftGeo.rotateZ(Math.PI / 2);
+  const shaftMesh = new THREE.Mesh(shaftGeo, shaftMat);
+  shaftMesh.position.set(sign * (shaftReach / 2), specs.sz, 0);
+  grp.add(shaftMesh);
+  grp.userData.ttBoxCenterZ = zc;      // dipakai pratinjau kalibrasi agar kotak dinamo pas di tengah box guidance
+  return grp;
+}
+
+function createElectronicModuleMesh(key, w, l) {
+  const slotKey = key === "driver2" ? "driver" : key;
+  const batSpec = loadedDesign?.cadPolygons?.exactLayout?.batterySpec;
+  const targetZ = key === "battery" ? (batSpec?.h || 18.4) : 8;
+
+  slotBaseDimensions[slotKey] = { x: w, y: l, z: targetZ };
+  if (customPartModels[slotKey]) {
+    return cloneCustomSlotMesh(slotKey, { x: w, y: l, z: targetZ }, `${key.toUpperCase()} (${customPartModels[slotKey].name})`, true);
+  }
+
+  const grp = new THREE.Group();
+  grp.userData.partLabel = `Modul ${key.toUpperCase()} (${w.toFixed(1)}×${l.toFixed(1)} mm)`;
+  grp.userData.slotKey = slotKey;
+
+  if (key === "battery") {
+    const h = batSpec?.h || 18.4;
+    const batMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(w, h, l),
+      new THREE.MeshStandardMaterial({ color: 0x7e22ce, roughness: 0.42, metalness: 0.15 })
+    );
+    batMesh.position.y = h / 2;
+    batMesh.castShadow = true;
+    grp.add(batMesh);
+    return grp;
+  }
+
+  const pcbCol = key === "mcu" ? 0x1e293b : (key.startsWith("driver") ? 0x0e7490 : 0x0369a1);
+  const pcb = new THREE.Mesh(
+    new THREE.BoxGeometry(w, 1.8, l),
+    new THREE.MeshStandardMaterial({ color: pcbCol, roughness: 0.48 })
+  );
+  pcb.position.y = 0.9;
+  pcb.castShadow = true;
+  grp.add(pcb);
+
+  const chip = new THREE.Mesh(
+    new THREE.BoxGeometry(w * 0.52, 3.2, l * 0.46),
+    new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.35, metalness: 0.5 })
+  );
+  chip.position.y = 3.2;
+  grp.add(chip);
+  return grp;
+}
+
+function intersectLines2D3D(pA, dA, pB, dB) {
+  const det = dA.x * dB.y - dA.y * dB.x;
+  if (Math.abs(det) < 1e-5) return null;
+  const dx = pB.x - pA.x, dy = pB.y - pA.y;
+  const t = (dx * dB.y - dy * dB.x) / det;
+  return { x: pA.x + dA.x * t, y: pA.y + dA.y * t };
+}
+
+function computeWallCornerJoints3D(walls, defaultCornerJoint = "tslot_corner") {
+  const segs = [];
+  (walls || []).forEach((w, wIdx) => {
+    if (w.visible === false || !Array.isArray(w.points) || w.points.length < 2) return;
+    const thick = parseFloat(w.thickness) || 3;
+    const clear = parseFloat(w.clearance) || 0.2;
+    const wallH = parseFloat(w.height) || 25;
+    const align = w.align || "center";
+    const cType = w.cornerJoint || defaultCornerJoint;
+
+    for (let i = 0; i < w.points.length - 1; i++) {
+      const p0 = w.points[i], p1 = w.points[i + 1];
+      const dx = p1.x - p0.x, dy = p1.y - p0.y, len = Math.hypot(dx, dy);
+      if (len < 4) continue;
+      const ux = dx / len, uy = dy / len, nx = -uy, ny = ux;
+      const alignShift = align === "left" ? (thick / 2) : (align === "right" ? -(thick / 2) : 0);
+      segs.push({
+        wallId: w.id, segIdx: i, wIdx, p0, p1,
+        c0: { x: p0.x + nx * alignShift, y: p0.y + ny * alignShift },
+        c1: { x: p1.x + nx * alignShift, y: p1.y + ny * alignShift },
+        ux, uy, nx, ny, len, thick, clear, wallH, align, cType
+      });
+    }
+  });
+
+  const endRoles = new Map();
+  const cornerBolts = [];
+
+  for (let i = 0; i < segs.length; i++) {
+    for (let j = i + 1; j < segs.length; j++) {
+      const A = segs[i], B = segs[j];
+      const tol = Math.max(2.2, (A.thick + B.thick) * 0.85);
+      const pairs = [
+        { endA: "start", ptA: A.p0, cPtA: A.c0, dirA: { x: A.ux, y: A.uy }, endB: "start", ptB: B.p0, cPtB: B.c0, dirB: { x: B.ux, y: B.uy } },
+        { endA: "start", ptA: A.p0, cPtA: A.c0, dirA: { x: A.ux, y: A.uy }, endB: "end", ptB: B.p1, cPtB: B.c1, dirB: { x: -B.ux, y: -B.uy } },
+        { endA: "end", ptA: A.p1, cPtA: A.c1, dirA: { x: -A.ux, y: -A.uy }, endB: "start", ptB: B.p0, cPtB: B.c0, dirB: { x: B.ux, y: B.uy } },
+        { endA: "end", ptA: A.p1, cPtA: A.c1, dirA: { x: -A.ux, y: -A.uy }, endB: "end", ptB: B.p1, cPtB: B.c1, dirB: { x: -B.ux, y: -B.uy } }
+      ];
+
+      pairs.forEach(pr => {
+        const dRef = Math.hypot(pr.ptA.x - pr.ptB.x, pr.ptA.y - pr.ptB.y);
+        const dOff = Math.hypot(pr.cPtA.x - pr.cPtB.x, pr.cPtA.y - pr.cPtB.y);
+        if (Math.min(dRef, dOff) > tol) return;
+
+        const dot = pr.dirA.x * pr.dirB.x + pr.dirA.y * pr.dirB.y;
+        const sinTheta = Math.abs(pr.dirA.x * pr.dirB.y - pr.dirA.y * pr.dirB.x);
+        if (Math.abs(dot) > 0.90 || sinTheta < 0.42) return;
+
+        const jMode = A.cType || B.cType || defaultCornerJoint;
+        if (jMode === "butt_joint") return;
+
+        const keyA = `${A.wallId}:${A.segIdx}:${pr.endA}`;
+        const keyB = `${B.wallId}:${B.segIdx}:${pr.endB}`;
+        if (endRoles.has(keyA) || endRoles.has(keyB)) return;
+
+        const inter = intersectLines2D3D(pr.cPtA, pr.dirA, pr.cPtB, pr.dirB) || {
+          x: (pr.cPtA.x + pr.cPtB.x) / 2,
+          y: (pr.cPtA.y + pr.cPtB.y) / 2
+        };
+        const tA = (inter.x - pr.cPtA.x) * pr.dirA.x + (inter.y - pr.cPtA.y) * pr.dirA.y;
+        const tB = (inter.x - pr.cPtB.x) * pr.dirB.x + (inter.y - pr.cPtB.y) * pr.dirB.y;
+
+        const halfMiterA = (B.thick * 0.5) / sinTheta;
+        const halfMiterB = (A.thick * 0.5) / sinTheta;
+        const cotTermA = (A.thick * 0.5) * Math.abs(dot) / sinTheta;
+        const cotTermB = (B.thick * 0.5) * Math.abs(dot) / sinTheta;
+
+        const trimTabA = tA + halfMiterA - cotTermA;
+        const trimSlotB = tB - halfMiterB - cotTermB;
+        const projThickA = Math.max(B.thick, (B.thick + cotTermA * 2) / sinTheta);
+
+        endRoles.set(keyA, { role: "tab", trimOffset: trimTabA, mateThick: projThickA, mateClear: B.clear, mode: jMode });
+        endRoles.set(keyB, { role: "slot", trimOffset: trimSlotB, mateThick: Math.max(A.thick, (A.thick + cotTermB * 2) / sinTheta), mateClear: A.clear, mode: jMode });
+
+        if (jMode === "tslot_corner") {
+          cornerBolts.push({
+            x: inter.x, y: inter.y, ux: pr.dirA.x, uy: pr.dirA.y,
+            wallH: Math.min(A.wallH, B.wallH), thickB: B.thick
+          });
+        }
+      });
+    }
+  }
+  return { endRoles, cornerBolts };
+}
+
+function buildVerticalWalls3D(walls, deckTopZ, deckThick, explodeOffset) {
+  if (!Array.isArray(walls) || !walls.length) return;
+  const hardwareMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.25, metalness: 0.85 });
+  const defaultCornerJoint = loadedDesign?.inputs?.wallCornerJoint || "tslot_corner";
+  const cornerData = computeWallCornerJoints3D(walls, defaultCornerJoint);
+
+  walls.forEach(w => {
+    if (w.visible === false || !Array.isArray(w.points) || w.points.length < 2) return;
+    const thick = parseFloat(w.thickness) || 3;
+    const clear = parseFloat(w.clearance) || 0.2;
+    const wallH = parseFloat(w.height) || 25;
+    const jType = w.jointType || "tslot";
+    const align = w.align || "center";
+    const wallColorHex = wallColorMode === "custom"
+      ? customWallHex3D
+      : (wallColorMode === "acrylic_clear" ? "#bae6fd" : (w.color || "#10b981"));
+    const isClearMode = wallColorMode === "acrylic_clear" || (wallColorMode === "sync" && wallTranslucent3D);
+
+    const wallMat = isClearMode
+      ? new THREE.MeshPhysicalMaterial({
+          color: new THREE.Color(wallColorHex),
+          roughness: 0.22,
+          metalness: 0.04,
+          transparent: true,
+          opacity: 0.78,
+          clearcoat: 0.45
+        })
+      : new THREE.MeshStandardMaterial({
+          color: new THREE.Color(wallColorHex),
+          roughness: 0.35,
+          metalness: 0.12
+        });
+
+    for (let i = 0; i < w.points.length - 1; i++) {
+      const p0 = w.points[i], p1 = w.points[i + 1];
+      const dx = p1.x - p0.x, dy = p1.y - p0.y, rawLen = Math.hypot(dx, dy);
+      if (rawLen < 2) continue;
+      const ux = dx / rawLen, uy = dy / rawLen;
+      const nx = -uy, ny = ux;
+      const alignShift = align === "left" ? (thick / 2) : (align === "right" ? -(thick / 2) : 0);
+      const c0 = { x: p0.x + nx * alignShift, y: p0.y + ny * alignShift };
+
+      const startCorner = cornerData.endRoles.get(`${w.id}:${i}:start`);
+      const endCorner = cornerData.endRoles.get(`${w.id}:${i}:end`);
+
+      const trimStart = startCorner ? startCorner.trimOffset : 0;
+      const trimEnd = endCorner ? endCorner.trimOffset : 0;
+      const effLen = Math.max(2, rawLen - trimStart - trimEnd);
+      const effC0 = { x: c0.x + ux * trimStart, y: c0.y + uy * trimStart };
+
+      const shape = new THREE.Shape();
+      shape.moveTo(0, 0);
+
+      const usable = effLen - 6;
+      const tabs = [];
+      if (usable >= 8) {
+        const cnt = usable >= 65 ? 3 : (usable >= 34 ? 2 : 1);
+        const tLen = Math.max(6, Math.min(18, usable / (cnt * 2.2)));
+        for (let k = 0; k < cnt; k++) {
+          const mid = cnt === 1 ? effLen / 2 : effLen * (0.2 + (0.6 * k) / (cnt - 1));
+          const s = Math.max(3, mid - tLen / 2), e = Math.min(effLen - 3, mid + tLen / 2);
+          if (e > s + 2) tabs.push({ s, e, mid: (s + e) / 2 });
+        }
+      }
+
+      tabs.forEach(tb => {
+        shape.lineTo(tb.s, 0);
+        shape.lineTo(tb.s, -deckThick);
+        shape.lineTo(tb.e, -deckThick);
+        shape.lineTo(tb.e, 0);
+      });
+      shape.lineTo(effLen, 0);
+
+      if (endCorner && endCorner.role === "tab" && wallH >= 12) {
+        const tabDepth = endCorner.mateThick;
+        const z1 = wallH * 0.28, z2 = wallH * 0.72;
+        shape.lineTo(effLen, z1);
+        shape.lineTo(effLen + tabDepth, z1);
+        shape.lineTo(effLen + tabDepth, z2);
+        shape.lineTo(effLen, z2);
+      }
+      shape.lineTo(effLen, wallH);
+      shape.lineTo(0, wallH);
+
+      if (startCorner && startCorner.role === "tab" && wallH >= 12) {
+        const tabDepth = startCorner.mateThick;
+        const z1 = wallH * 0.28, z2 = wallH * 0.72;
+        shape.lineTo(0, z2);
+        shape.lineTo(-tabDepth, z2);
+        shape.lineTo(-tabDepth, z1);
+        shape.lineTo(0, z1);
+      }
+      shape.closePath();
+
+      if (jType === "tslot" && effLen >= 14 && wallH >= 12) {
+        const tCount = effLen >= 60 ? 2 : 1;
+        for (let k = 0; k < tCount; k++) {
+          const mid = tCount === 1 ? effLen / 2 : effLen * (0.3 + 0.4 * k);
+          const bLen = Math.min(wallH - 3, 10.5);
+          const hole = new THREE.Path();
+          hole.moveTo(mid - 1.5, 0.2);
+          hole.lineTo(mid - 1.5, 3.4);
+          hole.lineTo(mid - 2.8, 3.4);
+          hole.lineTo(mid - 2.8, 5.9);
+          hole.lineTo(mid - 1.5, 5.9);
+          hole.lineTo(mid - 1.5, bLen);
+          hole.lineTo(mid + 1.5, bLen);
+          hole.lineTo(mid + 1.5, 5.9);
+          hole.lineTo(mid + 2.8, 5.9);
+          hole.lineTo(mid + 2.8, 3.4);
+          hole.lineTo(mid + 1.5, 3.4);
+          hole.lineTo(mid + 1.5, 0.2);
+          hole.closePath();
+          shape.holes.push(hole);
+
+          const bolt = new THREE.Mesh(
+            new THREE.CylinderGeometry(1.5, 1.5, bLen + deckThick + 1.5, 10),
+            hardwareMat
+          );
+          const wx = effC0.x + ux * mid, wy = effC0.y + uy * mid;
+          bolt.position.set(wx, deckTopZ + explodeOffset * 1.3 + (bLen - deckThick) / 2, -wy);
+          bolt.userData.partLabel = "Baut & Mur T-Slot M3 (Vertical Wall)";
+          layerGroups.hardware.add(bolt);
+        }
+      }
+
+      if (endCorner && endCorner.role === "slot" && wallH >= 12) {
+        const slotCut = new THREE.Path();
+        const z1 = wallH * 0.28 - endCorner.mateClear, z2 = wallH * 0.72 + endCorner.mateClear;
+        const inset = Math.min(effLen - 2, endCorner.mateThick + 1.5);
+        slotCut.moveTo(effLen - inset, z1);
+        slotCut.lineTo(effLen - 1.5, z1);
+        slotCut.lineTo(effLen - 1.5, z2);
+        slotCut.lineTo(effLen - inset, z2);
+        slotCut.closePath();
+        shape.holes.push(slotCut);
+      }
+      if (startCorner && startCorner.role === "slot" && wallH >= 12) {
+        const slotCut = new THREE.Path();
+        const z1 = wallH * 0.28 - startCorner.mateClear, z2 = wallH * 0.72 + startCorner.mateClear;
+        const inset = Math.min(effLen - 2, startCorner.mateThick + 1.5);
+        slotCut.moveTo(1.5, z1);
+        slotCut.lineTo(inset, z1);
+        slotCut.lineTo(inset, z2);
+        slotCut.lineTo(1.5, z2);
+        slotCut.closePath();
+        shape.holes.push(slotCut);
+      }
+
+      // Lubang bracket dinamo (baut + as) dari index.html: posisi s dihitung dari awal segmen penuh, dikurangi trim sudut
+      (Array.isArray(w.motorHoles) ? w.motorHoles : []).forEach(mh => {
+        if (mh.seg !== i) return;
+        const hx = mh.s - trimStart, hr = (parseFloat(mh.d) || 3) / 2, hy = parseFloat(mh.h);
+        if (!(hr > 0) || !isFinite(hx) || !isFinite(hy)) return;
+        if (hx - hr < 1 || hx + hr > effLen - 1 || hy - hr < 0.3 || hy + hr > wallH - 0.3) return;
+        const circ = new THREE.Path();
+        circ.absarc(hx, hy, hr, 0, Math.PI * 2, true);
+        shape.holes.push(circ);
+      });
+
+      const geo = new THREE.ExtrudeGeometry(shape, { depth: thick, bevelEnabled: false });
+      geo.translate(0, 0, -thick / 2);
+      const mesh = new THREE.Mesh(geo, wallMat);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      mesh.position.set(effC0.x, deckTopZ + explodeOffset * 1.3, -effC0.y);
+      mesh.rotation.y = Math.atan2(uy, ux);
+      mesh.userData.partLabel = `${w.name || "Vertical Wall"} (${effLen.toFixed(1)}×${wallH}×${thick} mm • ${jType.toUpperCase()})`;
+      layerGroups.walls.add(mesh);
+      addWireframeOverlay(mesh, 0x34d399, 0.35);
+    }
+  });
+
+  cornerData.cornerBolts.forEach(cb => {
+    const boltLen = 11.5;
+    const cBolt = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, boltLen, 10), hardwareMat);
+    cBolt.rotation.z = Math.PI / 2;
+    cBolt.rotation.y = Math.atan2(cb.uy, cb.ux);
+    const bx = cb.x + cb.ux * (boltLen / 2 - cb.thickB / 2);
+    const by = cb.y + cb.uy * (boltLen / 2 - cb.thickB / 2);
+    cBolt.position.set(bx, deckTopZ + explodeOffset * 1.3 + cb.wallH * 0.5, -by);
+    cBolt.userData.partLabel = "Baut & Mur T-Slot Sudut 45°/90° (M3)";
+    layerGroups.hardware.add(cBolt);
+  });
+}
+
+function buildRobot3D(design) {
+  loadedDesign = design;
+  Object.values(layerGroups).forEach(clearGroup);
+
+  const inp = design.inputs || {};
+  const polys = design.cadPolygons || buildFallbackPolygons(inp);
+  const lay = polys.exactLayout || buildFallbackPolygons(inp).exactLayout;
+
+  const thickness = parseFloat(inp.chassisThickness) || 3;
+  const wheelDia = parseFloat(inp.wheelDia) || 48;
+  const wheelWidth = parseFloat(inp.wheelWidth) || 19;
+  const tireType = inp.tireType || "omni";
+  const motorKey = inp.motorPreset || "jga25_370";
+
+  const mSpec = lay.motorSpec;
+  const defaultShaftOffsetZ = {
+    n20: 5, ga12_enc: 5, jga25_370: 12.5, jgb37_520: 18.5,
+    tt_motor_lurus: 11.2, tt_motor_siku: 11.4, tt_motor_vertikal: 11.5, custom_motor: 12
+  }[motorKey] || 12.5;
+
+  const shaftOffsetAboveDeck = mSpec?.shaftOffsetZ || (mSpec ? (mSpec.h || mSpec.w) / 2 : defaultShaftOffsetZ);
+  const axleCenterZ = wheelDia / 2;
+  const deckTopZ = +(axleCenterZ - shaftOffsetAboveDeck).toFixed(2);
+
+  const plateMat = getChassisMaterial3D(currentMatKey);
+  const lowerMesh = createExtrudedPlateMesh(polys.outer, polys.inner, polys.holes, thickness, plateMat);
+  lowerMesh.position.y = deckTopZ;
+  lowerMesh.userData.partLabel = `Plat Sasis Utama (${inp.chassisWidth || 165}×${inp.chassisLength || 175}×${thickness} mm)`;
+  layerGroups.chassis.add(lowerMesh);
+  addWireframeOverlay(lowerMesh, 0x38bdf8, 0.35);
+
+  const wallsList = polys.verticalWalls || design.verticalWalls || [];
+  buildVerticalWalls3D(wallsList, deckTopZ, thickness, explodeDist);
+
+  if (polys.upper && inp.stackedChassis) {
+    const spH = parseFloat(inp.spacerHeight) || 25;
+    const upperTopZ = deckTopZ + spH + thickness + explodeDist * 1.8;
+    const upperMesh = createExtrudedPlateMesh(polys.upper.outer, polys.upper.cutouts, polys.upper.holes, thickness, plateMat);
+    upperMesh.position.y = upperTopZ;
+    upperMesh.userData.partLabel = `Plat Sasis Atas / Deck 2 (+${spH} mm)`;
+    layerGroups.chassis.add(upperMesh);
+    addWireframeOverlay(upperMesh, 0x38bdf8, 0.35);
+
+    const spMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.25, metalness: 0.85 });
+    (polys.upper.holes || []).forEach(h => {
+      if (!h.isSpacer) return;
+      const spMesh = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.6, spH, 6), spMat);
+      spMesh.position.set(h.x, deckTopZ + spH / 2 + explodeDist * 0.9, -h.y);
+      spMesh.userData.partLabel = `Spacer Kuningan M3 (${spH} mm)`;
+      layerGroups.hardware.add(spMesh);
+    });
+  }
+
+  const axlesY = lay.axlesY || [0];
+  const hw = (parseFloat(inp.chassisWidth) || 165) / 2;
+  const mountEdgeX = hw - (lay.wellWidth || 0);
+  const motorBodyLen = lay.motorSpec?.l || slotBaseDimensions.motor.x || 24;
+
+  axlesY.forEach((ay, idx) => {
+    const wx = (lay.wheelCenterXByAxle && lay.wheelCenterXByAxle[idx]) || lay.wheelCenterX || (hw + wheelWidth / 2);
+    [-1, 1].forEach(sign => {
+      const side = sign < 0 ? "L" : "R";
+      const wMesh = createWheelMesh(wheelDia, wheelWidth, tireType);
+      wMesh.position.set(sign * (wx + explodeDist * 0.65), axleCenterZ, -ay);
+      applyUnifiedSlotTransform(wMesh, "wheel", sign);
+      layerGroups.wheels.add(wMesh);
+
+      const mBoxW = (lay.motorBoxes || []).find(b => b.id === `M_${side}_${idx}`);
+      const mEdgeX = mountEdgeX - Math.max(0, parseFloat(mBoxW?.wallShift) || 0);   // gearbox bergeser ke dalam setebal dinding vertikal
+      const mMesh = createMotorMesh(motorKey, side, wx, mEdgeX, (mBoxW && mBoxW.flipDir === -1) ? -1 : 1);
+      const motorAnchorX = customPartModels.motor
+        ? sign * Math.max(0, mEdgeX - motorBodyLen / 2)
+        : sign * mEdgeX;
+      mMesh.position.set(motorAnchorX, deckTopZ + explodeDist * 0.35, -ay);
+      applyUnifiedSlotTransform(mMesh, "motor", sign);
+      layerGroups.motors.add(mMesh);
+    });
+  });
+
+  // Bola caster (wheel caster 2WD / ball caster LF): bola menyentuh lantai, dudukan sampai dasar plat
+  (lay.casters || []).forEach(cb => {
+    const r = (parseFloat(cb.ballDia) || 0) / 2;
+    if (!(r > 0)) return;
+    const plateBotY = deckTopZ - thickness;
+    const ballMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.22, metalness: 0.9 });
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(r, 32, 24), ballMat);
+    ball.position.set(cb.x || 0, r, -cb.y);
+    ball.userData.partLabel = `Bola Caster Ø${cb.ballDia} mm${cb.auto ? " (otomatis = ground clearance)" : ""}`;
+    layerGroups.hardware.add(ball);
+    const hh = plateBotY - r;
+    if (hh > 0.05) {
+      const hd = Math.max(r * 2 + 4, parseFloat(cb.housingDia) || 0);
+      const hMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.45, metalness: 0.8 });
+      const housing = new THREE.Mesh(new THREE.CylinderGeometry(hd / 2, hd / 2, hh, 28), hMat);
+      housing.position.set(cb.x || 0, r + hh / 2, -cb.y);
+      housing.userData.partLabel = `Dudukan Bola Caster (Ø${hd.toFixed(1)} × ${hh.toFixed(1)} mm)`;
+      layerGroups.hardware.add(housing);
+    }
+  });
+
+  (lay.elecBoxes || []).forEach(eb => {
+    const spH = parseFloat(inp.spacerHeight) || 25;
+    const baseZ = (inp.stackedChassis && eb.deckLevel === "upper")
+      ? (deckTopZ + spH + thickness + explodeDist * 2.1)
+      : (deckTopZ + explodeDist * 0.75);
+    const modMesh = createElectronicModuleMesh(eb.key, eb.w, eb.l);
+    modMesh.position.set(eb.cx, baseZ, -eb.cy);
+    const slotKey = eb.key === "driver2" ? "driver" : eb.key;
+    applyUnifiedSlotTransform(modMesh, slotKey, 1);
+    layerGroups.elec.add(modMesh);
+  });
+
+  const wallCount = wallsList.filter(w => w.visible !== false).length;
+  $("hudDesignName").textContent = design.name || "RoboCAD_3D_Assembly";
+  $("hudSpecsText").textContent = `${inp.chassisWidth || 165} × ${inp.chassisLength || 175} × ${thickness} mm • ${(inp.driveType || "4wd").toUpperCase()} • ${wallCount} Vertical Wall`;
+  $("hudWallBadge").textContent = `🧱 ${wallCount} Dinding`;
+
+  const cJointMap = {
+    tslot_corner: "🔩 T-Slot Sudut 45°/90°",
+    finger_joint: "🧩 Finger Joint",
+    butt_joint: "📐 Butt Joint"
+  };
+  $("hudCornerBadge").textContent = cJointMap[inp.wallCornerJoint] || "🔩 T-Slot Sudut";
+  applyLayerVisibility();
+  updateAssetsHudBadge();
+}
+
+function applyLayerVisibility() {
+  Object.keys(layerGroups).forEach(k => {
+    layerGroups[k].visible = Boolean(opts[k]);
+  });
+  gridHelper.visible = Boolean(opts.grid);
+}
+
+function toggleLayer3D(k, btn) {
+  opts[k] = !opts[k];
+  if (btn) btn.classList.toggle("on", opts[k]);
+  applyLayerVisibility();
+}
+
+function setExplodeDistance(val) {
+  explodeDist = parseFloat(val) || 0;
+  if ($("explodeValLbl")) $("explodeValLbl").textContent = `${explodeDist} mm`;
+  if ($("explodeSlider")) $("explodeSlider").value = explodeDist;
+  if (loadedDesign) buildRobot3D(loadedDesign);
+}
+
+function toggleQuickExplode() {
+  setExplodeDistance(explodeDist > 0 ? 0 : 24);
+}
+
+function setChassisMaterial(matKey) {
+  currentMatKey = matKey;
+  if (loadedDesign) buildRobot3D(loadedDesign);
+  closeAllMenus();
+}
+
+function setWallColorMode3D(mode) {
+  wallColorMode = mode;
+  if (loadedDesign) buildRobot3D(loadedDesign);
+  closeAllMenus();
+}
+
+function applyStudioPreset(preset) {
+  if (preset === "blueprint") {
+    scene.background = new THREE.Color(0x07192e);
+    scene.fog = new THREE.FogExp2(0x07192e, 0.0014);
+  } else if (preset === "warm") {
+    scene.background = new THREE.Color(0x141210);
+    scene.fog = new THREE.FogExp2(0x141210, 0.0014);
+  } else {
+    scene.background = new THREE.Color(0x070b14);
+    scene.fog = new THREE.FogExp2(0x070b14, 0.0014);
+  }
+  closeAllMenus();
+}
+
+function toggleAutoSpin() {
+  opts.spin = !opts.spin;
+  if ($("spinStateLbl")) $("spinStateLbl").textContent = opts.spin ? "ON" : "OFF";
+  closeAllMenus();
+}
+
+function setCameraPreset(mode) {
+  if (mode === "top") {
+    camState.theta = 0; camState.phi = 0.08; camState.radius = 320;
+  } else if (mode === "front") {
+    camState.theta = 0; camState.phi = Math.PI * 0.44; camState.radius = 285;
+  } else if (mode === "side") {
+    camState.theta = Math.PI * 0.5; camState.phi = Math.PI * 0.44; camState.radius = 285;
+  } else {
+    camState.theta = Math.PI * 0.24; camState.phi = Math.PI * 0.34; camState.radius = 290;
+  }
+  updateCameraTransform();
+  closeCamPopup();
+}
+
+function zoomCamera(factor) {
+  camState.radius *= factor;
+  updateCameraTransform();
+}
+
+function toggleCamPopup(ev) {
+  if (ev) ev.stopPropagation();
+  const pop = $("camPopupMenu"), trig = $("camCapsuleTrigger");
+  if (!pop) return;
+  const willOpen = !pop.classList.contains("open");
+  closeAllMenus();
+  if (willOpen) {
+    pop.classList.add("open");
+    if (trig) trig.classList.add("active");
+  }
+}
+
+function closeCamPopup() {
+  const pop = $("camPopupMenu"), trig = $("camCapsuleTrigger");
+  if (pop) pop.classList.remove("open");
+  if (trig) trig.classList.remove("active");
+}
+
+function toggleDropMenu(menuId, btn, ev) {
+  if (ev) ev.stopPropagation();
+  const menu = $(menuId);
+  const wasOpen = menu.classList.contains("open");
+  closeAllMenus();
+  if (!wasOpen) {
+    const r = btn.getBoundingClientRect();
+    menu.style.top = `${r.bottom + 6}px`;
+    if (menu.classList.contains("align-right")) {
+      menu.style.right = `${Math.max(10, window.innerWidth - r.right)}px`;
+      menu.style.left = "auto";
+    } else {
+      menu.style.left = `${Math.max(10, r.left)}px`;
+      menu.style.right = "auto";
+    }
+    menu.classList.add("open");
+  }
+}
+
+function closeAllMenus() {
+  document.querySelectorAll(".dropdown-panel").forEach(m => m.classList.remove("open"));
+  closeCamPopup();
+}
+window.addEventListener("click", closeAllMenus);
+
+const pointers3D = new Map();
+let lastPinch3D = 0, downPos3D = { x: 0, y: 0 }, moved3D = false;
+
+canvas.addEventListener("pointerdown", e => {
+  closeAllMenus();
+  pointers3D.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  downPos3D = { x: e.clientX, y: e.clientY };
+  moved3D = false;
+  try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+});
+
+canvas.addEventListener("pointermove", e => {
+  if (!pointers3D.has(e.pointerId)) return;
+  const prev = pointers3D.get(e.pointerId);
+  pointers3D.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (Math.hypot(e.clientX - downPos3D.x, e.clientY - downPos3D.y) > 5) moved3D = true;
+
+  if (pointers3D.size >= 2) {
+    const pts = [...pointers3D.values()];
+    const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+    if (lastPinch3D > 5 && dist > 5) {
+      camState.radius *= lastPinch3D / dist;
+      updateCameraTransform();
+    }
+    lastPinch3D = dist;
+    return;
+  }
+
+  camState.theta -= (e.clientX - prev.x) * 0.008;
+  camState.phi -= (e.clientY - prev.y) * 0.008;
+  updateCameraTransform();
+});
+
+canvas.addEventListener("pointerup", e => {
+  pointers3D.delete(e.pointerId);
+  if (pointers3D.size < 2) lastPinch3D = 0;
+  if (!moved3D && pointers3D.size === 0) inspectTappedPart(e.clientX, e.clientY);
+});
+
+canvas.addEventListener("wheel", e => {
+  e.preventDefault();
+  zoomCamera(e.deltaY > 0 ? 1.09 : 0.91);
+}, { passive: false });
+
+/* ============================================================================
+   SISTEM AUTO-SYNC DATABASE GLB DARI FOLDER GITHUB ASSETS/ & EXPLORE ASSETS
+   ============================================================================ */
+let githubAssetsCatalog = [];
+let explorerTargetSlot = "motor";
+let returnToCalibOnExplorerClose = false;
+
+const ASSET_SLOT_LABELS = {
+  motor: "⚙️ Dinamo / Gearbox",
+  wheel: "🛞 Ban & Roda",
+  battery: "🔋 Paket Baterai",
+  mcu: "🧠 Mikrokontroler (MCU)",
+  driver: "🔌 Driver Motor",
+  reg: "⚡ Step-Up / Step-Down Reg"
+};
+
+function getGitHubRepoSettings() {
+  let owner = "dreborn2k", repo = "RoboCad", branch = "main", token = "";
+  try {
+    const cfg = JSON.parse(localStorage.getItem(STORAGE_CLOUD_CFG_KEY) || "{}");
+    if (cfg.owner) owner = cfg.owner;
+    if (cfg.repo) repo = cfg.repo;
+    if (cfg.branch) branch = cfg.branch;
+    if (cfg.token) token = cfg.token;
+  } catch (e) {}
+
+  if (window.location.hostname.endsWith(".github.io")) {
+    const hostOwner = window.location.hostname.split(".")[0];
+    const seg = window.location.pathname.split("/").filter(Boolean);
+    if (hostOwner) {
+      owner = hostOwner;
+      if (seg.length) repo = seg[0];
+    }
+  }
+
+  const modalRepo = ($("calibGhRepo")?.value || $("explorerGhRepo")?.value || "").trim();
+  if (modalRepo && modalRepo.includes("/")) {
+    const parts = modalRepo.split("/");
+    if (parts[0] && parts[1]) {
+      owner = parts[0].trim();
+      repo = parts[1].trim();
+    }
+  }
+
+  const modalBranch = ($("calibGhBranch")?.value || $("explorerGhBranch")?.value || "").trim();
+  if (modalBranch) branch = modalBranch;
+
+  const modalToken = ($("calibGhToken")?.value || $("explorerGhToken")?.value || "").trim();
+  if (modalToken) token = modalToken;
+
+  if ($("calibGhRepo") && !$("calibGhRepo").value) $("calibGhRepo").value = `${owner}/${repo}`;
+  if ($("explorerGhRepo") && !$("explorerGhRepo").value) $("explorerGhRepo").value = `${owner}/${repo}`;
+  if ($("calibGhBranch") && !$("calibGhBranch").value) $("calibGhBranch").value = branch;
+  if ($("explorerGhBranch") && !$("explorerGhBranch").value) $("explorerGhBranch").value = branch;
+
+  return { owner, repo, branch, token };
+}
+
+function getSlotCandidateSlugs(slotKey) {
+  const inp = (loadedDesign && loadedDesign.inputs) || {};
+  const list = [];
+  if (slotKey === "motor") {
+    const m = inp.motorPreset || "jga25_370";
+    list.push(m, `motor_${m}`);
+    if (m.startsWith("tt_motor")) list.push("tt_motor", "tt_yellow");
+  } else if (slotKey === "wheel") {
+    const tp = inp.tirePreset || "omni_48";
+    const dia = inp.wheelDia || 48;
+    const tt = inp.tireType || "omni";
+    list.push(tp, `wheel_${dia}mm`, `${tt}_${dia}`, `tire_${dia}mm`);
+  } else if (slotKey === "battery") {
+    const bt = inp.batteryType || "liion_18650";
+    const cnt = inp.batteryCount || 2;
+    list.push(`${bt}_${cnt}s`, bt, `battery_${bt}`);
+  } else if (slotKey === "mcu") {
+    const mcu = inp.mcuPreset || "esp32_devkit";
+    list.push(mcu, `mcu_${mcu}`);
+  } else if (slotKey === "driver") {
+    const drv = inp.driverPreset || "tb6612";
+    list.push(drv, `driver_${drv}`);
+  } else if (slotKey === "reg") {
+    const reg = inp.regPreset || "mt3608";
+    list.push(reg, `reg_${reg}`);
+  }
+  return list.map(s => String(s).toLowerCase().replace(/[^a-z0-9_-]/g, "_"));
+}
+
+function getTargetRepoAssetFilename(slotKey) {
+  const slugs = getSlotCandidateSlugs(slotKey);
+  return `${slugs[0] || slotKey}.glb`;
+}
+
+function parseGLTFArrayBuffer(arrayBuffer, displayName, slotKey, callback) {
+  const loader = new THREE.GLTFLoader();
+  loader.parse(arrayBuffer, "", gltf => {
+    const box = new THREE.Box3().setFromObject(gltf.scene);
+    const size = new THREE.Vector3(), center = new THREE.Vector3();
+    box.getSize(size);
+    box.getCenter(center);
+    let baked = false;
+    gltf.scene.traverse(o => { if (o.userData && o.userData.robocadBaked) baked = true; });
+    customPartModels[slotKey] = {
+      name: displayName,
+      template: gltf.scene,
+      rawSize: size,
+      rawCenter: center,
+      rawMinY: box.min.y,
+      baked
+    };
+    if (baked && slotTransforms[slotKey]) {
+      // GLB hasil kalibrasi sudah memuat rotasi/skala/offset: jangan diterapkan lagi (mencegah transformasi ganda).
+      // Profil hanya di-reset saat aset baked ini baru (tanda tangan nama+ukuran berbeda); edit lanjutan tetap tersimpan.
+      const sig = `${displayName}:${arrayBuffer.byteLength}`;
+      if (slotTransforms[slotKey].bakedSig !== sig) {
+        slotTransforms[slotKey] = { scale: 1, sx: 1, sy: 1, sz: 1, px: 0, py: 0, pz: 0, rx: 0, ry: 0, rz: 0, bakedSig: sig };
+        persistCalibProfiles();
+        if (typeof syncFloatingTfUI === "function") syncFloatingTfUI();
+      }
+    }
+    if (loadedDesign) buildRobot3D(loadedDesign);
+    if ($("custom3DModal")?.classList.contains("show") && activeEditSlot === slotKey) {
+      syncModalTfUI();
+      renderCalibPreview();
+    }
+    if (callback) callback(true);
+  }, err => {
+    console.warn("Gagal parse GLB:", displayName, err);
+    if (callback) callback(false);
+  });
+}
+
+async function loadAssetFromUrlIntoSlot(assetItem, slotKey, silent = false) {
+  try {
+    const res = await fetch(assetItem.downloadUrl, { cache: "no-cache" });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const buf = await res.arrayBuffer();
+    return await new Promise(resolve => {
+      parseGLTFArrayBuffer(buf, assetItem.name, slotKey, ok => {
+        if (ok && !silent) {
+          showToast(`✅ ${assetItem.name} dipasang ke ${ASSET_SLOT_LABELS[slotKey] || slotKey}`);
+        }
+        resolve(ok);
+      });
+    });
+  } catch (err) {
+    if (!silent) showToast(`⚠️ Gagal memuat ${assetItem.name}`);
+    return false;
+  }
+}
+
+async function fetchGitHubAssetsList(showNotification = false) {
+  const { owner, repo, branch, token } = getGitHubRepoSettings();
+  const statusEl = $("assetExplorerStatus");
+  if (statusEl) statusEl.textContent = `⏳ Memindai folder assets/ di ${owner}/${repo} (${branch})...`;
+
+  const headers = { "Accept": "application/vnd.github+json" };
+  if (token) headers["Authorization"] = `Bearer ${token}`;
+
+  const foundMap = new Map();
+  let lastHttpErr = "";
+
+  for (const folderName of ["assets", "Assets"]) {
+    try {
+      const apiUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${folderName}?ref=${encodeURIComponent(branch)}`;
+      const res = await fetch(apiUrl, { headers });
+      if (!res.ok) {
+        lastHttpErr = `HTTP ${res.status}`;
+        continue;
+      }
+      const items = await res.json();
+      if (Array.isArray(items)) {
+        items.filter(it => it.type === "file" && /\.(glb|gltf)$/i.test(it.name)).forEach(it => {
+          const cleanName = it.name.toLowerCase();
+          if (!foundMap.has(cleanName)) {
+            foundMap.set(cleanName, {
+              name: it.name,
+              path: it.path,
+              sizeKB: Math.max(1, Math.round((it.size || 0) / 1024)),
+              downloadUrl: it.download_url || `https://raw.githubusercontent.com/${owner}/${repo}/${branch}/${it.path}`
+            });
+          }
+        });
+      }
+    } catch (e) {
+      lastHttpErr = e.message || "Network Error";
+    }
+  }
+
+  if (foundMap.size === 0) {
+    try {
+      const treeUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/git/trees/${encodeURIComponent(branch)}?recursive=1`;
+      const tRes = await fetch(treeUrl, { headers });
+      if (tRes.ok) {
+        const tData = await tRes.json();
+        (tData.tree || []).filter(n => n.type === "blob" && /^assets\/.+\.(glb|gltf)$/i.test(n.path)).forEach(n => {
+          const fileName = n.path.split("/").pop();
+          const cleanName = fileName.toLowerCase();
+          if (!foundMap.has(cleanName)) {
+            foundMap.set(cleanName, {
+              name: fileName,
+              path: n.path,
+              sizeKB: Math.max(1, Math.round((n.size || 0) / 1024)),
+              downloadUrl: `https://raw.githubusercontent.com/${owner}/${repo}/${branch}/${n.path}`
+            });
+          }
+        });
+      } else if (!lastHttpErr) {
+        lastHttpErr = `HTTP ${tRes.status}`;
+      }
+    } catch (e) {}
+  }
+
+  githubAssetsCatalog = [...foundMap.values()];
+
+  if ($("assetExplorerModal")?.classList.contains("show")) renderExplorerAssetsList();
+  updateAssetsHudBadge();
+
+  if (githubAssetsCatalog.length > 0) {
+    if (statusEl) statusEl.textContent = `✓ Ditemukan ${githubAssetsCatalog.length} file .GLB di ${owner}/${repo}/assets/`;
+    if (showNotification) showToast(`🗂️ ${githubAssetsCatalog.length} aset GLB dimuat dari GitHub!`);
+  } else {
+    const rateHint = lastHttpErr.includes("403")
+      ? " (Rate Limit API — masukkan GitHub Token di atas)"
+      : (lastHttpErr.includes("404") ? " (Repo/folder assets/ tidak ditemukan atau Private)" : "");
+    if (statusEl) {
+      statusEl.textContent = `⚠️ 0 file ditemukan di ${owner}/${repo}/assets/ ${lastHttpErr ? `[${lastHttpErr}]` : ""}${rateHint}`;
+    }
+  }
+  return githubAssetsCatalog;
+}
+
+async function autoSyncAllAssetsFromDatabase(notify = false) {
+  const catalog = githubAssetsCatalog.length ? githubAssetsCatalog : await fetchGitHubAssetsList(false);
+  if (!catalog.length) {
+    if (notify) showToast("⚠️ Tidak ada file .GLB ditemukan di folder assets/.");
+    return 0;
+  }
+  let syncedCount = 0;
+  for (const slotKey of Object.keys(slotTransforms)) {
+    const candidates = getSlotCandidateSlugs(slotKey);
+    const match = catalog.find(item => {
+      const base = item.name.replace(/\.(glb|gltf)$/i, "").toLowerCase();
+      return candidates.some(c => base === c || base.includes(c) || c.includes(base));
+    });
+    if (match) {
+      const currentName = customPartModels[slotKey]?.name;
+      if (currentName !== match.name) {
+        const ok = await loadAssetFromUrlIntoSlot(match, slotKey, true);
+        if (ok) syncedCount++;
+      } else {
+        syncedCount++;
+      }
+    }
+  }
+  updateAssetsHudBadge();
+  if (notify) {
+    showToast(
+      syncedCount > 0
+        ? `⚡ ${syncedCount} komponen otomatis tersinkron dengan database GLB!`
+        : "ℹ️ Belum ada nama file .GLB di assets/ yang cocok dengan komponen aktif."
+    );
+  }
+  return syncedCount;
+}
+
+function updateAssetsHudBadge() {
+  const badge = $("hudAssetsBadge");
+  if (!badge) return;
+  const loadedCnt = Object.keys(customPartModels).length;
+  const dbCnt = githubAssetsCatalog.length;
+  badge.textContent = dbCnt > 0 ? `📦 Assets GLB (${loadedCnt}/${dbCnt})` : `📦 Database Assets`;
+}
+
+function openAssetExplorerModal(targetSlot = null) {
+  const calibModalEl = $("custom3DModal");
+  if (calibModalEl && calibModalEl.classList.contains("show")) {
+    returnToCalibOnExplorerClose = true;
+    calibModalEl.classList.remove("show");
+  } else {
+    returnToCalibOnExplorerClose = false;
+  }
+
+  if (targetSlot && slotTransforms[targetSlot]) explorerTargetSlot = targetSlot;
+  else explorerTargetSlot = activeEditSlot || "motor";
+
+  const { owner, repo, branch, token } = getGitHubRepoSettings();
+  if ($("explorerGhRepo")) $("explorerGhRepo").value = `${owner}/${repo}`;
+  if ($("explorerGhBranch")) $("explorerGhBranch").value = branch;
+  if ($("explorerGhToken") && token) $("explorerGhToken").value = token;
+
+  const sel = $("explorerSlotSelect");
+  if (sel) {
+    sel.innerHTML = Object.keys(ASSET_SLOT_LABELS)
+      .map(k => `<option value="${k}" ${k === explorerTargetSlot ? "selected" : ""}>${ASSET_SLOT_LABELS[k]}</option>`)
+      .join("");
+  }
+  $("assetExplorerModal").classList.add("show");
+  if (githubAssetsCatalog.length > 0) renderExplorerAssetsList();
+  fetchGitHubAssetsList(false);
+}
+
+function closeAssetExplorerModal() {
+  $("assetExplorerModal").classList.remove("show");
+  if (returnToCalibOnExplorerClose) {
+    returnToCalibOnExplorerClose = false;
+    activeEditSlot = explorerTargetSlot || activeEditSlot;
+    buildCalibSlotDropdown();
+    syncModalTfUI();
+    $("custom3DModal").classList.add("show");
+    setTimeout(resizeCalibCanvas, 40);
+  }
+}
+
+function selectExplorerSlot(slotKey) {
+  explorerTargetSlot = slotKey;
+  renderExplorerAssetsList();
+}
+
+function filterExplorerAssets() {
+  renderExplorerAssetsList();
+}
+
+function renderExplorerAssetsList() {
+  const listEl = $("assetExplorerList");
+  if (!listEl) return;
+  const q = ($("explorerSearchInput")?.value || "").trim().toLowerCase();
+  const filtered = githubAssetsCatalog.filter(it => !q || it.name.toLowerCase().includes(q));
+  if (!filtered.length) {
+    listEl.innerHTML = `<div class="spec-box" style="text-align:center;">Tidak ada file .GLB yang cocok. Pastikan file sudah di-push ke folder <code>assets/</code> di GitHub.</div>`;
+    return;
+  }
+  const activeFile = customPartModels[explorerTargetSlot]?.name;
+  listEl.innerHTML = filtered
+    .map((it, idx) => {
+      const isApplied = activeFile === it.name;
+      return `<div class="saved-item">
+        <div style="display:flex;flex-direction:column;min-width:0;flex:1;">
+          <span style="font-size:11.5px;font-weight:700;color:#f1f5f9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">📦 ${it.name}</span>
+          <span style="font-size:9.5px;font-family:var(--font-mono);color:var(--text-muted);">${it.path} • ${it.sizeKB} KB</span>
+        </div>
+        <button type="button" class="hdr-btn ${isApplied ? "success" : "primary"}" style="height:26px;font-size:10px;" onclick="applyCatalogAssetByIndex(${idx})">${isApplied ? "✓ Terpasang" : "Pasang"}</button>
+      </div>`;
+    })
+    .join("");
+}
+
+async function applyCatalogAssetByIndex(filteredIdx) {
+  const q = ($("explorerSearchInput")?.value || "").trim().toLowerCase();
+  const filtered = githubAssetsCatalog.filter(it => !q || it.name.toLowerCase().includes(q));
+  const item = filtered[filteredIdx];
+  if (!item) return;
+  $("assetExplorerStatus").textContent = `⏳ Mengunduh & memasang ${item.name}...`;
+  const ok = await loadAssetFromUrlIntoSlot(item, explorerTargetSlot, false);
+  if (ok) {
+    $("assetExplorerStatus").textContent = `✅ ${item.name} aktif pada ${ASSET_SLOT_LABELS[explorerTargetSlot]}.`;
+    renderExplorerAssetsList();
+    if (returnToCalibOnExplorerClose) closeAssetExplorerModal();
+  }
+}
+
+/* ============================================================================
+   MODAL CEK 3D KOMPONEN, PREVIEW 3D INTERAKTIF & PUSH GLB KE GITHUB
+   ============================================================================ */
+let calibRenderer = null,
+    calibScene = null,
+    calibCamera = null,
+    calibPivot = null,
+    calibAnimId = null;
+
+const calibCam = { theta: 0.65, phi: 1.05, radius: 95, dragging: false, lx: 0, ly: 0 };
+
+function createCADAxesHelper(len = 36) {
+  const grp = new THREE.Group();
+  const matX = new THREE.LineBasicMaterial({ color: 0xef4444 });
+  const geoX = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(len, 0, 0)]);
+  grp.add(new THREE.Line(geoX, matX));
+
+  const matY = new THREE.LineBasicMaterial({ color: 0x22c55e });
+  const geoY = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0, -len)]);
+  grp.add(new THREE.Line(geoY, matY));
+
+  const matZ = new THREE.LineBasicMaterial({ color: 0x3b82f6 });
+  const geoZ = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, len, 0)]);
+  grp.add(new THREE.Line(geoZ, matZ));
+  return grp;
+}
+
+function initCalibPreviewEngine() {
+  const c = $("calibCanvas");
+  if (!c || calibRenderer) return;
+  calibRenderer = new THREE.WebGLRenderer({ canvas: c, antialias: true });
+  calibRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  calibScene = new THREE.Scene();
+  calibScene.background = new THREE.Color(0x080c14);
+  calibCamera = new THREE.PerspectiveCamera(40, 1, 0.5, 1000);
+
+  calibScene.add(new THREE.HemisphereLight(0xffffff, 0x1e293b, 0.85));
+  const dl = new THREE.DirectionalLight(0xffffff, 0.9);
+  dl.position.set(60, 100, 80);
+  calibScene.add(dl);
+
+  calibScene.add(new THREE.GridHelper(120, 12, 0x334155, 0x1e293b));
+  calibScene.add(createCADAxesHelper(36));
+
+  calibPivot = new THREE.Group();
+  calibScene.add(calibPivot);
+
+  c.addEventListener("pointerdown", e => {
+    calibCam.dragging = true;
+    calibCam.lx = e.clientX;
+    calibCam.ly = e.clientY;
+    try { c.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+
+  c.addEventListener("pointermove", e => {
+    if (!calibCam.dragging) return;
+    calibCam.theta -= (e.clientX - calibCam.lx) * 0.012;
+    calibCam.phi = Math.max(0.15, Math.min(Math.PI - 0.15, calibCam.phi - (e.clientY - calibCam.ly) * 0.012));
+    calibCam.lx = e.clientX;
+    calibCam.ly = e.clientY;
+    renderCalibPreview();
+  });
+
+  c.addEventListener("pointerup", () => {
+    calibCam.dragging = false;
+  });
+
+  c.addEventListener("wheel", e => {
+    e.preventDefault();
+    calibCam.radius = Math.max(25, Math.min(280, calibCam.radius * (e.deltaY > 0 ? 1.1 : 0.9)));
+    renderCalibPreview();
+  }, { passive: false });
+}
+
+function getSlotReferenceDimensions(slotKey) {
+  const inp = (loadedDesign && loadedDesign.inputs) || {};
+  const lay = loadedDesign?.cadPolygons?.exactLayout || {};
+
+  if (slotKey === "wheel") {
+    const w = parseFloat(inp.wheelWidth) || 19;
+    const d = parseFloat(inp.wheelDia) || 48;
+    return { x: w, y: d, z: d, alignBottom: false, note: `Ban Lebar(X) ${w} × Dia(Y/Z) Ø${d} mm` };
+  }
+  if (slotKey === "motor") {
+    const ms = lay.motorSpec;
+    if (ms) {
+      return {
+        x: ms.l, y: ms.w, z: ms.h || ms.w, alignBottom: true,
+        note: `Body Motor (X×Y×Z): ${ms.l} × ${ms.w} × ${ms.h || ms.w} mm`
+      };
+    }
+    const mKey = inp.motorPreset || "jga25_370";
+    const fb = {
+      n20: { x: 24, y: 12, z: 10 },
+      ga12_enc: { x: 32, y: 12, z: 10 },
+      jga25_370: { x: 52, y: 25, z: 25 },
+      jgb37_520: { x: 65, y: 37, z: 37 },
+      tt_motor_lurus: { x: 18.5, y: 65.3, z: 22.4 },
+      tt_motor_siku: { x: 45.1, y: 42, z: 22.8 },
+      tt_motor_vertikal: { x: 18.5, y: 22.4, z: 65.3 },
+      custom_motor: {
+        x: parseFloat(inp.custMotorL) || 48,
+        y: parseFloat(inp.custMotorW) || 24,
+        z: parseFloat(inp.custMotorW) || 24
+      }
+    }[mKey] || { x: 52, y: 25, z: 25 };
+    return { ...fb, alignBottom: true, note: `Body Motor (X×Y×Z): ${fb.x} × ${fb.y} × ${fb.z} mm` };
+  }
+  if (slotKey === "battery") {
+    const bs = lay.batterySpec;
+    if (bs) {
+      return {
+        x: bs.w, y: bs.l, z: bs.h || 18.4, alignBottom: true,
+        note: `Paket Baterai (X×Y×Z): ${bs.w.toFixed(1)} × ${bs.l.toFixed(1)} × ${(bs.h || 18.4).toFixed(1)} mm`
+      };
+    }
+    const eb = (lay.elecBoxes || []).find(b => b.key === "battery");
+    const bx = eb ? eb.w : 41.8, by = eb ? eb.l : 70;
+    return { x: bx, y: by, z: 18.4, alignBottom: true, note: `Paket Baterai (X×Y×Z): ${bx.toFixed(1)} × ${by.toFixed(1)} × 18.4 mm` };
+  }
+
+  const eb = (lay.elecBoxes || []).find(b => b.key === slotKey);
+  const mcuMap = {
+    esp01: [14.3, 24.7], esp32_c3: [18, 22.5], wemos_d1_mini: [25.6, 34.2],
+    arduino_nano: [18, 45], esp32_devkit: [28, 51.5], esp32_s3: [25.4, 62.7],
+    stm32_bp: [22.8, 53], rpi_pico: [21, 51], arduino_uno: [53.4, 68.6]
+  };
+  const drvMap = {
+    drv8833: [16, 18.5], tb6612: [20.5, 20.5], mx1508: [21, 24.7], l298n: [43, 43], bts7960: [50, 50]
+  };
+  const regMap = {
+    mt3608: [17, 36], xl6009: [21, 43], lm2596: [21, 43], mini360: [11, 17], pololu_5v: [11.4, 17.8]
+  };
+
+  let dx = 28, dy = 51.5;
+  if (eb) { dx = eb.w; dy = eb.l; }
+  else if (slotKey === "mcu") [dx, dy] = mcuMap[inp.mcuPreset] || [28, 51.5];
+  else if (slotKey === "driver") [dx, dy] = drvMap[inp.driverPreset] || [20.5, 20.5];
+  else if (slotKey === "reg") [dx, dy] = regMap[inp.regPreset] || [17, 36];
+
+  return { x: dx, y: dy, z: 8, alignBottom: true, note: `Footprint (X×Y×Z): ${dx.toFixed(1)} × ${dy.toFixed(1)} × 8.0 mm` };
+}
+
+function createDimensionBoxHelper(dims) {
+  const grp = new THREE.Group();
+  const boxGeo = new THREE.BoxGeometry(dims.x, dims.z, dims.y);
+  const edges = new THREE.EdgesGeometry(boxGeo);
+  const lineMat = new THREE.LineDashedMaterial({
+    color: 0x38bdf8, dashSize: 2.2, gapSize: 1.4, transparent: true, opacity: 0.92
+  });
+  const wireBox = new THREE.LineSegments(edges, lineMat);
+  wireBox.computeLineDistances();
+
+  const fillBox = new THREE.Mesh(
+    boxGeo,
+    new THREE.MeshBasicMaterial({
+      color: 0x38bdf8, transparent: true, opacity: 0.08, depthWrite: false, side: THREE.DoubleSide
+    })
+  );
+
+  const yThreePos = dims.alignBottom ? (dims.z / 2) : 0;
+  wireBox.position.y = yThreePos;
+  fillBox.position.y = yThreePos;
+  grp.add(wireBox, fillBox);
+
+  return grp;
+}
+
+function buildCalibTargetObject() {
+  const inp = (loadedDesign && loadedDesign.inputs) || {};
+  const refDims = getSlotReferenceDimensions(activeEditSlot);
+  slotBaseDimensions[activeEditSlot] = { x: refDims.x, y: refDims.y, z: refDims.z };
+  let obj = null;
+
+  if (activeEditSlot === "wheel") {
+    obj = createWheelMesh(parseFloat(inp.wheelDia) || 48, parseFloat(inp.wheelWidth) || 19, inp.tireType || "omni");
+  } else if (activeEditSlot === "motor") {
+    obj = createMotorMesh(inp.motorPreset || "jga25_370", "R", 60, 40, 1);
+    if (!customPartModels.motor) { obj.position.x = refDims.x / 2; if (obj.userData && obj.userData.ttBoxCenterZ) obj.position.z -= obj.userData.ttBoxCenterZ; }
+  } else {
+    obj = createElectronicModuleMesh(activeEditSlot, refDims.x, refDims.y);
+  }
+  applyUnifiedSlotTransform(obj, activeEditSlot, 1);
+  obj.userData.robocadBaked = true;   // penanda: transformasi kalibrasi sudah tertanam di file GLB ini
+  return obj;
+}
+
+function renderCalibPreview() {
+  if (!calibRenderer || !calibPivot || !calibCamera) return;
+  while (calibPivot.children.length > 0) calibPivot.remove(calibPivot.children[0]);
+  const targetObj = buildCalibTargetObject();
+  calibPivot.add(targetObj);
+
+  const refDims = getSlotReferenceDimensions(activeEditSlot);
+  if ($("chkCalibDimBox")?.checked) {
+    calibPivot.add(createDimensionBoxHelper(refDims));
+  }
+
+  const targetThreeY = refDims.alignBottom ? (refDims.z * 0.45) : 0;
+  calibCamera.position.set(
+    calibCam.radius * Math.sin(calibCam.phi) * Math.sin(calibCam.theta),
+    targetThreeY + calibCam.radius * Math.cos(calibCam.phi),
+    calibCam.radius * Math.sin(calibCam.phi) * Math.cos(calibCam.theta)
+  );
+  calibCamera.lookAt(0, targetThreeY, 0);
+  calibRenderer.render(calibScene, calibCamera);
+}
+
+function resizeCalibCanvas() {
+  const c = $("calibCanvas");
+  if (!c || !calibRenderer || !calibCamera) return;
+  const rect = c.getBoundingClientRect();
+  const w = Math.max(220, rect.width || 340);
+  const h = Math.max(200, rect.height || 260);
+  calibRenderer.setSize(w, h, false);
+  calibCamera.aspect = w / h;
+  calibCamera.updateProjectionMatrix();
+  renderCalibPreview();
+}
+
+function buildCalibSlotDropdown() {
+  const sel = $("calibSlotSelect");
+  if (!sel) return;
+  const inp = (loadedDesign && loadedDesign.inputs) || {};
+  const labels = {
+    motor: `⚙️ Dinamo (${(inp.motorPreset || "jga25_370").toUpperCase()})`,
+    wheel: `🛞 Ban & Roda (Ø${inp.wheelDia || 48}×${inp.wheelWidth || 19} mm)`,
+    battery: `🔋 Baterai (${(inp.batteryType || "liion_18650").toUpperCase()})`,
+    mcu: `🧠 MCU (${(inp.mcuPreset || "esp32_devkit").toUpperCase()})`,
+    driver: `🔌 Driver (${(inp.driverPreset || "tb6612").toUpperCase()})`,
+    reg: `⚡ Regulator (${(inp.regPreset || "mt3608").toUpperCase()})`
+  };
+  sel.innerHTML = Object.keys(labels)
+    .map(k => `<option value="${k}" ${k === activeEditSlot ? "selected" : ""}>${labels[k]}</option>`)
+    .join("");
+}
+
+function openCalibModal(slotKey = null) {
+  if (slotKey && slotTransforms[slotKey]) activeEditSlot = slotKey;
+  initCalibPreviewEngine();
+  buildCalibSlotDropdown();
+
+  const { owner, repo, branch, token } = getGitHubRepoSettings();
+  if ($("calibGhRepo")) $("calibGhRepo").value = `${owner}/${repo}`;
+  if ($("calibGhBranch")) $("calibGhBranch").value = branch;
+  if ($("calibGhToken") && token) $("calibGhToken").value = token;
+
+  syncModalTfUI();
+  $("custom3DModal").classList.add("show");
+  setTimeout(resizeCalibCanvas, 40);
+}
+
+function closeCalibModal() {
+  $("custom3DModal").classList.remove("show");
+  if (calibAnimId) {
+    cancelAnimationFrame(calibAnimId);
+    calibAnimId = null;
+  }
+}
+
+function openFloatingTfHud(slotKey = null) {
+  if (slotKey && slotTransforms[slotKey]) activeEditSlot = slotKey;
+  syncFloatingTfUI();
+  $("floatingTfHud").classList.add("show");
+  hideCompPopup();
+}
+
+function closeFloatingTfHud() {
+  $("floatingTfHud").classList.remove("show");
+}
+
+function formatDroDisplay(prop, val) {
+  const num = Number(val) || 0;
+  if (prop === "rx" || prop === "ry" || prop === "rz") return `${num}°`;
+  if (prop === "sx" || prop === "sy" || prop === "sz") return num.toFixed(2);
+  return num.toFixed(1);
+}
+
+function syncFloatingTfUI() {
+  const tf = slotTransforms[activeEditSlot] || { scale: 1, px: 0, py: 0, pz: 0, rx: 0, ry: 0, rz: 0 };
+  const cnt = getSlotInstanceCount(activeEditSlot);
+  if ($("hudTfTitle")) $("hudTfTitle").textContent = ASSET_SLOT_LABELS[activeEditSlot] || activeEditSlot;
+  if ($("hudTfCountBadge")) $("hudTfCountBadge").textContent = cnt > 1 ? `${cnt}× Kembaran` : "1× Unit";
+  if ($("hudTfScaleSlider")) $("hudTfScaleSlider").value = tf.scale;
+  if ($("hudTfScaleVal")) $("hudTfScaleVal").textContent = `${Math.round(tf.scale * 100)}%`;
+
+  [["hudTfPosX", "px"], ["hudTfPosY", "py"], ["hudTfPosZ", "pz"]].forEach(([id, prop]) => {
+    const el = $(id);
+    if (el && el.readOnly) el.value = formatDroDisplay(prop, tf[prop]);
+  });
+}
+
+function syncModalTfUI() {
+  const tf = slotTransforms[activeEditSlot] || { scale: 1, sx: 1, sy: 1, sz: 1, px: 0, py: 0, pz: 0, rx: 0, ry: 0, rz: 0 };
+  const refDims = getSlotReferenceDimensions(activeEditSlot);
+  slotBaseDimensions[activeEditSlot] = { x: refDims.x, y: refDims.y, z: refDims.z };
+  const cnt = getSlotInstanceCount(activeEditSlot);
+  const activeFile = customPartModels[activeEditSlot];
+
+  if ($("modalTfCountBadge")) $("modalTfCountBadge").textContent = cnt > 1 ? `${cnt}× Unit Ukuran Sama` : "1× Unit";
+  if ($("calibFileNameLabel")) $("calibFileNameLabel").textContent = activeFile ? activeFile.name : "Pilih File 3D...";
+  if ($("calibRefPill")) {
+    $("calibRefPill").textContent = `REF (X×Y×Z): ${refDims.x.toFixed(1)} × ${refDims.y.toFixed(1)} × ${refDims.z.toFixed(1)} mm`;
+  }
+  if ($("calibDimNote")) {
+    $("calibDimNote").innerHTML = `Kotak Biru: <b>${refDims.note}</b> • Tahan −/+ untuk geser kontinu.`;
+  }
+
+  const repoFile = `assets/${getTargetRepoAssetFilename(activeEditSlot)}`;
+  if ($("calibTargetRepoFile")) $("calibTargetRepoFile").textContent = repoFile;
+
+  const fieldMap = [
+    ["modalTfRotX", "rx"], ["modalTfRotY", "ry"], ["modalTfRotZ", "rz"],
+    ["modalTfScaleX", "sx"], ["modalTfScaleY", "sy"], ["modalTfScaleZ", "sz"],
+    ["modalTfPosX", "px"], ["modalTfPosY", "py"], ["modalTfPosZ", "pz"]
+  ];
+  fieldMap.forEach(([id, prop]) => {
+    const el = $(id);
+    if (el && el.readOnly) {
+      el.value = formatDroDisplay(prop, tf[prop] ?? (prop.startsWith("s") ? 1 : 0));
+    }
+  });
+}
+
+function selectEditSlot(slotKey) {
+  activeEditSlot = slotKey;
+  const refDims = getSlotReferenceDimensions(slotKey);
+  const maxDim = Math.max(refDims.x, refDims.y, refDims.z, 20);
+  calibCam.radius = Math.max(42, Math.min(180, maxDim * 2.15));
+  syncFloatingTfUI();
+  syncModalTfUI();
+  renderCalibPreview();
+}
+
+function setSlotTransformProp(slotKey, prop, val) {
+  if (!slotTransforms[slotKey]) return;
+  const num = Number.isFinite(val) ? val : 0;
+  if (prop === "scale") {
+    slotTransforms[slotKey].scale = Math.max(0.1, Math.min(5, num || 1));
+  } else if (prop === "sx" || prop === "sy" || prop === "sz") {
+    slotTransforms[slotKey][prop] = Math.max(0.05, Math.min(10, num || 1));
+  } else {
+    slotTransforms[slotKey][prop] = num;
+  }
+  persistCalibProfiles();
+  syncFloatingTfUI();
+  syncModalTfUI();
+  if (loadedDesign) buildRobot3D(loadedDesign);
+  if ($("custom3DModal")?.classList.contains("show")) renderCalibPreview();
+}
+
+function rotateSlotAxis(slotKey, axisProp, deltaDeg) {
+  if (!slotTransforms[slotKey]) return;
+  slotTransforms[slotKey][axisProp] = (((slotTransforms[slotKey][axisProp] || 0) + deltaDeg) % 360 + 360) % 360;
+  persistCalibProfiles();
+  syncFloatingTfUI();
+  syncModalTfUI();
+  if (loadedDesign) buildRobot3D(loadedDesign);
+  renderCalibPreview();
+}
+
+function resetSlotTransform(slotKey) {
+  if (!slotTransforms[slotKey]) return;
+  slotTransforms[slotKey] = { scale: 1, sx: 1, sy: 1, sz: 1, px: 0, py: 0, pz: 0, rx: 0, ry: 0, rz: 0 };
+  persistCalibProfiles();
+  syncFloatingTfUI();
+  syncModalTfUI();
+  if (loadedDesign) buildRobot3D(loadedDesign);
+  renderCalibPreview();
+  showToast(`↺ Transformasi ${ASSET_SLOT_LABELS[slotKey]} direset`);
+}
+
+/* ============================================================================
+   EVENT HANDLER PRESS-AND-HOLD STEPPER (−/+) & DOUBLE-TAP DRO MANUAL INPUT
+   ============================================================================ */
+let holdDelayTimer = null;
+let holdRepeatTimer = null;
+
+function stopStepperHold() {
+  if (holdDelayTimer) {
+    clearTimeout(holdDelayTimer);
+    holdDelayTimer = null;
+  }
+  if (holdRepeatTimer) {
+    clearInterval(holdRepeatTimer);
+    holdRepeatTimer = null;
+  }
+  document.querySelectorAll(".step-btn.holding").forEach(b => b.classList.remove("holding"));
+}
+
+function initStepperHoldAndDroControls() {
+  document.querySelectorAll(".step-btn[data-hold-prop]").forEach(btn => {
+    const prop = btn.dataset.holdProp;
+    const dir = parseInt(btn.dataset.holdDir, 10) || 1;
+
+    btn.addEventListener("pointerdown", e => {
+      e.preventDefault();
+      e.stopPropagation();
+      stopStepperHold();
+      btn.classList.add("holding");
+      try { btn.setPointerCapture(e.pointerId); } catch (err) {}
+
+      // Eksekusi 1 langkah langsung saat ketuk pertama
+      applyStepDelta(prop, dir);
+
+      // Jika ditahan > 0.35 detik (350 ms), jalankan kontinu real-time
+      holdDelayTimer = setTimeout(() => {
+        holdRepeatTimer = setInterval(() => {
+          applyStepDelta(prop, dir);
+        }, 55);
+      }, 350);
+    });
+
+    btn.addEventListener("pointerup", stopStepperHold);
+    btn.addEventListener("pointercancel", stopStepperHold);
+    btn.addEventListener("pointerleave", stopStepperHold);
+  });
+
+  // Mode Read-Only DRO default; Double-Tap untuk masuk mode ketik manual
+  document.querySelectorAll("input.dro-input[data-dro-prop]").forEach(inp => {
+    const prop = inp.dataset.droProp;
+    let lastTapTime = 0;
+
+    const unlockManualInput = () => {
+      if (!inp.readOnly) return;
+      const curVal = Number(slotTransforms[activeEditSlot]?.[prop]) || (prop.startsWith("s") ? 1 : 0);
+      inp.readOnly = false;
+      inp.value = String(curVal);
+      inp.focus();
+      inp.select();
+    };
+
+    const commitManualInput = () => {
+      if (inp.readOnly) return;
+      const clean = String(inp.value || "").replace(",", ".").replace(/[^0-9.-]/g, "").trim();
+      const parsed = parseFloat(clean);
+      inp.readOnly = true;
+      if (Number.isFinite(parsed)) {
+        setSlotTransformProp(activeEditSlot, prop, parsed);
+      } else {
+        syncFloatingTfUI();
+        syncModalTfUI();
+      }
+    };
+
+    inp.addEventListener("dblclick", e => {
+      e.preventDefault();
+      unlockManualInput();
+    });
+
+    inp.addEventListener("pointerup", e => {
+      if (!inp.readOnly) return;
+      const now = Date.now();
+      if (now - lastTapTime < 340) {
+        e.preventDefault();
+        unlockManualInput();
+      }
+      lastTapTime = now;
+    });
+
+    inp.addEventListener("keydown", e => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        inp.blur();
+      } else if (e.key === "Escape") {
+        inp.readOnly = true;
+        syncFloatingTfUI();
+        syncModalTfUI();
+      }
+    });
+
+    inp.addEventListener("blur", commitManualInput);
+  });
+}
+
+window.addEventListener("pointerup", stopStepperHold);
+window.addEventListener("pointercancel", stopStepperHold);
+
+function exportCalibrationJSON() {
+  const blob = new Blob(
+    [JSON.stringify({ app: "RoboCAD_3D_Calibration", coordSystem: "X_axis_Y_depth_Z_height", profiles: slotTransforms }, null, 2)],
+    { type: "application/json" }
+  );
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "robocad_3d_calibration.json";
+  a.click();
+  showToast("📤 Profil kalibrasi 3D diekspor ke JSON!");
+}
+
+function importCalibrationJSON(event) {
+  const f = event.target.files && event.target.files[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = e => {
+    try {
+      const data = JSON.parse(e.target.result);
+      const prof = data.profiles || data;
+      Object.keys(slotTransforms).forEach(k => {
+        if (prof[k]) slotTransforms[k] = { ...slotTransforms[k], ...prof[k] };
+      });
+      persistCalibProfiles();
+      syncModalTfUI();
+      syncFloatingTfUI();
+      if (loadedDesign) buildRobot3D(loadedDesign);
+      renderCalibPreview();
+      showToast("📂 Profil kalibrasi 3D berhasil dimuat!");
+    } catch (err) {
+      showToast("⚠️ File JSON kalibrasi tidak valid.");
+    }
+    event.target.value = "";
+  };
+  r.readAsText(f);
+}
+
+/* ============================================================================
+   EKSPOR GLB TERKALIBRASI & DIRECT PUSH KE GITHUB REPOSITORY
+   ============================================================================ */
+function exportCalibratedGroupToGLBBuffer(callback) {
+  const targetObj = buildCalibTargetObject();
+  const exporter = new THREE.GLTFExporter();
+  exporter.parse(targetObj, glbBuffer => { callback(glbBuffer); }, { binary: true });
+}
+
+function finalizeBakedExport(slotKey, fileName, buf) {
+  if (!slotTransforms[slotKey]) return;
+  parseGLTFArrayBuffer(buf, fileName, slotKey, () => {});   // memuat ulang hasil ekspor -> baked + reset profil otomatis
+}
+
+function downloadCalibratedGLB() {
+  const fileName = getTargetRepoAssetFilename(activeEditSlot);
+  exportCalibratedGroupToGLBBuffer(buf => {
+    const blob = new Blob([buf], { type: "model/gltf-binary" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = fileName;
+    a.click();
+    showToast(`💾 File ${fileName} berhasil diunduh!`);
+    finalizeBakedExport(activeEditSlot, fileName, buf);
+  });
+}
+
+async function pushCalibratedAssetToGitHub() {
+  const repoRaw = ($("calibGhRepo")?.value || "").trim();
+  const branch = ($("calibGhBranch")?.value || "main").trim() || "main";
+  const token = ($("calibGhToken")?.value || "").trim();
+  if (!repoRaw.includes("/") || !token) {
+    showToast("⚠️ Isi Repository (owner/repo) dan GitHub Token terlebih dahulu.");
+    return;
+  }
+  const [owner, repo] = repoRaw.split("/");
+  try {
+    const prev = JSON.parse(localStorage.getItem(STORAGE_CLOUD_CFG_KEY) || "{}");
+    localStorage.setItem(STORAGE_CLOUD_CFG_KEY, JSON.stringify({ ...prev, owner, repo, branch, token }));
+  } catch (e) {}
+
+  const fileName = getTargetRepoAssetFilename(activeEditSlot);
+  const pushedSlot = activeEditSlot;
+  const filePath = `assets/${fileName}`;
+  const btn = $("btnPushGlbGitHub");
+  if (btn) { btn.disabled = true; btn.textContent = "⏳ Mengunggah..."; }
+
+  exportCalibratedGroupToGLBBuffer(async buf => {
+    try {
+      const bytes = new Uint8Array(buf);
+      let bin = "";
+      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      const base64Content = btoa(bin);
+
+      const apiUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${filePath}`;
+      const headers = {
+        "Accept": "application/vnd.github+json",
+        "Authorization": `Bearer ${token}`,
+        "Content-Type": "application/json"
+      };
+
+      let sha = null;
+      const checkRes = await fetch(`${apiUrl}?ref=${encodeURIComponent(branch)}`, { headers });
+      if (checkRes.ok) {
+        const ex = await checkRes.json();
+        if (ex && ex.sha) sha = ex.sha;
+      }
+
+      const body = { message: `Upload calibrated 3D asset: ${filePath}`, content: base64Content, branch };
+      if (sha) body.sha = sha;
+
+      const putRes = await fetch(apiUrl, { method: "PUT", headers, body: JSON.stringify(body) });
+      if (!putRes.ok) throw new Error(`HTTP ${putRes.status}`);
+
+      showToast(`🚀 Sukses push ${filePath} ke GitHub!`);
+      finalizeBakedExport(pushedSlot, fileName, buf);
+      await fetchGitHubAssetsList(false);
+    } catch (err) {
+      showToast(`⚠️ Gagal push ke GitHub: ${err.message}`);
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = "🚀 Push GLB ke GitHub"; }
+    }
+  });
+}
+
+function triggerCustom3DUpload(slotKey) {
+  activeUploadSlot = slotKey || activeEditSlot;
+  $("custom3DPartInput").click();
+}
+
+async function handleCustom3DPartUpload(event) {
+  const file = event.target.files && event.target.files[0];
+  const slotKey = activeUploadSlot || activeEditSlot;
+  if (!file || !slotKey) return;
+  const ext = file.name.split(".").pop().toLowerCase();
+
+  try {
+    const buf = await file.arrayBuffer();
+    if (ext === "glb" || ext === "gltf") {
+      parseGLTFArrayBuffer(buf, file.name, slotKey, ok => {
+        if (ok) showToast(`✅ ${file.name} berhasil dipasang ke ${ASSET_SLOT_LABELS[slotKey]}!`);
+      });
+    } else if (ext === "step" || ext === "stp") {
+      showToast("⏳ Mengonversi file STEP ke mesh 3D...");
+      if (!occtInstancePromise && typeof occtimportjs === "function") {
+        occtInstancePromise = occtimportjs();
+      }
+      const occt = await occtInstancePromise;
+      const stepBytes = new Uint8Array(buf);
+      let res;
+      try { res = occt.ReadStepFile(stepBytes); } catch (e1) { res = occt.ReadStepFile(stepBytes, null); }
+      if (!res || !res.success || !Array.isArray(res.meshes) || !res.meshes.length) {
+        throw new Error("Mesh kosong atau format STEP tidak didukung.");
+      }
+
+      const grp = new THREE.Group();
+      res.meshes.forEach(m => {
+        if (!m.attributes || !m.attributes.position) return;
+        const g = new THREE.BufferGeometry();
+        g.setAttribute("position", new THREE.Float32BufferAttribute(m.attributes.position.array, 3));
+        if (m.attributes.normal) g.setAttribute("normal", new THREE.Float32BufferAttribute(m.attributes.normal.array, 3));
+        if (m.index) g.setIndex(new THREE.BufferAttribute(new Uint32Array(m.index.array), 1));
+        if (!m.attributes.normal) g.computeVertexNormals();
+        const col = m.color ? new THREE.Color(m.color[0], m.color[1], m.color[2]) : new THREE.Color(0x94a3b8);
+        grp.add(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: col, roughness: 0.4, metalness: 0.5 })));
+      });
+
+      const box = new THREE.Box3().setFromObject(grp);
+      const size = new THREE.Vector3(), center = new THREE.Vector3();
+      box.getSize(size);
+      box.getCenter(center);
+      customPartModels[slotKey] = {
+        name: file.name,
+        template: grp,
+        rawSize: size,
+        rawCenter: center,
+        rawMinY: box.min.y
+      };
+
+      if (loadedDesign) buildRobot3D(loadedDesign);
+      syncModalTfUI();
+      renderCalibPreview();
+      showToast(`✅ STEP ${file.name} berhasil dipasang!`);
+    }
+  } catch (err) {
+    console.error("Error memuat 3D:", err);
+    showToast(`⚠️ Gagal memuat 3D: ${err && err.message ? err.message : "Format tidak valid"}`);
+  } finally {
+    event.target.value = "";
+  }
+}
+
+/* ============================================================================
+   SCREENSHOT, EXPORT STL, CLOUD DESIGNS & SIKLUS ANIMASI
+   ============================================================================ */
+function captureScreenshot() {
+  renderer.render(scene, camera);
+  const a = document.createElement("a");
+  a.href = canvas.toDataURL("image/png");
+  a.download = `${(loadedDesign?.name || "RoboCAD_3D").replace(/[^a-zA-Z0-9_-]/g, "_")}.png`;
+  a.click();
+  showToast("📸 Screenshot 3D disimpan!");
+}
+
+function isActuallyVisible(obj) {
+  for (let o = obj; o; o = o.parent) { if (o.visible === false) return false; if (o === robotGroup) break; }
+  return true;
+}
+
+function exportAssemblySTL() {
+  let stl = "solid RoboCAD_Assembly\n";
+  const vA = new THREE.Vector3(), vB = new THREE.Vector3(), vC = new THREE.Vector3(), n = new THREE.Vector3();
+
+  robotGroup.updateMatrixWorld(true);
+  robotGroup.traverse(obj => {
+    if (!obj.isMesh || !isActuallyVisible(obj) || !obj.geometry) return;
+    const pos = obj.geometry.attributes.position;
+    if (!pos) return;
+    const idx = obj.geometry.index;
+    const triCount = idx ? idx.count / 3 : pos.count / 3;
+    for (let i = 0; i < triCount; i++) {
+      const i0 = idx ? idx.getX(i * 3) : i * 3;
+      const i1 = idx ? idx.getX(i * 3 + 1) : i * 3 + 1;
+      const i2 = idx ? idx.getX(i * 3 + 2) : i * 3 + 2;
+      vA.fromBufferAttribute(pos, i0).applyMatrix4(obj.matrixWorld);
+      vB.fromBufferAttribute(pos, i1).applyMatrix4(obj.matrixWorld);
+      vC.fromBufferAttribute(pos, i2).applyMatrix4(obj.matrixWorld);
+      n.subVectors(vB, vA).cross(vC.clone().sub(vA)).normalize();
+      stl += `facet normal ${n.x} ${n.y} ${n.z}\n  outer loop\n    vertex ${vA.x} ${vA.y} ${vA.z}\n    vertex ${vB.x} ${vB.y} ${vB.z}\n    vertex ${vC.x} ${vC.y} ${vC.z}\n  endloop\nendfacet\n`;
+    }
+  });
+  stl += "endsolid RoboCAD_Assembly\n";
+
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([stl], { type: "application/sla" }));
+  a.download = `${(loadedDesign?.name || "RoboCAD_3D").replace(/[^a-zA-Z0-9_-]/g, "_")}.stl`;
+  a.click();
+  showToast("📦 File 3D STL berhasil diekspor!");
+}
+
+async function reloadFromLocalStorage() {
+  try {
+    const raw = localStorage.getItem(STORAGE_LAST_KEY);
+    if (raw) {
+      buildRobot3D(JSON.parse(raw));
+      showToast("🔄 Model 3D disinkronkan dengan Editor 2D.");
+      await autoSyncAllAssetsFromDatabase(false);
+      return;
+    }
+  } catch (e) {}
+  buildRobot3D({ name: "Soccer_Bot_4WD_Demo", inputs: {} });
+  await autoSyncAllAssetsFromDatabase(false);
+}
+
+function handleImport3DJson(event) {
+  const f = event.target.files && event.target.files[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = async e => {
+    try {
+      buildRobot3D(JSON.parse(e.target.result));
+      showToast(`📂 Desain "${f.name}" dimuat!`);
+      await autoSyncAllAssetsFromDatabase(false);
+    } catch (err) {
+      showToast("⚠️ Gagal membaca JSON.");
+    }
+    event.target.value = "";
+  };
+  r.readAsText(f);
+}
+
+function openCloudModal3D() {
+  const { owner, repo } = getGitHubRepoSettings();
+  $("ghOwner3D").value = owner;
+  $("ghRepo3D").value = repo;
+  $("cloudModal3D").classList.add("show");
+}
+
+function closeCloudModal3D() {
+  $("cloudModal3D").classList.remove("show");
+}
+
+async function fetchCloudDesigns3D() {
+  const owner = $("ghOwner3D").value.trim(), repo = $("ghRepo3D").value.trim();
+  if (!owner || !repo) return;
+  const listEl = $("cloudList3D");
+  listEl.innerHTML = `<div class="spec-box">⏳ Memuat folder Save/...</div>`;
+  try {
+    const res = await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/Save`);
+    const items = await res.json();
+    const files = (Array.isArray(items) ? items : []).filter(it => it.name.endsWith(".json"));
+    listEl.innerHTML = files.length
+      ? files.map(f => `<div class="saved-item"><span>☁️ ${f.name}</span><button type="button" class="hdr-btn primary" onclick="loadCloud3DFile('${f.download_url}')">Buka</button></div>`).join("")
+      : `<div class="spec-box">Folder Save/ kosong.</div>`;
+  } catch (err) {
+    listEl.innerHTML = `<div class="spec-box">⚠️ Gagal mengakses GitHub.</div>`;
+  }
+}
+
+async function loadCloud3DFile(url) {
+  try {
+    const res = await fetch(url);
+    buildRobot3D(await res.json());
+    closeCloudModal3D();
+    showToast("☁️ Desain Cloud berhasil dimuat!");
+    await autoSyncAllAssetsFromDatabase(false);
+  } catch (err) {
+    showToast("⚠️ Gagal memuat desain.");
+  }
+}
+
+function showToast(msg) {
+  const t = $("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(t._tm);
+  t._tm = setTimeout(() => t.classList.remove("show"), 2600);
+}
+
+function onResize3D() {
+  const w = container.clientWidth || window.innerWidth,
+        h = container.clientHeight || (window.innerHeight - 48);
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  if ($("custom3DModal")?.classList.contains("show")) resizeCalibCanvas();
+}
+window.addEventListener("resize", onResize3D);
+
+function animate3D() {
+  requestAnimationFrame(animate3D);
+  if (opts.spin) {
+    camState.theta += 0.005;
+    updateCameraTransform();
+  }
+  renderer.render(scene, camera);
+}
+
+initStepperHoldAndDroControls();
+setStepPreset("normal");
+onResize3D();
+reloadFromLocalStorage();
+animate3D();
+</script>
+</body>
+</html>
