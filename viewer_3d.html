@@ -810,11 +810,14 @@ body.sim-full .sim-bar{display:flex}
 @media (max-width:440px){.sim-bar{gap:5px;padding:0 8px}.sim-bar button{padding:0 6px}}
 @media (max-width:400px){.sim-gauge{display:none}}
 @media (max-width:340px){.sim-spd{min-width:50px}.sim-spd b{font-size:14px}.sim-spd span{display:none}}
-.sim-dpad{position:absolute;right:16px;bottom:16px;width:156px;height:156px;display:none;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:4px;z-index:36;touch-action:none;-webkit-user-select:none;user-select:none;padding:4px;border-radius:50%}
-.sim-dpad.show{display:grid}
-.sim-dpad span{display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;color:rgba(255,255,255,.62);background:rgba(15,23,42,.16);border:1.5px solid rgba(255,255,255,.28);border-radius:14px;pointer-events:none;transition:background .06s,border-color .06s}
-.sim-dpad span.on{background:rgba(56,189,248,.5);border-color:rgba(56,189,248,.95);color:#fff}
-.sim-dpad span.c{border-radius:50%;font-size:11px;color:rgba(255,255,255,.4)}
+.sim-dpad{position:absolute;left:0;right:0;bottom:16px;padding:0 16px;display:none;flex-direction:row;justify-content:space-between;align-items:flex-end;z-index:36;pointer-events:none}
+.sim-dpad.show{display:flex}
+.sim-dpad.swap{flex-direction:row-reverse}
+.sim-pad{display:grid;gap:4px;padding:4px;touch-action:none;-webkit-user-select:none;user-select:none;pointer-events:auto}
+.sim-pad.fb{grid-template-columns:1fr;grid-template-rows:1fr 1fr;width:78px;height:156px}
+.sim-pad.lr{grid-template-columns:1fr 1fr;grid-template-rows:1fr;width:156px;height:78px}
+.sim-pad span{display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800;color:rgba(255,255,255,.62);background:rgba(15,23,42,.16);border:1.5px solid rgba(255,255,255,.28);border-radius:16px;pointer-events:none;transition:background .06s,border-color .06s}
+.sim-pad span.on{background:rgba(56,189,248,.5);border-color:rgba(56,189,248,.95);color:#fff}
 body.sim-full header,body.sim-full .floating-top-bar,body.sim-full .floating-tf-hud,body.sim-full .cam-capsule-wrap,body.sim-full .comp-popup,body.sim-full .bottom-hud{display:none!important}
 body.sim-full .viewport-wrap{height:100vh;height:100dvh}
 </style>
@@ -920,9 +923,8 @@ body.sim-full .viewport-wrap{height:100vh;height:100dvh}
   </div>
 
   <div class="sim-dpad" id="simDpad">
-    <span data-c="0,0">↖</span><span data-c="1,0">▲</span><span data-c="2,0">↗</span>
-    <span data-c="0,1">◀</span><span class="c" data-c="1,1">●</span><span data-c="2,1">▶</span>
-    <span data-c="0,2">↙</span><span data-c="1,2">▼</span><span data-c="2,2">↘</span>
+    <div class="sim-pad fb" id="simPadFB" aria-label="Maju / Mundur"><span data-k="up">▲</span><span data-k="down">▼</span></div>
+    <div class="sim-pad lr" id="simPadLR" aria-label="Kiri / Kanan"><span data-k="left">◀</span><span data-k="right">▶</span></div>
   </div>
 
   <div class="sim-bar" id="simBar">
@@ -946,7 +948,7 @@ body.sim-full .viewport-wrap{height:100vh;height:100dvh}
     <button type="button" class="zm" onclick="zoomCamera(0.84)" title="Zoom in">＋</button>
     <button type="button" class="zm" onclick="zoomCamera(1.19)" title="Zoom out">－</button>
     <button type="button" onclick="simFitView()" title="Fit ke lapangan">⤢</button>
-    <span id="simBtns"><button type="button" data-k="brake">REM</button><button type="button" data-k="reset">↺</button></span>
+    <span id="simBtns"><button type="button" data-k="brake">REM</button><button type="button" data-k="swap" title="Tukar posisi pad Maju/Mundur dan Kiri/Kanan">⇄</button><button type="button" data-k="reset">↺</button></span>
     <button type="button" class="sim-x" onclick="toggleSimulator(false)" title="Keluar simulator (Esc)">✕</button>
   </div>
 
@@ -4036,6 +4038,14 @@ function simStep(dt) {
   simUpdateHud(v, om, deg, vmax);
   $("simMsg").textContent = SIM.msg;
 }
+function simSwapPads() {
+  const d = $("simDpad"); if (!d) return;
+  const on = d.classList.toggle("swap");
+  SIM.pad.up = SIM.pad.down = SIM.pad.left = SIM.pad.right = false;
+  d.querySelectorAll("span").forEach(c => c.classList.remove("on"));
+  try { localStorage.setItem("robocad3d_padswap_v1", on ? "1" : "0"); } catch (_) {}
+  if (typeof showToast === "function") showToast(on ? "Pad ditukar: Kiri/Kanan di kiri, Maju/Mundur di kanan" : "Pad: Maju/Mundur di kiri, Kiri/Kanan di kanan");
+}
 function toggleSimulator(force) {
   const on = typeof force === "boolean" ? force : !SIM.on;
   if (on === SIM.on) return;
@@ -4076,29 +4086,27 @@ window.addEventListener("gamepaddisconnected", () => { try { SIM.gpOn = [...navi
   window.addEventListener("blur", () => Object.keys(SIM.keys).forEach(k => { SIM.keys[k] = false; }));
   document.querySelectorAll("#simBtns button").forEach(btn => {
     const k = btn.dataset.k;
-    const down = e => { e.preventDefault(); if (k === "reset") { simResetPose(); return; } SIM.pad.brake = true; btn.classList.add("on"); try { btn.setPointerCapture(e.pointerId); } catch (_) {} };
-    const up = () => { if (k !== "reset") SIM.pad.brake = false; btn.classList.remove("on"); };
+    const down = e => { e.preventDefault(); if (k === "reset") { simResetPose(); return; } if (k === "swap") { simSwapPads(); return; } SIM.pad.brake = true; btn.classList.add("on"); try { btn.setPointerCapture(e.pointerId); } catch (_) {} };
+    const up = () => { if (k !== "reset" && k !== "swap") SIM.pad.brake = false; btn.classList.remove("on"); };
     btn.addEventListener("pointerdown", down);
     btn.addEventListener("pointerup", up); btn.addEventListener("pointercancel", up); btn.addEventListener("pointerleave", up);
   });
-  // D-Pad transparan 8 arah: tekan/geser jari di atas pad, diagonal = dua arah sekaligus
-  const dpad = document.getElementById("simDpad"), cells = [...dpad.querySelectorAll("span")];
-  let dpId = null;
-  const setDir = e => {
-    const r = dpad.getBoundingClientRect(), ax = (e.clientX - (r.left + r.width / 2)) / (r.width / 2), ay = (e.clientY - (r.top + r.height / 2)) / (r.height / 2);
-    const P = SIM.pad, TH = 0.3;
-    P.up = ay < -TH; P.down = ay > TH; P.left = ax < -TH; P.right = ax > TH;
-    const col = P.left ? 0 : (P.right ? 2 : 1), row = P.up ? 0 : (P.down ? 2 : 1), key = col + "," + row;
-    cells.forEach(c => c.classList.toggle("on", c.dataset.c === key && key !== "1,1"));
+  // Dua pad transparan terpisah (dua ibu jari): Maju/Mundur dan Kiri/Kanan. Posisi keduanya bisa ditukar (⇄).
+  const makePad = (el, onDir) => {
+    const cells = [...el.querySelectorAll("span")]; let pid = null;
+    const set = e => {
+      const r = el.getBoundingClientRect();
+      const key = onDir((e.clientX - (r.left + r.width / 2)) / (r.width / 2), (e.clientY - (r.top + r.height / 2)) / (r.height / 2));
+      cells.forEach(c => c.classList.toggle("on", c.dataset.k === key));
+    };
+    const end = e => { if (e.pointerId !== pid) return; pid = null; onDir(null, null); cells.forEach(c => c.classList.remove("on")); };
+    el.addEventListener("pointerdown", e => { if (!SIM.on || pid !== null) return; e.preventDefault(); pid = e.pointerId; try { el.setPointerCapture(e.pointerId); } catch (_) {} set(e); });
+    el.addEventListener("pointermove", e => { if (e.pointerId === pid) set(e); });
+    el.addEventListener("pointerup", end); el.addEventListener("pointercancel", end); el.addEventListener("lostpointercapture", end);
   };
-  const dpEnd = e => {
-    if (e.pointerId !== dpId) return;
-    dpId = null; SIM.pad.up = SIM.pad.down = SIM.pad.left = SIM.pad.right = false;
-    cells.forEach(c => c.classList.remove("on"));
-  };
-  dpad.addEventListener("pointerdown", e => { if (!SIM.on || dpId !== null) return; e.preventDefault(); dpId = e.pointerId; try { dpad.setPointerCapture(e.pointerId); } catch (_) {} setDir(e); });
-  dpad.addEventListener("pointermove", e => { if (e.pointerId === dpId) setDir(e); });
-  dpad.addEventListener("pointerup", dpEnd); dpad.addEventListener("pointercancel", dpEnd); dpad.addEventListener("lostpointercapture", dpEnd);
+  makePad(document.getElementById("simPadFB"), (ax, ay) => { const P = SIM.pad; if (ax === null) { P.up = P.down = false; return null; } P.up = ay < 0; P.down = !P.up; return P.up ? "up" : "down"; });
+  makePad(document.getElementById("simPadLR"), (ax, ay) => { const P = SIM.pad; if (ax === null) { P.left = P.right = false; return null; } P.left = ax < 0; P.right = !P.left; return P.left ? "left" : "right"; });
+  try { if (localStorage.getItem("robocad3d_padswap_v1") === "1") document.getElementById("simDpad").classList.add("swap"); } catch (_) {}
 })();
 
 function animate3D() {
