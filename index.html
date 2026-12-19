@@ -4608,7 +4608,8 @@ function getMotorWallBracketPlan() {
         holes: sp.bolts.map(b => ({ y: mb.ay + b.dy * Math.cos(rot) - b.dz * Math.sin(rot), h: hAxle + b.dy * Math.sin(rot) + b.dz * Math.cos(rot) })) });
     } else if (form === "tt_vertikal") {
       const base = state.ttVertBase === "tab" ? C.tabEndFromAxle : C.bodyEndFromAxle, hb = base + C.boltFromAxle;
-      plans.push({ side: mb.side, sign, ay: mb.ay, d, holes: [{ y: mb.ay - C.boltSpan / 2, h: hb }, { y: mb.ay + C.boltSpan / 2, h: hb }], axle: { y: mb.ay, h: base } });
+      plans.push({ side: mb.side, sign, ay: mb.ay, d, holes: [{ y: mb.ay - C.boltSpan / 2, h: hb }, { y: mb.ay + C.boltSpan / 2, h: hb }], axle: { y: mb.ay, h: base },
+        inner: { faceAbs: Math.min(Math.abs(mb.xMin), Math.abs(mb.xMax)) } });   // dinding pasangan di muka dalam gearbox (baut diapit dua dinding)
     } else {
       if (form === "tt_siku") {   // TT siku: dua baut 8,65 mm dari as ke arah ujung gearbox (11,15 mm dari as), 2,5 mm dari tepi, rumah gearbox lebar 22,8 mm (gambar dimensi TT siku)
         const by = mb.ay + fd * 8.65, eb = 2.5;
@@ -4651,8 +4652,8 @@ function motorWallInboardShift(sign, ay, innerAbs) {
 }
 
 function getMotorWallBracketHoles() {
-  const bySeg = new Map(), missing = [], plans = getMotorWallBracketPlan();
-  if (!plans.length) return { bySeg, missing };
+  const bySeg = new Map(), missing = [], missingInner = [], plans = getMotorWallBracketPlan();
+  if (!plans.length) return { bySeg, missing, missingInner };
   const innerX = geom.hw - geom.wellWidth;
   plans.forEach(pl => {
     const wantX = pl.sign * innerX; let best = null;
@@ -4677,7 +4678,33 @@ function getMotorWallBracketHoles() {
     list.push({ kind: "as", s: best.sOf(pl.axle.y), h: pl.axle.h, d: pl.axleD || (TT_WALL_BRACKET.axleBossD + wallAxleClearance()), side: pl.side });
     bySeg.set(key, list);
   });
-  return { bySeg, missing };
+  // Dinding sisi dalam (TT Vertikal): baut gearbox menembus dua dinding — sisi ban DAN muka dalam gearbox (sisi pusat sasis).
+  plans.forEach(pl => {
+    if (!pl.inner) return;
+    let best = null;
+    verticalWalls.forEach(w => {
+      if (w.visible === false || !Array.isArray(w.points)) return;
+      const thick = parseFloat(w.thickness) || state.wallThickness || 3;
+      const wantX = pl.sign * (pl.inner.faceAbs - thick / 2);              // dinding menempel di muka dalam gearbox
+      for (let i = 0; i < w.points.length - 1; i++) {
+        const p0 = w.points[i], p1 = w.points[i + 1], len = Math.hypot(p1.x - p0.x, p1.y - p0.y);
+        if (len < 2) continue;
+        const shift = wallAlignShift(wallSegAlign(w, i), thick);
+        const ux = (p1.x - p0.x) / len, uy = (p1.y - p0.y) / len;
+        if (Math.abs(ux) > 0.2) continue;
+        const c0 = { x: p0.x - uy * shift, y: p0.y + ux * shift }, dxw = Math.abs(c0.x - wantX);
+        const sOf = y => (wantX - c0.x) * ux + (y - c0.y) * uy, sa = sOf(pl.axle.y);
+        if (dxw > 6 || sa < 0 || sa > len) continue;
+        if (!best || dxw < best.dxw) best = { w, i, dxw, sOf };
+      }
+    });
+    if (!best) { missingInner.push(pl.side); return; }
+    const key = `${best.w.id}:${best.i}`, list = bySeg.get(key) || [], tagSide = pl.side + " (sisi dalam)";
+    pl.holes.forEach(h => list.push({ kind: "baut", s: best.sOf(h.y), h: h.h, d: pl.d, side: tagSide }));
+    list.push({ kind: "as", s: best.sOf(pl.axle.y), h: pl.axle.h, d: pl.axleD || (TT_WALL_BRACKET.axleBossD + wallAxleClearance()), side: tagSide });
+    bySeg.set(key, list);
+  });
+  return { bySeg, missing, missingInner };
 }
 
 function getWallBoltHeights(wallH) {
@@ -4942,6 +4969,7 @@ function runDesignAudit() {
       const info = getMotorWallBracketHoles();
       buildWall2DCuttingParts();   // mengisi wallBracketWarnings
       if (info.missing.length) msgs.push(`Dinamo sisi ${[...new Set(info.missing)].join("/")} belum punya dinding vertikal bracket di tepi dalam coakan (sejajar sumbu Y, dekat as).`);
+      if (info.missingInner && info.missingInner.length) msgs.push(`Gearbox TT Vertikal sisi ${[...new Set(info.missingInner)].join("/")} belum punya dinding pasangan di muka dalam gearbox (sejajar sumbu Y, menempel gearbox, toleransi ±6 mm) — baut belum diapit dua dinding.`);
       const need = Math.max(0, ...wallBracketWarnings.map(w => w.needH || 0));
       if (need > 0) {
         msgs.push(`Dinding terlalu rendah untuk lubang bracket motor (butuh ≥ ${need} mm).`);
