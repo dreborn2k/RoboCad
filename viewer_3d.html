@@ -885,11 +885,16 @@ body.sim-full .viewport-wrap{height:100vh;height:100dvh}
           <button type="button" class="drop-item" onclick="setChassisMaterial('carbon')"><span>🖤 Carbon Fiber 3K</span></button>
           <button type="button" class="drop-item" onclick="setChassisMaterial('fr4')"><span>🟩 FR4 PCB Matte</span></button>
           <button type="button" class="drop-item" onclick="setChassisMaterial('alu')"><span>⚙️ Aluminium Brushed</span></button>
+          <button type="button" class="drop-item" onclick="setChassisMaterial('solid')"><span>🟦 Warna Solid (opaque, matte)</span></button>
+          <div class="drop-item" onclick="event.stopPropagation()" style="cursor:default;height:30px;"><span style="font-weight:500;color:var(--text-muted);">&nbsp;&nbsp;↳ Warna solid sasis</span><input type="color" id="solidChassisPick" value="#0ea5e9" title="Warna solid plat sasis" oninput="setSolidHex('chassis', this.value)" style="width:30px;height:20px;padding:0;border:0;background:none;cursor:pointer;"></div>
           <div class="drop-sep"></div>
           <div class="drop-sec-title">Warna Dinding Vertikal</div>
           <button type="button" class="drop-item" onclick="setWallColorMode3D('sync')"><span>🔗 Ikuti Warna Editor 2D</span></button>
           <button type="button" class="drop-item" onclick="setWallColorMode3D('acrylic_clear')"><span>🧊 Akrilik Bening (Clear)</span></button>
           <button type="button" class="drop-item" onclick="setWallColorMode3D('custom')"><span>🎨 Warna Kustom (#10b981)</span></button>
+          <button type="button" class="drop-item" onclick="setWallColorMode3D('solid_sync')"><span>🟩 Solid — ikut warna 2D (opaque)</span></button>
+          <button type="button" class="drop-item" onclick="setWallColorMode3D('solid')"><span>🟦 Solid — warna pilihan</span></button>
+          <div class="drop-item" onclick="event.stopPropagation()" style="cursor:default;height:30px;"><span style="font-weight:500;color:var(--text-muted);">&nbsp;&nbsp;↳ Warna solid dinding</span><input type="color" id="solidWallPick" value="#10b981" title="Warna solid dinding" oninput="setSolidHex('wall', this.value)" style="width:30px;height:20px;padding:0;border:0;background:none;cursor:pointer;"></div>
         </div>
       </div>
 
@@ -1309,6 +1314,8 @@ let currentMatKey = "acrylic",
     customAcrylicHex = "#0ea5e9",
     wallColorMode = "sync",
     customWallHex3D = "#10b981",
+    solidChassisHex = "#0ea5e9",
+    solidWallHex = "#10b981",
     wallTranslucent3D = true,
     explodeDist = 0,
     loadedDesign = null;
@@ -1517,6 +1524,9 @@ function addWireframeOverlay(mesh, colorHex = 0x38bdf8, opacity = 0.35) {
 }
 
 function getChassisMaterial3D(matKey) {
+  if (matKey === "solid") {
+    return new THREE.MeshStandardMaterial({ color: new THREE.Color(solidChassisHex), roughness: 0.82, metalness: 0 });
+  }
   if (matKey === "carbon") {
     return new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.48, metalness: 0.35 });
   }
@@ -1954,6 +1964,10 @@ function intersectLines2D3D(pA, dA, pB, dB) {
   return { x: pA.x + dA.x * t, y: pA.y + dA.y * t };
 }
 
+function wallSegAlign3D(w, i) {
+  const a = w && Array.isArray(w.segAlign) ? w.segAlign[i] : null;
+  return (a === "left" || a === "right" || a === "center") ? a : ((w && (w.align === "left" || w.align === "right")) ? w.align : "center");
+}
 function computeWallCornerJoints3D(walls, defaultCornerJoint = "tslot_corner") {
   const segs = [];
   (walls || []).forEach((w, wIdx) => {
@@ -1961,10 +1975,10 @@ function computeWallCornerJoints3D(walls, defaultCornerJoint = "tslot_corner") {
     const thick = parseFloat(w.thickness) || 3;
     const clear = parseFloat(w.clearance) || 0.2;
     const wallH = parseFloat(w.height) || 25;
-    const align = w.align || "center";
     const cType = w.cornerJoint || defaultCornerJoint;
 
     for (let i = 0; i < w.points.length - 1; i++) {
+      const align = wallSegAlign3D(w, i);
       const p0 = w.points[i], p1 = w.points[i + 1];
       const dx = p1.x - p0.x, dy = p1.y - p0.y, len = Math.hypot(dx, dy);
       if (len < 4) continue;
@@ -2052,10 +2066,12 @@ function buildVerticalWalls3D(walls, deckTopZ, deckThick, explodeOffset) {
     const clear = parseFloat(w.clearance) || 0.2;
     const wallH = parseFloat(w.height) || 25;
     const jType = w.jointType || "tslot";
-    const align = w.align || "center";
-    const wallColorHex = wallColorMode === "custom"
-      ? customWallHex3D
-      : (wallColorMode === "acrylic_clear" ? "#bae6fd" : (w.color || "#10b981"));
+    const wallColorHex = wallColorMode === "solid"
+      ? solidWallHex
+      : (wallColorMode === "custom"
+        ? customWallHex3D
+        : (wallColorMode === "acrylic_clear" ? "#bae6fd" : (w.color || "#10b981")));
+    const isSolidWall = wallColorMode === "solid" || wallColorMode === "solid_sync";
     const isClearMode = wallColorMode === "acrylic_clear" || (wallColorMode === "sync" && wallTranslucent3D);
 
     const wallMat = isClearMode
@@ -2069,11 +2085,12 @@ function buildVerticalWalls3D(walls, deckTopZ, deckThick, explodeOffset) {
         })
       : new THREE.MeshStandardMaterial({
           color: new THREE.Color(wallColorHex),
-          roughness: 0.35,
-          metalness: 0.12
+          roughness: isSolidWall ? 0.82 : 0.35,
+          metalness: isSolidWall ? 0 : 0.12
         });
 
     for (let i = 0; i < w.points.length - 1; i++) {
+      const align = wallSegAlign3D(w, i);
       const p0 = w.points[i], p1 = w.points[i + 1];
       const dx = p1.x - p0.x, dy = p1.y - p0.y, rawLen = Math.hypot(dx, dy);
       if (rawLen < 2) continue;
@@ -2377,14 +2394,41 @@ function toggleQuickExplode() {
   setExplodeDistance(explodeDist > 0 ? 0 : 24);
 }
 
+function saveSolidPrefs3D() {
+  try { localStorage.setItem("robocad3d_solid_v1", JSON.stringify({ mat: currentMatKey, wall: wallColorMode, ch: solidChassisHex, wh: solidWallHex })); } catch (e) {}
+}
+function loadSolidPrefs3D() {
+  try {
+    const o = JSON.parse(localStorage.getItem("robocad3d_solid_v1") || "null");
+    if (!o) return;
+    if (/^#[0-9a-f]{6}$/i.test(o.ch || "")) solidChassisHex = o.ch;
+    if (/^#[0-9a-f]{6}$/i.test(o.wh || "")) solidWallHex = o.wh;
+    if (o.mat === "solid") currentMatKey = "solid";
+    if (o.wall === "solid" || o.wall === "solid_sync") wallColorMode = o.wall;
+  } catch (e) {}
+  const a = document.getElementById("solidChassisPick"), b = document.getElementById("solidWallPick");
+  if (a) a.value = solidChassisHex; if (b) b.value = solidWallHex;
+}
+loadSolidPrefs3D();
+let solidRebuildT = 0;
+function setSolidHex(which, hex) {
+  if (!/^#[0-9a-f]{6}$/i.test(hex || "")) return;
+  if (which === "wall") { solidWallHex = hex; wallColorMode = "solid"; } else { solidChassisHex = hex; currentMatKey = "solid"; }
+  saveSolidPrefs3D();
+  clearTimeout(solidRebuildT);
+  solidRebuildT = setTimeout(() => { if (loadedDesign) buildRobot3D(loadedDesign); }, 90);   // rebuild diringankan saat warna digeser
+}
+
 function setChassisMaterial(matKey) {
   currentMatKey = matKey;
+  saveSolidPrefs3D();
   if (loadedDesign) buildRobot3D(loadedDesign);
   closeAllMenus();
 }
 
 function setWallColorMode3D(mode) {
   wallColorMode = mode;
+  saveSolidPrefs3D();
   if (loadedDesign) buildRobot3D(loadedDesign);
   closeAllMenus();
 }
