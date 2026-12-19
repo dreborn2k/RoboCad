@@ -2917,6 +2917,17 @@ function stepZoom(factor) {
 
 function fitView(silent = false) {
   const { w, h } = getViewportSize();
+  if (layers.ortho && geom && Array.isArray(geom.axlesY)) {
+    const o = getOrthoLayout();
+    const xMin = o.sideLeft - 14, xMax = (state.stackedChassis ? geom.hw + 36 + state.W : o.outerX) + 14;
+    const yTop = geom.hl + 16, yBot = o.frontBaseY - 20;
+    view.zoom = Math.max(0.35, Math.min(6, Math.min(w / (xMax - xMin + 30), h / (yTop - yBot + 24))));
+    view.panX = -((xMin + xMax) / 2) * view.zoom;
+    view.panY = ((yTop + yBot) / 2) * view.zoom;
+    view.userAdjusted = !silent;
+    renderCAD();
+    return;
+  }
   const spanW = (state.W || 165) * (state.stackedChassis ? 2.35 : 1.45) + 60;
   const spanH = (state.L || 175) * (layers.ortho ? 1.85 : 1.35) + 70;
   view.zoom = Math.max(0.75, Math.min(6, Math.min(w / spanW, h / spanH)));
@@ -3365,6 +3376,29 @@ function drawDimensions(isBp) {
 /* ============================================================================
    TAMPAK DEPAN & TAMPAK SAMPING LENGKAP (BAN, POROS AS, DINAMO, ELEKTRONIK, WALL)
    ============================================================================ */
+/* Tata letak Tampak Depan & Samping: tinggi elevasi dihitung dari bagian tertinggi (ban, dinamo, dinding, dek atas) sehingga
+   Tampak Depan tidak menabrak denah atas/label dimensi, dan Tampak Samping berada di sebelah KIRI di luar label dimensi & ban. */
+function getOrthoLayout() {
+  const { W, L, thickness, wheelDia, wheelWidth, motor, stackedChassis, spacerHeight } = state;
+  const { hw, hl, axlesY, wheelCenterXByAxle, wheelCenterX } = geom;
+  const tireElev = getTireElevationMetrics();
+  const deckTopZ = tireElev.groundClearance + thickness;
+  let wallTop = state.wallHeight || spacerHeight || 25;
+  (verticalWalls || []).forEach(w => { if (w.visible !== false) wallTop = Math.max(wallTop, parseFloat(w.height) || 0); });
+  const upperTop = stackedChassis ? deckTopZ + spacerHeight + thickness + 18.4 : 0;
+  const elevTop = Math.max(wheelDia, deckTopZ + wallTop, deckTopZ + (motor.h || 0), upperTop);
+  const frontBaseY = -hl - elevTop - 48;                                   // ≥ 48 mm dari tepi sasis: bebas dari label dimensi & label GC
+  const wxF = wheelCenterXByAxle[0] ?? wheelCenterX;
+  const outerX = Math.max(hw, Math.abs(wxF || 0) + wheelWidth / 2);
+  const lf = state.shape === "lf_tbone", lfm = lf ? getLfMetrics() : null;
+  const maxBodyLen = lf ? lfm.totalLength : L, rearEdgeOffset = lf ? lfm.deckBottomY : -hl, wheelR = wheelDia / 2;
+  const relLeft = Math.min(-10, Math.min(...axlesY) - rearEdgeOffset - wheelR);
+  const relRight = Math.max(maxBodyLen + 10, Math.max(...axlesY) - rearEdgeOffset + wheelR);
+  const sideRight = -Math.max(hw + 38, outerX + 12) - 16;                  // 16 mm di kiri label dimensi panjang / ban
+  const sideBaseX = sideRight - relRight;
+  return { elevTop, frontBaseY, sideBaseX, sideGroundY: -28, sideLeft: sideBaseX + relLeft, outerX, maxBodyLen, rearEdgeOffset };
+}
+
 function drawOrthographicViews(isBp) {
   if (!geom || !Array.isArray(geom.axlesY)) return;
   const { W, L, thickness, wheelDia, wheelWidth, tireType, motor, stackedChassis, spacerHeight } = state;
@@ -3380,7 +3414,8 @@ function drawOrthographicViews(isBp) {
   ctx.save();
 
   // A. TAMPAK DEPAN (FRONT VIEW) — DI BAWAH SASIS
-  const frontBaseY = -hl - Math.max(wheelDia + 28, deckTopZ + wallH + 26);
+  const orthoLay = getOrthoLayout();
+  const frontBaseY = orthoLay.frontBaseY;
   drawLabel("TAMPAK DEPAN (FRONT ELEVATION)", 0, frontBaseY - 8, "#38bdf8", 5.5);
 
   ctx.strokeStyle = "#475569";
@@ -3491,11 +3526,11 @@ function drawOrthographicViews(isBp) {
     ctx.strokeStyle = "#e2e8f0"; ctx.lineWidth = 1.3 / view.zoom; ctx.stroke();
     ctx.restore();
   });
-  drawLabel(`GC: ${deckBotZ.toFixed(1)}mm | As Roda: ${axleZ.toFixed(1)}mm`, 0, frontBaseY + Math.max(wheelDia, deckTopZ + wallH) + 6, "#cbd5e1", 4.6);
+  drawLabel(`GC: ${deckBotZ.toFixed(1)}mm | As Roda: ${axleZ.toFixed(1)}mm`, 0, frontBaseY + orthoLay.elevTop + 6, "#cbd5e1", 4.6);
 
-  // B. TAMPAK SAMPING KANAN (SIDE VIEW) — DI SEBELAH KANAN SASIS
-  const sideBaseX = (stackedChassis ? (W + 36 + hw) : hw) + 36;
-  const sideGroundY = -28;
+  // B. TAMPAK SAMPING (SIDE VIEW) — DI SEBELAH KIRI SASIS (di luar label dimensi & ban)
+  const sideBaseX = orthoLay.sideBaseX;
+  const sideGroundY = orthoLay.sideGroundY;
   const maxBodyLen = state.shape === "lf_tbone" ? getLfMetrics().totalLength : L;
   const rearEdgeOffset = state.shape === "lf_tbone" ? getLfMetrics().deckBottomY : -hl;
 
@@ -3612,7 +3647,7 @@ function drawOrthographicViews(isBp) {
     ctx.strokeStyle = "#e2e8f0"; ctx.lineWidth = 1.3 / view.zoom; ctx.stroke();
     ctx.restore();
   });
-  drawLabel(`BLKG ◄─── Panjang ${maxBodyLen}mm ───► DPN`, sideBaseX + maxBodyLen / 2, sideGroundY + Math.max(wheelDia, deckTopZ + wallH) + 6, "#cbd5e1", 4.6);
+  drawLabel(`BLKG ◄─── Panjang ${maxBodyLen}mm ───► DPN`, sideBaseX + maxBodyLen / 2, sideGroundY + orthoLay.elevTop + 6, "#cbd5e1", 4.6);
 
   ctx.restore();
 }
