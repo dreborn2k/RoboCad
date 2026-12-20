@@ -259,7 +259,10 @@ input[type="number"],input[type="text"],select{height:36px;font-size:12.5px}
         <div class="drop-sep"></div>
         <button type="button" class="drop-item" onclick="closeDropdowns();openCuttingListModal()" style="color:#38bdf8;">✂️ Cutting List &amp; Sambungan</button>
         <button type="button" class="drop-item" onclick="closeDropdowns();openBomModal()">📋 Daftar Material &amp; BOM</button>
+        <button type="button" class="drop-item" onclick="closeDropdowns();openFastenerModal()">🔩 Daftar Baut &amp; Checklist Rakit</button>
         <button type="button" class="drop-item" onclick="closeDropdowns();exportDXF()">📐 Export DXF R12 (mm)</button>
+        <button type="button" class="drop-item" onclick="closeDropdowns();openNestModal()">🧩 Nesting Lembar &amp; Estimasi Potong</button>
+        <button type="button" class="drop-item" onclick="closeDropdowns();openKerfModal()">🔧 Kerf Potong &amp; Lembar Uji Sambungan</button>
         <button type="button" class="drop-item" onclick="closeDropdowns();exportSVG1to1()">🖨️ Export SVG Skala 1:1</button>
         <div class="drop-sep"></div>
         <button type="button" class="drop-item" onclick="closeDropdowns();openDesignCheckModal()">🩺 Check Design (Analisa)</button>
@@ -507,6 +510,7 @@ input[type="number"],input[type="text"],select{height:36px;font-size:12.5px}
             <div class="field"><label>Volt</label><select id="motorRatedV" onchange="onParamChange()"><option value="3">3V DC</option><option value="6">6V DC</option><option value="12" selected>12V DC</option></select></div>
             <div class="field"><label>Gear Ratio</label><input type="number" id="extGearRatio" value="1.0" min="0.2" max="10" step="0.1" oninput="onParamChange()"></div>
           </div>
+          <div class="field" title="Arus stall per dinamo pada tegangan Volt di atas. 0 = pakai estimasi tipikal tipe dinamo."><label>Arus Stall per Dinamo (A, 0 = estimasi)</label><input type="number" id="stallOverrideA" value="0" min="0" max="40" step="0.1" oninput="onParamChange()"></div>
         </div>
 
         <div class="section-box" data-sub-label="Ban & Formula">
@@ -534,6 +538,7 @@ input[type="number"],input[type="text"],select{height:36px;font-size:12.5px}
             <div class="field"><label>Jumlah Unit</label><select id="batteryCount" onchange="onElecSpecChange()"><option value="1">1 Unit</option><option value="2" selected>2 Unit (Seri)</option><option value="3">3 Unit (Seri)</option><option value="4">4 Unit</option><option value="6">6 Unit</option></select></div>
             <div class="field"><label>Susunan</label><select id="batteryLayout" onchange="onElecSpecChange()"><option value="side_by_side" selected>Berjajar (1×N)</option><option value="end_to_end">Memanjang (N×1)</option><option value="grid_2x">Grid 2 Baris (2×N)</option></select></div>
           </div>
+          <div class="field" title="Kapasitas satu sel/paket. 0 = estimasi tipikal jenis sel."><label>Kapasitas Baterai (mAh, 0 = estimasi)</label><input type="number" id="batteryMahOverride" value="0" min="0" max="20000" step="50" oninput="onParamChange()"></div>
           <div class="spec-box" id="batteryDimBox">Paket Baterai: 41.8×70.0 mm | Total: 7.4V | Berat: ~100g</div>
         </div>
 
@@ -834,6 +839,52 @@ input[type="number"],input[type="text"],select{height:36px;font-size:12.5px}
       <div class="saved-list" id="cloudFilesList"><div class="spec-box" style="text-align:center;">Klik "Muat Daftar" untuk mengambil desain dari folder Save/.</div></div>
     </div>
     <div class="spec-box" id="cloudStatusBox" style="font-size:10.5px;">Siap terhubung ke folder <b>Save/</b> repositori GitHub.</div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="nestModal" onclick="if(event.target===this)closeModals()">
+  <div class="modal-box" style="max-width:480px;">
+    <div class="modal-header"><span>🧩 Nesting Lembar &amp; Estimasi Potong</span><button type="button" class="btn" onclick="closeModals()">✕</button></div>
+    <div class="grid-2">
+      <div class="field"><label>Lembar L (mm)</label><input type="number" id="nestSheetW" value="300" min="50" max="2000" step="10" oninput="refreshNestModal()"></div>
+      <div class="field"><label>Lembar T (mm)</label><input type="number" id="nestSheetH" value="200" min="50" max="2000" step="10" oninput="refreshNestModal()"></div>
+      <div class="field"><label>Jarak antar part (mm)</label><input type="number" id="nestGap" value="5" min="1" max="30" step="0.5" oninput="refreshNestModal()"></div>
+      <div class="field"><label>Putar part 90°</label><select id="nestRotate" onchange="refreshNestModal()"><option value="1" selected>Boleh</option><option value="0">Tidak</option></select></div>
+      <div class="field"><label>Kecepatan potong (mm/s)</label><input type="number" id="nestSpeed" value="15" min="1" max="200" step="1" oninput="refreshNestModal()"></div>
+      <div class="field"><label>Waktu tembus/pierce (s)</label><input type="number" id="nestPierce" value="0.5" min="0" max="10" step="0.1" oninput="refreshNestModal()"></div>
+    </div>
+    <div id="nestSummary" class="spec-box" style="font-size:11px;line-height:1.55;max-height:36vh;overflow-y:auto;"></div>
+    <div class="grid-2">
+      <button type="button" class="btn btn-primary" onclick="copyNestSummary()">📋 Salin Ringkasan</button>
+      <button type="button" class="btn btn-success" onclick="exportNestDXF()">📐 Export DXF Nesting</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="kerfModal" onclick="if(event.target===this)closeModals()">
+  <div class="modal-box" style="max-width:440px;">
+    <div class="modal-header"><span>🔧 Kerf Potong &amp; Lembar Uji</span><button type="button" class="btn" onclick="closeModals()">✕</button></div>
+    <div class="spec-box" style="font-size:11px;line-height:1.55;">Kompensasi kerf dipakai saat <b>Export DXF</b> (sasis, deck 2, dan dinding). Garis luar digeser keluar setengah kerf, lubang dan slot digeser ke dalam setengah kerf. Nilai 0 = tanpa kompensasi, seperti sebelumnya.</div>
+    <div class="field"><label>Bahan / Mesin</label><select id="kerfPreset" onchange="onKerfPresetChange()"><option value="0">Tanpa kompensasi (0 mm)</option><option value="0.15">Laser akrilik (0,15 mm)</option><option value="0.2">Laser kayu / triplek (0,20 mm)</option><option value="0.25">Laser MDF (0,25 mm)</option><option value="custom">Kustom…</option></select></div>
+    <div class="grid-2">
+      <div class="field"><label>Kerf (mm)</label><input type="number" id="kerfMm" value="0" min="0" max="1" step="0.01" oninput="onKerfInput()"></div>
+      <div class="field"><label>Lubang bor bulat</label><select id="kerfHoles" onchange="onKerfInput()"><option value="0" selected>Tidak dikompensasi</option><option value="1">Ikut dikompensasi (laser)</option></select></div>
+    </div>
+    <div class="grid-2">
+      <button type="button" class="btn btn-primary" onclick="exportKerfCoupon()">🧪 Export Lembar Uji (DXF)</button>
+      <button type="button" class="btn btn-success" onclick="closeModals();exportDXF()">📐 Export DXF</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="fastenerModal" onclick="if(event.target===this)closeModals()">
+  <div class="modal-box" style="max-width:560px;">
+    <div class="modal-header"><span>🔩 Daftar Baut &amp; Checklist Rakit</span><button type="button" class="btn" onclick="closeModals()">✕</button></div>
+    <div id="fastenerBox" class="spec-box" style="max-height:62vh;overflow-y:auto;font-size:11px;line-height:1.55;"></div>
+    <div class="grid-2">
+      <button type="button" class="btn btn-primary" onclick="copyFastenerList()">📋 Salin Daftar</button>
+      <button type="button" class="btn btn-success" onclick="exportFastenerCSV()">📥 Export .CSV</button>
+    </div>
   </div>
 </div>
 
@@ -1205,7 +1256,7 @@ const INPUT_IDS = [
   "sensorCurveDir","lfNeckHoleOffsetY","lfNeckHoleCount","lfNeckHoleLen","lfNeckHoleWidth","lfNeckHoleGap",
   "lfBallCaster","lfCasterPattern","lfCasterOffsetY","lfCasterPitchX","lfCasterPitchY","lfCasterBoltDia",
   "lfCasterCenterDia","lfCasterBallDia","wcBallDia","wcEnable","wcEnd","wcOffset","wcPattern","wcBoltDia","wcPitchX","wcPitchY","wcCenterDia","sensorBarWidth","scoopLength","sumoSensors","sumoSideAngle","batteryType","batteryCount",
-  "batteryLayout","mcuPreset","driverPreset","driverCount","regPreset","realCogMode"
+  "batteryLayout","mcuPreset","driverPreset","driverCount","regPreset","stallOverrideA","batteryMahOverride","kerfMm","kerfHoles","kerfPreset","realCogMode"
 ];
 
 /* ============================================================================
@@ -1505,7 +1556,7 @@ function serializeDesign(name) {
           wellLength: geom.wellLength,
           tireElev,
           casters: getCasterBalls(),
-          sim: (() => { try { const S = buildRobotSpecData(); return { speedMs: S.vMs, accel: S.accel, massG: Math.round(S.mass * 1000), mu: S.tire.mu, drivenLoad: S.drivenLoad, trackMm: 2 * ((geom.wheelCenterXByAxle && geom.wheelCenterXByAxle[0]) || geom.wheelCenterX || 0), is4wd: S.is4wd }; } catch (e) { return null; } })(),
+          sim: (() => { try { const S = buildRobotSpecData(); return { speedMs: S.vMs, accel: S.accel, massG: Math.round(S.mass * 1000), mu: S.tire.mu, drivenLoad: S.drivenLoad, thrustN: S.Feff, lf: (state.shape === "lf_tbone" ? { y: getLfMetrics().headFrontY - 3, n: parseInt(state.sensorChannels) || 5, w: parseFloat(state.sensorBarWidth) || 60 } : null), trackMm: 2 * ((geom.wheelCenterXByAxle && geom.wheelCenterXByAxle[0]) || geom.wheelCenterX || 0), is4wd: S.is4wd }; } catch (e) { return null; } })(),
           verticalWalls: wallsPayload,
           motorBoxes: geom.motorBoxes.map(mb => ({
             id: mb.id, side: mb.side, ay: mb.ay, flipDir: mb.flipDir || 1, wallShift: mb.wallShift || 0,
@@ -1931,6 +1982,10 @@ function readInputs() {
     driverPreset: $("driverPreset").value,
     driverCount: parseInt($("driverCount").value) || 1,
     regPreset: $("regPreset").value,
+    stallOverrideA: (() => { const v = $("stallOverrideA") ? parseFloat($("stallOverrideA").value) : NaN; return Number.isFinite(v) && v > 0 ? v : 0; })(),
+    batteryMahOverride: (() => { const v = $("batteryMahOverride") ? parseFloat($("batteryMahOverride").value) : NaN; return Number.isFinite(v) && v > 0 ? v : 0; })(),
+    kerfMm: (() => { const v = $("kerfMm") ? parseFloat($("kerfMm").value) : NaN; return Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0; })(),
+    kerfHoles: $("kerfHoles") ? $("kerfHoles").value === "1" : false,
     realCogMode: $("realCogMode").checked
   };
   syncConditionalUI();
@@ -4464,7 +4519,7 @@ canvas.addEventListener("wheel", e => { e.preventDefault(); if (!wallDrawActive)
    ============================================================================ */
 function openSaveAsModal() { $("saveProjectNameInput").value = currentProjectName; $("saveAsModal").classList.add("show"); }
 function closeModals() {
-  ["cuttingListModal","saveAsModal","openDesignModal","cloudModal","bomModal","helpModal","designCheckModal"].forEach(id => { const el = $(id); if (el) el.classList.remove("show"); });
+  ["cuttingListModal","saveAsModal","openDesignModal","cloudModal","bomModal","fastenerModal","kerfModal","nestModal","helpModal","designCheckModal"].forEach(id => { const el = $(id); if (el) el.classList.remove("show"); });
   if (auditTimer) { clearInterval(auditTimer); auditTimer = null; }
 }
 function getSavedLibrary() { try { const raw = localStorage.getItem(STORAGE_LIBRARY_KEY); return raw ? JSON.parse(raw) : []; } catch (e) { return []; } }
@@ -4894,11 +4949,140 @@ function appendWallPartsToDXF(lines, addPoly, startX = null) {
   placed.forEach(pt => {
     addPoly(pt.outer, WALL_DXF_LAYERS.outer, 3);
     pt.inner.forEach(poly => addPoly(poly, WALL_DXF_LAYERS.inner, 6));
-    pt.drills.forEach(h => lines.push("0","CIRCLE","8",WALL_DXF_LAYERS.drill,"62","2","10",h.x.toFixed(3),"20",h.y.toFixed(3),"30","0","40",(h.d / 2).toFixed(3)));
+    pt.drills.forEach(h => lines.push("0","CIRCLE","8",WALL_DXF_LAYERS.drill,"62","2","10",h.x.toFixed(3),"20",h.y.toFixed(3),"30","0","40",kerfCircleR(h.d / 2).toFixed(3)));
     const lp = pt.labelPos;
     lines.push("0","TEXT","8",WALL_DXF_LAYERS.label,"62","5","10",lp.x.toFixed(3),"20",lp.y.toFixed(3),"30","0","40",lp.h.toFixed(3),"1",pt.label,"72","1","73","2","11",lp.x.toFixed(3),"21",lp.y.toFixed(3),"31","0");
   });
   return placed.length;
+}
+
+// ===== Nesting potongan di lembar bahan (shelf packing, bounding box) + estimasi waktu potong =====
+function collectNestParts() {
+  const parts = [], k = getKerfMm();
+  const adj = (pts, layer) => kerfAdjustPoly(pts, layer);
+  const mk = (code, outerLayer, innerLayer, drillLayer, outer, inner, holes, extra) => parts.push({ code, outerLayer, innerLayer, drillLayer, outer: adj(outer, outerLayer), inner: inner.map(q => adj(q, innerLayer)), holes: holes.map(h => ({ x: h.x, y: h.y, r: kerfCircleR(h.d / 2) })), extra: extra || [] });
+  mk("CH-01", "CUT_OUTER", "CUT_INNER", "DRILL", getChassisPolygon(false), [...getWeightReductionPolygons(), ...getZipTiePolygons()], getAllDrillHoles().filter(h => !h.isUpper));
+  const up = getStackedUpperDeckData();
+  if (up && up.upperPoly && up.upperPoly.length >= 3) mk("CH-02", "UPPER_CUT_OUTER", "CUT_INNER", "UPPER_DRILL", up.upperPoly, [], up.upperHoles || []);
+  try { buildWall2DCuttingParts().forEach(pt => mk(pt.code + (pt.label ? " " + pt.label : ""), WALL_DXF_LAYERS.outer, WALL_DXF_LAYERS.inner, WALL_DXF_LAYERS.drill, pt.outer, pt.inner, pt.drills, [{ label: pt.label, lp: pt.labelPos }])); } catch (e) {}
+  parts.forEach(pt => { const xs = [], ys = []; pt.outer.forEach(q => { xs.push(q.x); ys.push(q.y); }); pt.minX = Math.min(...xs); pt.maxX = Math.max(...xs); pt.minY = Math.min(...ys); pt.maxY = Math.max(...ys); pt.w = pt.maxX - pt.minX; pt.h = pt.maxY - pt.minY; });
+  return parts;
+}
+function polyPerim(pts) { let L = 0; for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length]; L += Math.hypot(b.x - a.x, b.y - a.y); } return L; }
+function computeNesting() {
+  const W = Math.max(50, parseFloat($("nestSheetW").value) || 300), H = Math.max(50, parseFloat($("nestSheetH").value) || 200), gap = Math.max(1, parseFloat($("nestGap").value) || 5);
+  const canRot = $("nestRotate").value === "1", speed = Math.max(1, parseFloat($("nestSpeed").value) || 15), pierceT = Math.max(0, parseFloat($("nestPierce").value) || 0);
+  const parts = collectNestParts(), placed = [], unfit = [], sheets = [];
+  const order = parts.slice().sort((a, b) => Math.max(b.w, b.h) - Math.max(a.w, a.h));
+  const newSheet = () => { sheets.push({ shelves: [], usedH: gap }); return sheets.length - 1; };
+  order.forEach(pt => {
+    const orients = [{ rot: false, w: pt.w, h: pt.h }]; if (canRot) orients.push({ rot: true, w: pt.h, h: pt.w });
+    if (!orients.some(o => o.w + 2 * gap <= W && o.h + 2 * gap <= H)) { unfit.push(pt.code); return; }
+    let done = false;
+    for (let si = 0; si < sheets.length + 1 && !done; si++) {
+      if (si === sheets.length) newSheet();
+      const sh = sheets[si];
+      for (const o of orients.slice().sort((a, b) => a.h - b.h)) {   // coba orientasi pendek dulu
+        const shelf = sh.shelves.find(s => s.h >= o.h && s.x + o.w + gap <= W - gap + 1e-9);
+        if (shelf) { placed.push({ pt, rot: o.rot, w: o.w, h: o.h, sheet: si, x: shelf.x, y: shelf.y }); shelf.x += o.w + gap; done = true; break; }
+      }
+      if (done) break;
+      for (const o of orients.slice().sort((a, b) => a.h - b.h)) {
+        if (sh.usedH + o.h + gap <= H + 1e-9 && o.w + 2 * gap <= W) { const shelf = { y: sh.usedH, h: o.h, x: gap }; sh.shelves.push(shelf); sh.usedH += o.h + gap; placed.push({ pt, rot: o.rot, w: o.w, h: o.h, sheet: si, x: shelf.x, y: shelf.y }); shelf.x += o.w + gap; done = true; break; }
+      }
+      if (si > 40) break;
+    }
+    if (!done) unfit.push(pt.code);
+  });
+  let cutLen = 0, pierces = 0, partArea = 0;
+  placed.forEach(pl => { const pt = pl.pt; cutLen += polyPerim(pt.outer) + pt.inner.reduce((a, q) => a + polyPerim(q), 0) + pt.holes.reduce((a, h) => a + 2 * Math.PI * h.r, 0); pierces += 1 + pt.inner.length + pt.holes.length; partArea += Math.abs(pt.outer.reduce((a, q, i) => { const r = pt.outer[(i + 1) % pt.outer.length]; return a + q.x * r.y - r.x * q.y; }, 0) / 2); });
+  const nS = Math.max(1, sheets.length), util = partArea / (nS * W * H) * 100, timeSec = cutLen / speed + pierces * pierceT;
+  return { W, H, gap, sheets: sheets.length, placed, unfit, cutLen, pierces, partArea, util, timeSec, speed, pierceT, kerf: getKerfMm() };
+}
+function nestSummaryText(r) {
+  const L = [`Proyek: ${currentProjectName}`, `Lembar: ${r.W} × ${r.H} mm × ${r.sheets} lembar · jarak ${r.gap} mm` + (r.kerf ? ` · kerf ${r.kerf} mm sudah dikompensasi` : "")];
+  L.push(`Part: ${r.placed.length} dari ${r.placed.length + r.unfit.length}` + (r.unfit.length ? ` · TIDAK MUAT: ${r.unfit.join(", ")}` : ""));
+  L.push(`Pemakaian bahan: ${r.util.toFixed(1)}% (luas part ${Math.round(r.partArea)} mm²)`);
+  L.push(`Panjang potong: ${(r.cutLen / 10).toFixed(1)} cm · ${r.pierces} tembus`);
+  L.push(`Perkiraan waktu: ${Math.floor(r.timeSec / 60)} menit ${Math.round(r.timeSec % 60)} detik (${r.speed} mm/s + ${r.pierceT} s/tembus)`);
+  r.placed.slice().sort((a, b) => a.sheet - b.sheet).forEach(pl => L.push(`  Lembar ${pl.sheet + 1}: ${pl.pt.code}${pl.rot ? " (putar 90°)" : ""} @ ${pl.x.toFixed(0)},${pl.y.toFixed(0)} · ${pl.w.toFixed(0)}×${pl.h.toFixed(0)}`));
+  L.push("Catatan: penempatan memakai kotak pembatas tiap part (shelf), jadi bukan susunan paling rapat. Waktu hanya estimasi kasar.");
+  return L.join("\n");
+}
+function refreshNestModal() { try { $("nestSummary").textContent = nestSummaryText(computeNesting()); } catch (e) { $("nestSummary").textContent = "Gagal menghitung: " + e.message; } }
+function openNestModal() { refreshNestModal(); $("nestModal").classList.add("show"); }
+function copyNestSummary() { navigator.clipboard?.writeText($("nestSummary").textContent); showToast("📋 Ringkasan nesting disalin!"); }
+function exportNestDXF() {
+  const r = computeNesting(), lines = ["0","SECTION","2","ENTITIES"];
+  const seg = (a, b, layer, col) => lines.push("0","LINE","8",layer,"62",String(col),"10",a.x.toFixed(3),"20",a.y.toFixed(3),"30","0","11",b.x.toFixed(3),"21",b.y.toFixed(3),"31","0");
+  const poly = (pts, layer, col) => { for (let i = 0; i < pts.length; i++) seg(pts[i], pts[(i + 1) % pts.length], layer, col); };
+  const text = (x, y, h, t, layer, col) => lines.push("0","TEXT","8",layer,"62",String(col),"10",x.toFixed(3),"20",y.toFixed(3),"30","0","40",h.toFixed(3),"1",t,"72","0","73","0");
+  for (let i = 0; i < r.sheets; i++) { const ox = i * (r.W + 40); poly([{ x: ox, y: 0 }, { x: ox + r.W, y: 0 }, { x: ox + r.W, y: r.H }, { x: ox, y: r.H }], "SHEET", 8); text(ox + 2, r.H + 3, 3, `Lembar ${i + 1} (${r.W}x${r.H})`, "SHEET", 8); }
+  r.placed.forEach(pl => {
+    const pt = pl.pt, ox = pl.sheet * (r.W + 40);
+    const tf = q => { const dx = q.x - pt.minX, dy = q.y - pt.minY; return pl.rot ? { x: ox + pl.x + dy, y: pl.y + (pt.w - dx) } : { x: ox + pl.x + dx, y: pl.y + dy }; };
+    poly(pt.outer.map(tf), pt.outerLayer, 1);
+    pt.inner.forEach(q => poly(q.map(tf), pt.innerLayer, 4));
+    pt.holes.forEach(h => { const c = tf(h); lines.push("0","CIRCLE","8",pt.drillLayer,"62","2","10",c.x.toFixed(3),"20",c.y.toFixed(3),"30","0","40",h.r.toFixed(3)); });
+    text(ox + pl.x, pl.y + pl.h + 1, 2.5, pt.code + (pl.rot ? " R90" : ""), "PART_LABEL", 5);
+  });
+  lines.push("0","ENDSEC","0","EOF");
+  triggerDownload(new Blob([lines.join("\n")], { type: "application/dxf" }), `${currentProjectName.replace(/[^a-zA-Z0-9_-]/g, "_")}_nesting.dxf`);
+  showToast(`🧩 DXF nesting diekspor: ${r.placed.length} part, ${r.sheets} lembar, pemakaian ${r.util.toFixed(0)}%` + (r.unfit.length ? ` · ${r.unfit.length} part tidak muat` : ""));
+}
+
+// ===== Kerf & lembar uji =====
+function getKerfMm() { const v = Number(state && state.kerfMm); return Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0; }
+function onKerfPresetChange() { const v = $("kerfPreset").value; if (v !== "custom") { $("kerfMm").value = v; } onParamChange(); }
+function onKerfInput() { const k = parseFloat($("kerfMm").value) || 0, sel = $("kerfPreset"); const m = [...sel.options].find(o => o.value !== "custom" && Math.abs(parseFloat(o.value) - k) < 1e-6); sel.value = m ? m.value : "custom"; onParamChange(); }
+function openKerfModal() { $("kerfModal").classList.add("show"); }
+// offset poligon (miring-miter): d > 0 = keluar. Dipakai hanya untuk kerf kecil (≤ 1 mm)
+function offsetPolygonMm(pts, d) {
+  const n = pts.length; if (n < 3 || !d) return pts.slice();
+  let area = 0; for (let i = 0; i < n; i++) { const a = pts[i], b = pts[(i + 1) % n]; area += a.x * b.y - b.x * a.y; }
+  const sgn = area > 0 ? 1 : -1, out = [];
+  for (let i = 0; i < n; i++) {
+    const p0 = pts[(i + n - 1) % n], p1 = pts[i], p2 = pts[(i + 1) % n];
+    const e1x = p1.x - p0.x, e1y = p1.y - p0.y, e2x = p2.x - p1.x, e2y = p2.y - p1.y;
+    const l1 = Math.hypot(e1x, e1y), l2 = Math.hypot(e2x, e2y);
+    if (l1 < 1e-9 || l2 < 1e-9) { out.push({ x: p1.x, y: p1.y }); continue; }
+    const n1x = sgn * e1y / l1, n1y = -sgn * e1x / l1, n2x = sgn * e2y / l2, n2y = -sgn * e2x / l2;   // normal keluar
+    let mx = n1x + n2x, my = n1y + n2y; const ml = Math.hypot(mx, my);
+    if (ml < 1e-6) { out.push({ x: p1.x + n1x * d, y: p1.y + n1y * d }); continue; }
+    mx /= ml; my /= ml;
+    const cosHalf = Math.max(0.3, mx * n1x + my * n1y);   // batas miter ~ 3,3×
+    out.push({ x: p1.x + mx * d / cosHalf, y: p1.y + my * d / cosHalf });
+  }
+  return out;
+}
+const KERF_OUTER_LAYERS = ["CUT_OUTER", "UPPER_CUT_OUTER", "WALL_CUT_OUTER"], KERF_INNER_LAYERS = ["CUT_INNER", "WALL_JOINT_INNER"];
+function kerfAdjustPoly(pts, layer) {
+  const k = getKerfMm(); if (!k) return pts;
+  if (KERF_OUTER_LAYERS.includes(layer)) return offsetPolygonMm(pts, k / 2);
+  if (KERF_INNER_LAYERS.includes(layer)) return offsetPolygonMm(pts, -k / 2);
+  return pts;
+}
+function kerfCircleR(r) { const k = getKerfMm(); return (k && state.kerfHoles) ? Math.max(0.05, r - k / 2) : r; }
+
+function exportKerfCoupon() {
+  const th = state.thickness || 3, k = getKerfMm(), lines = ["0","SECTION","2","ENTITIES"];
+  const rect = (x0, y0, w, h, layer, col) => { const q = [{ x: x0, y: y0 }, { x: x0 + w, y: y0 }, { x: x0 + w, y: y0 + h }, { x: x0, y: y0 + h }]; const a = layer === "COUPON_OUTER" ? offsetPolygonMm(q, k / 2) : offsetPolygonMm(q, -k / 2); for (let i = 0; i < 4; i++) { const p = a[i], r = a[(i + 1) % 4]; lines.push("0","LINE","8",layer,"62",String(col),"10",p.x.toFixed(3),"20",p.y.toFixed(3),"30","0","11",r.x.toFixed(3),"21",r.y.toFixed(3),"31","0"); } };
+  const text = (x, y, h, t) => lines.push("0","TEXT","8","COUPON_LABEL","62","5","10",x.toFixed(3),"20",y.toFixed(3),"30","0","40",h.toFixed(3),"1",t,"72","1","73","2","11",x.toFixed(3),"21",y.toFixed(3),"31","0");
+  // Strip A: slot lebar = tebal + c (uji tab/mortise), Strip B: lubang baut & saluran mur M3 (uji T-Slot)
+  const cs = [-0.1, 0, 0.1, 0.2, 0.3, 0.4], pitch = 14;
+  rect(0, 0, pitch * cs.length + 6, 30, "COUPON_OUTER", 1);
+  cs.forEach((c, i) => { const w = th + c, cx = 6 + i * pitch; rect(cx, 12, w, 10, "COUPON_INNER", 4); text(cx + w / 2, 6, 2.2, (c >= 0 ? "+" : "") + c.toFixed(1)); });
+  text(3 + (pitch * cs.length) / 2, 27, 2.4, `SLOT TAB: tebal ${th} + clearance (mm)`);
+  const y0 = 38;
+  rect(0, y0, pitch * cs.length + 6, 34, "COUPON_OUTER", 1);
+  cs.forEach((c, i) => { const d = 3.0 + (c + 0.1), cx = 9 + i * pitch, r = kerfCircleR(d / 2);
+    lines.push("0","CIRCLE","8","COUPON_DRILL","62","2","10",cx.toFixed(3),"20",(y0 + 24).toFixed(3),"30","0","40",r.toFixed(3));
+    rect(cx - (5.5 + c) / 2, y0 + 8, 5.5 + c, th > 0 ? 2.6 + c : 2.6, "COUPON_INNER", 4);
+    text(cx, y0 + 3, 2, "Ø" + d.toFixed(1) + "/" + (5.5 + c).toFixed(1)); });
+  text(3 + (pitch * cs.length) / 2, y0 + 31, 2.4, "BAUT M3 Ø / SALURAN MUR (mm)");
+  lines.push("0","ENDSEC","0","EOF");
+  triggerDownload(new Blob([lines.join("\n")], { type: "application/dxf" }), `${currentProjectName.replace(/[^a-zA-Z0-9_-]/g, "_")}_lembar_uji.dxf`);
+  showToast(`🧪 Lembar uji diekspor (tebal ${th} mm, kerf ${k} mm). Potong, lalu pilih clearance yang pas.`);
 }
 
 function triggerDownload(blob, filename) {
@@ -4909,20 +5093,21 @@ function triggerDownload(blob, filename) {
 function exportDXF() {
   const outer = getChassisPolygon(false), inner = [...getWeightReductionPolygons(), ...getZipTiePolygons()], holes = getAllDrillHoles().filter(h => !h.isUpper);
   const lines = ["0","SECTION","2","ENTITIES"];
-  const addPoly = (pts, layer, col) => {
+  const addPoly = (pts0, layer, col) => {
+    const pts = kerfAdjustPoly(pts0, layer);   // kerf = 0 → tidak berubah
     for (let i = 0; i < pts.length; i++) {
       const a = pts[i], b = pts[(i + 1) % pts.length];
       lines.push("0","LINE","8",layer,"62",String(col),"10",a.x.toFixed(3),"20",a.y.toFixed(3),"30","0","11",b.x.toFixed(3),"21",b.y.toFixed(3),"31","0");
     }
   };
   addPoly(outer, "CUT_OUTER", 1); inner.forEach(p => addPoly(p, "CUT_INNER", 4));
-  holes.forEach(h => lines.push("0","CIRCLE","8","DRILL","62","2","10",h.x.toFixed(3),"20",h.y.toFixed(3),"30","0","40",(h.d / 2).toFixed(3)));
+  holes.forEach(h => lines.push("0","CIRCLE","8","DRILL","62","2","10",h.x.toFixed(3),"20",h.y.toFixed(3),"30","0","40",kerfCircleR(h.d / 2).toFixed(3)));
   // Deck 2 (sasis tumpuk): di kanan sasis utama (posisi sama seperti di kanvas), layer UPPER_CUT_OUTER / UPPER_DRILL
   let wallStartX = null;
   const upper = getStackedUpperDeckData();
   if (upper && upper.upperPoly.length >= 3) {
     addPoly(upper.upperPoly, "UPPER_CUT_OUTER", 1);
-    upper.upperHoles.forEach(h => lines.push("0","CIRCLE","8","UPPER_DRILL","62","2","10",h.x.toFixed(3),"20",h.y.toFixed(3),"30","0","40",(h.d / 2).toFixed(3)));
+    upper.upperHoles.forEach(h => lines.push("0","CIRCLE","8","UPPER_DRILL","62","2","10",h.x.toFixed(3),"20",h.y.toFixed(3),"30","0","40",kerfCircleR(h.d / 2).toFixed(3)));
     wallStartX = Math.max(...upper.upperPoly.map(q => q.x)) + WALL_CUT_CLEARANCE_MM;   // bentangan dinding bergeser agar tidak menimpa Deck 2
   }
   // Layer ENGRAVE: tanda depan (segitiga + teks FRONT), hanya jika opsi "Ukiran Tanda Depan" aktif
@@ -4950,6 +5135,79 @@ function exportSVG1to1() {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${vw}mm" height="${vh}mm" viewBox="${minX} ${minY} ${vw} ${vh}"><path d="${toPath(outer)}" fill="none" stroke="#ef4444" stroke-width="0.25"/>${inner.map(p => `<path d="${toPath(p)}" fill="none" stroke="#06b6d4" stroke-width="0.2"/>`).join("")}${holes.map(h => `<circle cx="${h.x.toFixed(2)}" cy="${(-h.y).toFixed(2)}" r="${(h.d / 2).toFixed(2)}" fill="none" stroke="#eab308" stroke-width="0.2"/>`).join("")}${upperDeck ? `<path d="${toPath(upperDeck.upperPoly)}" fill="none" stroke="#ef4444" stroke-width="0.25"/>` + upperHoles.map(h => `<circle cx="${h.x.toFixed(2)}" cy="${(-h.y).toFixed(2)}" r="${(h.d / 2).toFixed(2)}" fill="none" stroke="#eab308" stroke-width="0.2"/>`).join("") : ""}</svg>`;
   triggerDownload(new Blob([svg], { type: "image/svg+xml" }), `${currentProjectName.replace(/[^a-zA-Z0-9_-]/g, "_")}_1to1.svg`);
   showToast("🖨️ File SVG Skala 1:1 berhasil diekspor!");
+}
+// ===== Daftar baut & checklist rakit (dihitung dari desain; ukuran baut adalah usulan) =====
+function boltSizeForHole(d) { return d <= 2.2 ? "M2" : d <= 3.6 ? "M3" : d <= 4.6 ? "M4" : "M5"; }
+function computeFastenerList() {
+  if (!state || !state.L) readInputs();
+  if (!geom || !Array.isArray(geom.axlesY)) computeGeometry();
+  const items = [], th = state.thickness || 3;
+  const add = (cat, name, qty, spec, note) => { if (qty > 0) items.push({ cat, name, qty, spec, note: note || "" }); };
+  // 1. T-Slot deck dari dinding
+  let tSlots = 0, tabs = 0;
+  (verticalWalls || []).forEach(w => {
+    if (w.visible === false || !Array.isArray(w.points) || w.points.length < 2) return;
+    for (let i = 0; i < w.points.length - 1; i++) {
+      const info = buildWallJointGeometry(w.points[i], w.points[i + 1], parseFloat(w.thickness) || 3, parseFloat(w.clearance) || 0.2, state.thickness, parseFloat(w.height) || 25, w.jointType || state.wallJointType, wallSegAlign(w, i));
+      if (info) { tSlots += info.tSlots.length; tabs += info.tabs.length; }
+    }
+  });
+  add("Dinding", "Baut M3 (sambungan T-Slot ke deck)", tSlots, `M3 × ${Math.round(th + 8)} mm`, "panjang usulan = tebal plat + 8 mm");
+  add("Dinding", "Mur M3 (T-Slot deck)", tSlots, "M3 (masuk saluran mur)");
+  // 2. Lubang baut M3 pada dinding (sudut dan braket motor)
+  let wallBolts = 0, wallAxle = 0;
+  try { buildWall2DCuttingParts().forEach(pp => pp.drills.forEach(d => { if (d.d >= 2.4 && d.d <= 3.6) wallBolts++; else if (d.d > 3.6) wallAxle++; })); } catch (e) {}
+  add("Dinding", "Baut M3 (lubang di dinding: sudut dan braket motor)", wallBolts, "M3 × 8–10 mm", "pilih panjang sesuai tebal dinding + gearbox");
+  add("Dinding", "Mur M3 (lubang di dinding)", wallBolts, "M3");
+  // 3. Sasis tumpuk
+  if (state.stackedChassis) {
+    let n = 4; try { const u = getStackedUpperDeckData(); if (u && u.upperHoles) n = u.upperHoles.length; } catch (e) {}
+    add("Sasis tumpuk", `Spacer/standoff (tinggi ${state.spacerHeight} mm)`, n, `M3 × ${state.spacerHeight} mm`, "jantan–betina");
+    add("Sasis tumpuk", "Baut M3 pengunci spacer", n * 2, "M3 × 6 mm", "atas dan bawah");
+  }
+  // 4. Lubang di dek (braket motor N20, caster)
+  const g = {};
+  getAllDrillHoles().forEach(h => { if (h.isSpacer || h.d > 4.6) return; const kind = (h.isCaster || !h.isMotor) ? "Caster" : "Braket motor (dek)"; const key = kind + "|" + boltSizeForHole(h.d) + "|" + h.d; g[key] = (g[key] || 0) + 1; });
+  Object.keys(g).forEach(k => { const [kind, sz, d] = k.split("|"); add(kind === "Caster" ? "Caster" : "Dinamo", `Baut ${sz} (${kind}, lubang Ø${d} mm)`, g[k], `${sz} × ${Math.round(th + 6)} mm`, "panjang usulan = tebal plat + 6 mm");
+    add(kind === "Caster" ? "Caster" : "Dinamo", `Mur ${sz} (${kind})`, g[k], sz); });
+  getCasterBalls().forEach(b => add("Caster", `Ball caster Ø${b.ballDia} mm (${b.kind === "lf" ? "Line Follower" : "2WD " + b.end})`, 1, `Ø${b.ballDia} mm`, `lubang tengah Ø${b.centerDia || "-"} mm`));
+  // 5. Mekanik penggerak
+  const n = geom.axlesY.length * 2;
+  add("Dinamo", `Dinamo ${state.motor.name}`, n, `${state.motorRpm} RPM @ ${state.motorRatedV} V`);
+  add("Roda", `Roda/ban Ø${state.wheelDia}×${state.wheelWidth} mm`, n, (TIRE_DB[state.tireType] || {}).name || "");
+  return items;
+}
+function buildAssemblyChecklist() {
+  const L = [], stk = state.stackedChassis, ts = state.wallJointType === "tslot", walls = (verticalWalls || []).filter(w => w.visible !== false).length;
+  L.push("Potong semua part (plat sasis" + (stk ? ", deck atas" : "") + (walls ? ", " + walls + " dinding" : "") + "), lalu cek lubang dan slot dengan baut/mur sebelum merakit.");
+  if (walls) L.push(ts ? "Pasang dinding ke deck: masukkan mur M3 ke saluran T-Slot, lalu kencangkan baut dari bawah plat." : "Pasang dinding ke deck lewat tab dan slot, tambahkan lem bila perlu.");
+  if (walls) L.push("Sambung sudut dinding (" + ({ tslot_corner: "T-Slot Vertikal M3", finger_joint: "Finger Joint", butt_joint: "Butt Joint" }[state.wallCornerJoint] || "T-Slot Vertikal M3") + ") sebelum memasang motor.");
+  L.push(isWallBracketMotor(state.motor) ? "Pasang dinamo ke dinding bracket dengan baut M3: lubang as harus lurus dengan roda, lalu cek gearbox tidak menabrak dinding." : "Pasang braket U dinamo ke dek dengan baut, lalu masukkan dinamo.");
+  L.push("Pasang roda/ban ke as dan pastikan tidak menyentuh sasis saat berputar (tangan).");
+  if (getCasterBalls().length) L.push("Pasang ball caster dan cek bola berputar bebas serta menyentuh lantai bersama kedua roda.");
+  if (stk) L.push("Pasang spacer dan deck atas, lalu rapikan kabel di antara kedua deck.");
+  L.push("Pasang MCU, driver, regulator, dan sensor sesuai posisi di CAD. Cek tidak ada modul yang menyentuh baut atau dinding.");
+  L.push("Atur regulator ke tegangan target sebelum menyambung ke MCU, lalu pasang baterai terakhir dan cek polaritas.");
+  L.push("Uji tanpa beban (roda terangkat): arah putaran tiap dinamo, lalu uji gerak di lantai dan cek robot tidak miring atau menyeret.");
+  return L;
+}
+function openFastenerModal() {
+  const items = computeFastenerList(), chk = buildAssemblyChecklist(), cats = [...new Set(items.map(i => i.cat))];
+  const esc = t => String(t).replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+  const tbl = cats.map(c => `<div style="margin:8px 0 3px;color:var(--accent,#38bdf8);font-weight:600;">${esc(c)}</div>` + items.filter(i => i.cat === c).map(i => `<div style="display:flex;gap:8px;padding:2px 0;border-bottom:1px dashed rgba(148,163,184,.25);"><span style="min-width:34px;font-weight:700;">${i.qty}×</span><span style="flex:1;">${esc(i.name)}<br><span style="opacity:.7;">${esc(i.spec)}${i.note ? " · " + esc(i.note) : ""}</span></span></div>`).join("")).join("");
+  $("fastenerBox").innerHTML = `<b>${esc(currentProjectName)}</b>` + (tbl || "<div>Belum ada baut yang dibutuhkan.</div>") + `<div style="margin:12px 0 3px;color:var(--accent,#38bdf8);font-weight:600;">Checklist Rakit</div>` + chk.map((t, i) => `<label style="display:flex;gap:6px;padding:2px 0;"><input type="checkbox"><span>${i + 1}. ${esc(t)}</span></label>`).join("") + `<div style="margin-top:8px;opacity:.7;">Ukuran dan panjang baut adalah usulan dari tebal plat. Cek dengan komponen yang Anda punya sebelum dibeli.</div>`;
+  $("fastenerModal").classList.add("show");
+}
+function fastenerText() {
+  const items = computeFastenerList(), chk = buildAssemblyChecklist();
+  return `DAFTAR BAUT & CHECKLIST RAKIT - ${currentProjectName}\n` + items.map(i => `${i.qty}× ${i.name} [${i.spec}]${i.note ? " - " + i.note : ""}`).join("\n") + "\n\nCHECKLIST RAKIT\n" + chk.map((t, i) => `[ ] ${i + 1}. ${t}`).join("\n");
+}
+function copyFastenerList() { navigator.clipboard?.writeText(fastenerText()); showToast("📋 Daftar baut disalin!"); }
+function exportFastenerCSV() {
+  const q = v => `"${String(v).replace(/"/g, '""')}"`, items = computeFastenerList();
+  const csv = "\uFEFF" + ["Kategori,Nama,Jumlah,Spesifikasi,Catatan"].concat(items.map(i => [i.cat, i.name, i.qty, i.spec, i.note].map(q).join(","))).join("\n");
+  triggerDownload(new Blob([csv], { type: "text/csv;charset=utf-8" }), `${currentProjectName.replace(/[^a-zA-Z0-9_-]/g, "_")}_baut.csv`);
+  showToast("📥 CSV daftar baut diekspor!");
 }
 function openBomModal() {
   const bat = getBatteryPackSpec(), numM = state.driveType === "4wd" ? 4 : 2;
@@ -5087,6 +5345,24 @@ function runDesignAudit() {
   { // ground clearance = Ø ban/2 − tinggi as dari permukaan plat − tebal plat
     const gcv = getTireElevationMetrics().groundClearance;
     if (gcv < 2) add("gc", "Ground Clearance", gcv < 0 ? "fail" : "warn", `Ground clearance ${gcv.toFixed(1)} mm (= Ø${state.wheelDia}/2 − ${getTireElevationMetrics().shaftOffsetAboveDeck} − ${state.thickness} mm plat). ${gcv < 0 ? "Plat berada di bawah permukaan lantai — perbesar ban atau pilih dinamo dengan as lebih rendah." : "Terlalu rendah, plat mudah menggesek lantai."}`);
+  }
+
+  { // Stabilitas guling (estimasi)
+    const st = getStabilityMetrics(), why = [];
+    if (st.rBrake < 1.5) why.push(`rem mendadak (rasio ${st.rBrake.toFixed(2)})`);
+    if (st.rAccel < 1.5) why.push(`akselerasi (rasio ${st.rAccel.toFixed(2)})`);
+    if (st.rSide < 1.5) why.push(`belok tajam (rasio ${st.rSide.toFixed(2)})`);
+    const base = `Tinggi CoG ≈ ${st.hCog.toFixed(1)} mm, lebar track ${st.track.toFixed(0)} mm. Sudut guling statis: depan ${st.angF.toFixed(0)}°, belakang ${st.angR.toFixed(0)}°, samping ${st.angS.toFixed(0)}°.` + (st.skid ? " Tanpa caster, sasis diasumsikan bertumpu pada ujung depan/belakang." : "");
+    if (st.status === "pass") add("tip", "Stabilitas Guling", "pass", base + ` Rasio guling terkecil ${st.rMin.toFixed(2)} (≥ 1,5 aman).`);
+    else add("tip", "Stabilitas Guling", st.status, base + ` Berisiko guling saat ${why.join(", ")}. Turunkan CoG (baterai ke dek bawah), perlebar track, atau kurangi μ ban/percepatan.`);
+  }
+  { // Arus dinamo vs driver & umur baterai (estimasi)
+    const pw = getPowerMetrics(), msg = [];
+    msg.push(`Arus stall ${pw.iStall.toFixed(2)} A/dinamo (${pw.vm.toFixed(1)} V${pw.custom ? ", nilai Anda" : ", estimasi"}) vs ${DRIVER_DB[state.driverPreset].name} ${pw.drv.cont} A kontinu / ${pw.drv.peak} A puncak per kanal.`);
+    if (pw.vm > pw.drv.vmax) msg.push(`Tegangan ${pw.vm.toFixed(1)} V melebihi batas driver ${pw.drv.vmax} V.`);
+    if (pw.chShort) msg.push(`${pw.n} dinamo butuh ${pw.n} kanal, tersedia ${pw.ch} (tambah jumlah driver).`);
+    msg.push(`Perkiraan pemakaian ${pw.runMin.toFixed(0)} menit (butuh ≥ ${pw.needMin} menit), arus baterai berjalan ${pw.iBattRun.toFixed(2)} A, stall ${pw.iBattStall.toFixed(2)} A.`);
+    add("cur", "Arus Dinamo & Baterai", pw.status, msg.join(" "));
   }
 
   // 5. Tegangan
@@ -5255,6 +5531,58 @@ function buildRobotSpecData() {
     limit: Fmotor <= Ftrac ? "torsi dinamo" : "traksi/gesekan ban" };
 }
 
+// ===== Stabilitas guling & arus/baterai (estimasi; semua asumsi tercantum di report) =====
+const STALL_A_RATED = { n20: 0.55, ga12_enc: 0.6, jga25_370: 2.2, jgb37_520: 5.5, tt_motor_lurus: 1.0, tt_motor_siku: 1.0, tt_motor_vertikal: 1.0, custom_motor: 1.0 };
+const DRIVER_LIMIT_DB = { drv8833: { cont: 1.5, peak: 2, vmax: 10.8 }, tb6612: { cont: 1.2, peak: 3.2, vmax: 13.5 }, mx1508: { cont: 1.5, peak: 2.5, vmax: 10 }, l298n: { cont: 2, peak: 3, vmax: 46 }, bts7960: { cont: 40, peak: 43, vmax: 27 } };
+const CELL_MAH_DB = { liion_18650: 2200, liion_14500: 800, lipo_2s_500: 500, lipo_2s_1000: 1000, lipo_3s_850: 850, aa_nimh: 2000 };
+const COMP_HEIGHT_ASSUMED_MM = 12, RUN_CURRENT_FRACTION = 0.3, REG_EFFICIENCY = 0.85, ELEC_BASE_A = 0.15, BATT_USABLE = 0.8;
+const MATCH_MIN_BY_ROLE = { sumo: 5, soccer: 15, line_follower: 10 };
+
+function getStabilityMetrics() {
+  const G = 9.80665, S = buildRobotSpecData(), te = getTireElevationMetrics(), th = state.thickness || 3;
+  const wheelR = state.wheelDia / 2, deckTop = te.groundClearance + th;
+  const items = [{ m: geom.plateWeight || 0, z: te.groundClearance + th / 2, n: "plat" }, { m: S.n * S.wheelW1, z: wheelR, n: "roda" }, { m: S.n * (state.motor.weight || 0), z: wheelR, n: "dinamo" }];
+  geom.elecBoxes.forEach(e => items.push({ m: e.weight || 0, z: deckTop + (e.deckLevel === "upper" ? (state.spacerHeight || 0) + th : 0) + COMP_HEIGHT_ASSUMED_MM / 2, n: e.label }));
+  const sumM = items.reduce((a, b) => a + b.m, 0), rest = Math.max(0, (geom.totalWeight || 0) - sumM);
+  if (rest > 0) items.push({ m: rest, z: deckTop + 10, n: "lain-lain" });
+  const mTot = items.reduce((a, b) => a + b.m, 0) || 1;
+  const hCog = Math.max(1, items.reduce((a, b) => a + b.m * b.z, 0) / mTot);
+  const wxs = (geom.wheelCenterXByAxle && geom.wheelCenterXByAxle.length ? geom.wheelCenterXByAxle : [geom.wheelCenterX]).map(v => Math.abs(v || 0));
+  const track = 2 * Math.max(1, ...wxs);
+  const sup = [...geom.axlesY]; let skid = false;
+  getCasterBalls().forEach(b => sup.push(b.y));
+  if (sup.length < 2 || Math.max(...sup) - Math.min(...sup) < 1) { sup.push(-geom.hl, geom.hl); skid = true; }
+  const yMin = Math.min(...sup), yMax = Math.max(...sup);
+  const dF = Math.max(0.1, yMax - geom.cogY), dR = Math.max(0.1, geom.cogY - yMin), dS = Math.max(0.1, track / 2 - Math.abs(geom.cogX));
+  const mu = S.tire.mu || 0.8, accelG = S.accel / G;
+  const rBrake = dF / (mu * hCog), rAccel = dR / Math.max(0.01, accelG * hCog), rSide = dS / (mu * hCog);
+  const angF = Math.atan(dF / hCog) * 180 / Math.PI, angR = Math.atan(dR / hCog) * 180 / Math.PI, angS = Math.atan(dS / hCog) * 180 / Math.PI;
+  const rMin = Math.min(rBrake, rAccel, rSide);
+  return { hCog, track, dF, dR, dS, mu, accel: S.accel, accelG, rBrake, rAccel, rSide, angF, angR, angS, rMin, skid, yMin, yMax,
+    status: rMin >= 1.5 ? "pass" : rMin >= 1 ? "warn" : "fail", mass: mTot };
+}
+
+function getPowerMetrics() {
+  const S = buildRobotSpecData(), bat = S.bat, reg = S.reg, rated = state.motorRatedV, mkey = state.motorPreset;
+  const iStallRated = state.stallOverrideA > 0 ? state.stallOverrideA : (STALL_A_RATED[mkey] || 1.0);
+  const vm = reg.mode === "none" ? bat.totalVolt : rated;
+  const iStall = iStallRated * vm / Math.max(0.1, rated);
+  const drv = DRIVER_LIMIT_DB[state.driverPreset] || DRIVER_LIMIT_DB.drv8833, drvCnt = Math.max(1, state.driverCount || 1), ch = drvCnt * 2;
+  const iRun = RUN_CURRENT_FRACTION * iStall, eta = reg.mode === "none" ? 1 : REG_EFFICIENCY;
+  const iBattStall = S.n * iStall * vm / (eta * Math.max(0.1, bat.totalVolt)) + ELEC_BASE_A;
+  const iBattRun = S.n * iRun * vm / (eta * Math.max(0.1, bat.totalVolt)) + ELEC_BASE_A;
+  const mah = state.batteryMahOverride > 0 ? state.batteryMahOverride : (CELL_MAH_DB[state.batteryType] || 2000);
+  const runMin = BATT_USABLE * mah / 1000 / Math.max(0.01, iBattRun) * 60;
+  const needMin = MATCH_MIN_BY_ROLE[state.role] || 10;
+  let drvSt = iStall <= drv.cont ? "pass" : iStall <= drv.peak ? "warn" : "fail";
+  if (vm > drv.vmax) drvSt = "fail";
+  const chShort = S.n > ch;
+  const rtSt = runMin >= needMin ? "pass" : runMin >= needMin * 0.5 ? "warn" : "fail";
+  const rank = { pass: 0, warn: 1, fail: 2 };
+  const status = [drvSt, chShort ? "warn" : "pass", rtSt].sort((a, b) => rank[b] - rank[a])[0];
+  return { iStallRated, vm, iStall, drv, drvCnt, ch, chShort, n: S.n, iRun, eta, iBattStall, iBattRun, mah, runMin, needMin, drvSt, rtSt, status, vpack: bat.totalVolt, cBattStall: iBattStall / (mah / 1000), custom: state.stallOverrideA > 0 };
+}
+
 function buildRobotSuggestions(S) {
   const out = [];
   if (S.tw < 0.35) out.push(`Rasio gaya dorong/berat hanya ${rptN(S.tw)}. Robot akan terasa lambat saat akselerasi. Naikkan torsi: perbesar Gear Ratio (mengorbankan kecepatan) atau pakai dinamo bertorsi lebih besar.`);
@@ -5307,6 +5635,16 @@ function buildAuditFormulaHtml(id, res) {
     case "gc": {
       const te = getTireElevationMetrics();
       return row("GC = Ø<sub>ban</sub>/2 − T<sub>as dari permukaan plat</sub> − T<sub>plat</sub><br>Kriteria: ≥ 2 mm Lulus · 0–2 mm Peringatan · &lt; 0 Gagal", `GC = ${state.wheelDia}/2 − ${te.shaftOffsetAboveDeck} − ${state.thickness} = <b>${rptN(te.groundClearance, 1)} mm</b>`);
+    }
+    case "tip": {
+      const st = getStabilityMetrics();
+      return row("h<sub>CoG</sub> = Σ(m<sub>i</sub>·z<sub>i</sub>)/Σm<sub>i</sub> (tinggi komponen diasumsikan " + COMP_HEIGHT_ASSUMED_MM + " mm)<br>Rasio rem = d<sub>depan</sub>/(μ·h) · rasio akselerasi = d<sub>belakang</sub>/(a/g·h) · rasio belok = (track/2 − |CoG<sub>x</sub>|)/(μ·h)<br>Sudut guling = atan(d/h) · Kriteria: ≥ 1,5 Lulus · 1,0–1,5 Peringatan · &lt; 1,0 Gagal",
+        `h = <b>${rptN(st.hCog, 1)} mm</b>, track = <b>${rptN(st.track, 0)} mm</b>, μ = ${rptN(st.mu, 2)}, a = ${rptN(st.accel, 2)} m/s²<br>d<sub>depan</sub> = ${rptN(st.dF, 1)}, d<sub>belakang</sub> = ${rptN(st.dR, 1)}, d<sub>samping</sub> = ${rptN(st.dS, 1)} mm<br>Rasio rem <b>${rptN(st.rBrake, 2)}</b> · akselerasi <b>${rptN(st.rAccel, 2)}</b> · belok <b>${rptN(st.rSide, 2)}</b><br>Sudut guling depan ${rptN(st.angF, 0)}° · belakang ${rptN(st.angR, 0)}° · samping ${rptN(st.angS, 0)}°` + (st.skid ? "<br>Tanpa caster: tumpuan diasumsikan di ujung sasis." : ""));
+    }
+    case "cur": {
+      const pw = getPowerMetrics();
+      return row("I<sub>stall</sub>(V) = I<sub>stall,rated</sub> × V<sub>motor</sub>/V<sub>rated</sub> · I<sub>jalan</sub> = " + RUN_CURRENT_FRACTION + " × I<sub>stall</sub><br>I<sub>baterai</sub> = n·I·V<sub>motor</sub>/(η·V<sub>pack</sub>) + " + ELEC_BASE_A + " A (η = " + REG_EFFICIENCY + " bila ada regulator)<br>Waktu = " + BATT_USABLE + " × kapasitas / I<sub>baterai,jalan</sub> · batas driver per kanal: kontinu Lulus · ≤ puncak Peringatan · lebih Gagal",
+        `I<sub>stall,rated</sub> = ${rptN(pw.iStallRated, 2)} A → I<sub>stall</sub> = <b>${rptN(pw.iStall, 2)} A</b> pada ${rptN(pw.vm, 1)} V (driver ${pw.drv.cont}/${pw.drv.peak} A)<br>${pw.n} dinamo, ${pw.ch} kanal tersedia<br>I<sub>baterai</sub> jalan <b>${rptN(pw.iBattRun, 2)} A</b>, stall <b>${rptN(pw.iBattStall, 2)} A</b> (${rptN(pw.cBattStall, 1)}C dari ${rptN(pw.mah, 0)} mAh)<br>Perkiraan pemakaian <b>${rptN(pw.runMin, 0)} menit</b> (butuh ≥ ${pw.needMin} menit)<br>Nilai stall, kapasitas, dan efisiensi adalah estimasi tipikal, bukan data pabrik.`);
     }
     case "stack": {
       return row("H<sub>spacer</sub> ≥ H<sub>komponen/dinding tertinggi Deck 1</sub> + 3 mm · semua titik spacer di dalam poligon sasis", state.stackedChassis ? `Spacer <b>${state.spacerHeight} mm</b>` : "Sasis tunggal");

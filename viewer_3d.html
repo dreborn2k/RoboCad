@@ -811,6 +811,21 @@ body.sim-full .sim-msg:not(:empty){display:block}
 @media (max-width:440px){.sim-bar{gap:5px;padding:0 8px}.sim-bar button{padding:0 6px}}
 @media (max-width:400px){.sim-gauge{display:none}}
 @media (max-width:340px){.sim-spd{min-width:50px}.sim-spd b{font-size:14px}.sim-spd span{display:none}}
+.sim-pid{display:none;position:fixed;top:66px;right:10px;z-index:41;padding:7px 9px;border-radius:10px;background:rgba(15,23,42,.38);border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);color:#e2e8f0;font-family:var(--font-mono);font-size:10px;width:196px;pointer-events:auto}
+body.sim-full .sim-pid.show{display:block}
+.sim-pid .pid-h{display:flex;justify-content:space-between;align-items:center;font-weight:700;color:#7dd3fc;margin-bottom:5px}
+.sim-pid .pid-sens{letter-spacing:2px;color:#f8fafc}
+.sim-pid .pid-g{display:grid;grid-template-columns:1fr 1fr;gap:4px 8px}
+.sim-pid label{display:flex;flex-direction:column;gap:1px;color:rgba(203,213,225,.9)}
+.sim-pid input{width:100%;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);color:#fff;border-radius:5px;padding:2px 4px;font:inherit}
+.sim-pid .pid-l{margin-top:6px;color:rgba(203,213,225,.95)}
+@media (max-width:520px){.sim-pid{top:60px;right:6px;width:172px}}
+/* tombol ekstra (🤖 / 👾) muncul → sembunyikan item lain lebih awal agar header tetap satu baris tanpa scroll */
+@media (max-width:1240px){body.sim-x1 .sim-bar .sim-slider,body.sim-x1 .sim-bar .lb{display:none}}
+@media (max-width:960px){body.sim-x1 .sim-data{display:none}}
+@media (max-width:700px){body.sim-x1 .sim-bar .zm{display:none}}
+@media (max-width:440px){body.sim-x1 .sim-bar{gap:3px;padding:0 6px}body.sim-x1 .sim-bar button{padding:0 4px}}
+@media (max-width:370px){body.sim-x1 .sim-spd{min-width:44px}body.sim-x1 .sim-spd span{display:none}body.sim-x1 .sim-bar button{padding:0 3px;font-size:11px}}
 .sim-dpad{position:absolute;left:0;right:0;bottom:16px;padding:0 16px;display:none;flex-direction:row;justify-content:space-between;align-items:flex-end;z-index:36;pointer-events:none}
 .sim-dpad.show{display:flex}
 .sim-dpad.swap{flex-direction:row-reverse}
@@ -930,6 +945,17 @@ body.sim-full .viewport-wrap{height:100vh;height:100dvh}
 
   <div class="sim-msg" id="simMsg" role="status" aria-live="polite"></div>
 
+  <div class="sim-pid" id="simPid">
+    <div class="pid-h">🤖 Auto Line Follower <span id="simPidSens" class="pid-sens">○○○○○</span></div>
+    <div class="pid-g">
+      <label>Kp<input type="number" id="pidKp" value="1.1" step="0.05" min="0" max="10"></label>
+      <label>Ki<input type="number" id="pidKi" value="0" step="0.02" min="0" max="5"></label>
+      <label>Kd<input type="number" id="pidKd" value="0.04" step="0.01" min="0" max="2"></label>
+      <label>Dasar %<input type="number" id="pidBase" value="55" step="5" min="10" max="100" oninput="SIM.pidBaseTouched=true"></label>
+    </div>
+    <div class="pid-l" id="simPidLap">Lap 0 · — · Terbaik —</div>
+  </div>
+
   <div class="sim-bar" id="simBar">
     <span class="sim-title" style="font-size:12px;font-weight:800;color:var(--accent)">🎮 Simulator</span>
     <svg class="sim-gauge" id="simGauge" viewBox="0 0 200 112" aria-label="Speedometer" onclick="simToggleUnit()">
@@ -950,7 +976,7 @@ body.sim-full .viewport-wrap{height:100vh;height:100dvh}
     <button type="button" class="zm" onclick="zoomCamera(0.84)" title="Zoom in">＋</button>
     <button type="button" class="zm" onclick="zoomCamera(1.19)" title="Zoom out">－</button>
     <button type="button" onclick="simFitView()" title="Fit ke lapangan">⤢</button>
-    <span id="simBtns"><button type="button" data-k="brake">REM</button><button type="button" data-k="swap" title="Tukar posisi pad Maju/Mundur dan Kiri/Kanan">⇄</button><button type="button" data-k="reset">↺</button></span>
+    <span id="simBtns"><button type="button" data-k="opp" id="simBtnOpp" style="display:none" title="Lawan Sumo on/off">👾</button><button type="button" data-k="auto" id="simBtnAuto" style="display:none" title="Auto Line Follower (PID) on/off">🤖</button><button type="button" data-k="brake">REM</button><button type="button" data-k="swap" title="Tukar posisi pad Maju/Mundur dan Kiri/Kanan">⇄</button><button type="button" data-k="reset">↺</button></span>
     <button type="button" class="sim-x" onclick="toggleSimulator(false)" title="Keluar simulator (Esc)">✕</button>
   </div>
 
@@ -2312,6 +2338,7 @@ function buildRobot3D(design) {
       const wMesh = createWheelMesh(wheelDia, wheelWidth, tireType);
       wMesh.position.set(sign * (wx + explodeDist * 0.65), axleCenterZ, -ay);
       applyUnifiedSlotTransform(wMesh, "wheel", sign);
+      wMesh.userData.simWheel = { side, r: wheelDia / 2, w: wheelWidth };
       layerGroups.wheels.add(wMesh);
 
       const mBoxW = (lay.motorBoxes || []).find(b => b.id === `M_${side}_${idx}`);
@@ -3740,7 +3767,10 @@ const SIM = {
   pad: { up: false, down: false, left: false, right: false, brake: false },
   px: 0, pz: 0, th: 0, vL: 0, vR: 0, last: 0,
   pivotZ: 0, hw: 70, hl: 80, track: 140, vmax: 1000, acc: 3000,
-  ball: null, msg: "", outTimer: 0
+  ball: null, msg: "", outTimer: 0,
+  opp: null, oppOn: true, oppScale: 0.9, roundOver: false, roundT: 0,
+  wheels: [], trail: null, auto: false, pidI: 0, pidPrev: 0, lastE: 0, lostT: 0,
+  lfPts: null, sensN: 5, sensW: 60, sensZ: -80, lap: 0, lapT: 0, lastLap: 0, bestLap: 0, lapIdxPrev: 0, lapReady: false
 };
 function simCfg() {
   const d = loadedDesign || {}, inp = d.inputs || {}, lay = (d.cadPolygons && d.cadPolygons.exactLayout) || {}, sm = lay.sim || {};
@@ -3757,6 +3787,23 @@ function simCfg() {
   SIM.brakeAcc = Math.max(SIM.acc, SIM.mu * 9810 * SIM.load);                 // pengereman dibatasi traksi ban
   SIM.role = inp.robotRole || "soccer";
   SIM.ballR = (parseFloat(inp.ballDia) || 43) / 2;
+  SIM.bodyHw = (parseFloat(inp.chassisWidth) || 140) / 2;
+  SIM.thrust = Math.max(0.3, parseFloat(sm.thrustN) || ((parseFloat(sm.accel) || 3) * ((parseFloat(sm.massG) || 300) / 1000)));   // gaya dorong efektif (N)
+  const lf = sm.lf || null;
+  SIM.sensN = Math.max(2, parseInt(lf && lf.n || inp.sensorChannels) || 5);
+  SIM.sensW = Math.max(20, parseFloat(lf && lf.w || inp.sensorBarWidth) || 60);
+  SIM.sensZ = -(lf && Number.isFinite(parseFloat(lf.y)) ? parseFloat(lf.y) : SIM.hl + 40);   // y CAD sensor depan → z lokal = −y
+}
+// Langkah kecepatan satu roda (model dinamo DC, dibatasi traksi ban) — dipakai pemain dan lawan
+function simWheelStep(v0, tg, brake, dt) {
+  const aTr = SIM.mu * 9810 * SIM.load, k = Math.abs(v0) / SIM.vmax;
+  let d;
+  if (brake) d = SIM.brakeAcc;
+  else if (tg !== 0 && (v0 === 0 || Math.sign(tg) === Math.sign(v0)) && Math.abs(tg) > Math.abs(v0)) d = Math.min(aTr, SIM.acc * Math.max(0.04, 1 - k));   // menambah kecepatan
+  else if (tg === 0) d = Math.min(aTr, SIM.acc * 0.6);                                                                                                  // lepas gas: engine brake
+  else d = Math.min(aTr, SIM.acc * (1 + Math.min(1, k)));                                                                                               // melambat / berbalik arah
+  d *= dt;
+  return v0 + Math.max(-d, Math.min(d, tg - v0));
 }
 function simTex(w, h, draw, rep) {
   const c = document.createElement("canvas"); c.width = w; c.height = h;
@@ -3776,6 +3823,8 @@ function simClearArena() {
     SIM.arena = null;
   }
   SIM.ball = null; SIM.ballMesh = null;
+  simOppDispose(); simTrailsDispose(); simSensorMarkersDispose();
+  SIM.lfPts = null; SIM.auto = false; simSyncArenaBtns();
 }
 function simEnvOn() {
   if (SIM.env) return;
@@ -3869,12 +3918,18 @@ function simBuildArena(kind) {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
     const line = new THREE.Mesh(geo, std({ color: 0x0b0b0c, roughness: 0.6, metalness: 0, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); line.receiveShadow = true; g.add(line);
+    SIM.lfPts = []; for (let i = 0; i < N; i++) { const q = curve.getPoint(i / N); SIM.lfPts.push({ x: q.x, z: q.z }); }   // titik garis untuk pembacaan sensor
+    simLfDefaults();
     const p0 = curve.getPoint(0), t0 = curve.getTangent(0);
     const sl = box(70, 0.4, 14, p0.x, 1.4, p0.z, std({ color: 0xdc2626, roughness: 0.6 })); sl.rotation.y = Math.atan2(t0.x, t0.z);
     SIM.start = { x: p0.x, z: p0.z, th: Math.atan2(-t0.x, -t0.z) };
     SIM.bounds = { type: "rect", hx: 850, hz: 600 };
   }
   scene.add(g); SIM.arena = g;
+  simTrailsInit();
+  if (kind === "sumo" && SIM.oppOn) simOppBuild();
+  if (kind === "lf") simSensorMarkersBuild();
+  simSyncArenaBtns();
   simResetPose();
   if (SIM.on && $("simCamSel").value === "free") simFitView();
 }
@@ -3938,6 +3993,10 @@ function simResetPose() {
   if (SIM.arenaKind === "lf" && SIM.start) { SIM.px = SIM.start.x; SIM.pz = SIM.start.z; SIM.th = SIM.start.th; }
   if (SIM.arenaKind === "soccer" && SIM.ball) { SIM.ball.x = 0; SIM.ball.z = -300; SIM.ball.vx = 0; SIM.ball.vz = 0; }
   if (SIM.arenaKind === "sumo") SIM.pz = 150;
+  SIM.roundOver = false; SIM.roundT = 0; SIM.pidI = 0; SIM.pidPrev = 0; SIM.lastE = 0; SIM.lostT = 0;
+  SIM.lap = 0; SIM.lapT = 0; SIM.lastLap = 0; SIM.lapIdxPrev = 0; SIM.lapReady = false;
+  if (SIM.opp) { const o = SIM.opp; o.x = 0; o.z = -150; o.th = Math.PI; o.vL = 0; o.vR = 0; o.fall = 0; o.fallV = 0; o.out = false; simOppApply(); }
+  simTrailsClear();
   simApplyPose();
 }
 function simApplyPose() {
@@ -3970,20 +4029,12 @@ function simInput() {
 function simStep(dt) {
   const inp = simInput(), vmax = SIM.vmax * (parseFloat($("simSpdSlider").value) || 100) / 100;
   let tL = Math.max(-1, Math.min(1, inp.t + inp.st * 0.45)) * vmax, tR = Math.max(-1, Math.min(1, inp.t - inp.st * 0.45)) * vmax;
+  if (SIM.auto && SIM.arenaKind === "lf" && (inp.t || inp.st || inp.brake)) { SIM.auto = false; simSyncArenaBtns(); }   // kontrol manual mematikan auto
+  if (SIM.auto && SIM.arenaKind === "lf" && SIM.lfPts) { const ac = simAutoControl(dt); tL = ac.tl * vmax; tR = ac.tr * vmax; }
   if (inp.brake) { tL = 0; tR = 0; }
   if (SIM.outTimer > 0) { tL = 0; tR = 0; }
-  // Model dinamo DC: gaya dorong turun linear terhadap kecepatan (a = a0·(1 − |v|/Vmaks desain)); pengereman = traksi (μ·g·beban roda)
-  const step = (v0, tg) => {
-    const aTr = SIM.mu * 9810 * SIM.load, k = Math.abs(v0) / SIM.vmax;
-    let d;
-    if (inp.brake) d = SIM.brakeAcc;
-    else if (tg !== 0 && (v0 === 0 || Math.sign(tg) === Math.sign(v0)) && Math.abs(tg) > Math.abs(v0)) d = Math.min(aTr, SIM.acc * Math.max(0.04, 1 - k));   // menambah kecepatan
-    else if (tg === 0) d = Math.min(aTr, SIM.acc * 0.6);                                                                           // lepas gas: engine brake
-    else d = Math.min(aTr, SIM.acc * (1 + Math.min(1, k)));                                                                        // melambat / berbalik arah
-    d *= dt;
-    return v0 + Math.max(-d, Math.min(d, tg - v0));
-  };
-  SIM.vL = step(SIM.vL, tL); SIM.vR = step(SIM.vR, tR);
+  const vL0 = SIM.vL, vR0 = SIM.vR;
+  SIM.vL = simWheelStep(SIM.vL, tL, inp.brake, dt); SIM.vR = simWheelStep(SIM.vR, tR, inp.brake, dt);
   const v = (SIM.vL + SIM.vR) / 2, om = (SIM.vR - SIM.vL) / SIM.track;
   const px0 = SIM.px, pz0 = SIM.pz, th0 = SIM.th;
   SIM.th += om * dt;
@@ -3992,16 +4043,27 @@ function simStep(dt) {
   if (SIM.arenaKind === "sumo" && SIM.outTimer > 0) { SIM.fallV = (SIM.fallV || 0) + 9810 * dt; SIM.fall = Math.min(50, (SIM.fall || 0) + SIM.fallV * dt); }
   simApplyPose();
   simLightFollow();
+  if (SIM.arenaKind === "sumo" && SIM.opp) { simOppStep(dt); simSumoContact(); simApplyPose(); }
+  if (SIM.arenaKind !== "none" && !SIM.roundOver) SIM.roundT += dt;
   // batas arena
   const b = SIM.bounds, cs = simCorners();
   if (SIM.arenaKind === "sumo" && b) {
-    if (cs.some(q => Math.hypot(q.x, q.z) > b.r)) { SIM.msg = "KELUAR DOHYO! Tekan RESET."; SIM.outTimer = 1; }
+    if (SIM.outTimer === 0 && cs.some(q => Math.hypot(q.x, q.z) > b.r)) SIM.outTimer = 1;
+    const o = SIM.opp;
+    if (o && !o.out && simObbCorners(o.x, o.z, o.th).some(q => Math.hypot(q.x, q.z) > b.r)) o.out = true;
+    const po = SIM.outTimer > 0, oo = !!(o && o.out);
+    if (po || oo) {
+      SIM.roundOver = true;
+      SIM.msg = !o ? "KELUAR DOHYO! Tekan RESET." : (po && oo ? "SERI! Keduanya keluar. Tekan RESET." : (po ? "KALAH! Keluar dohyo. Tekan RESET." : "MENANG! Lawan keluar dohyo. Tekan RESET."));
+    }
   } else if (b && b.type === "rect") {
     const lim = SIM.arenaKind === "lf" ? 1e9 : 1;
     if (cs.some(q => Math.abs(q.x) > b.hx || Math.abs(q.z) > b.hz)) {
       SIM.px = px0; SIM.pz = pz0; SIM.th = th0; SIM.vL *= 0.2; SIM.vR *= 0.2; simApplyPose();
     }
   }
+  simWheelsUpdate(dt, inp, vL0, vR0, v, om);
+  if (SIM.arenaKind === "lf" && SIM.lfPts) simLapUpdate(dt);
   // bola soccer
   const bl = SIM.ball;
   if (bl && SIM.bounds) {
@@ -4038,7 +4100,233 @@ function simStep(dt) {
   }
   const deg = ((SIM.th * 180 / Math.PI) % 360 + 360) % 360;
   simUpdateHud(v, om, deg, vmax);
+  if (SIM.arenaKind === "sumo" && SIM.opp) $("simStat").textContent += ` · Ronde ${SIM.roundT.toFixed(1)} s`;
   $("simMsg").textContent = SIM.msg;
+}
+// ===== Roda berputar + jejak ban (visual; selip = permintaan traksi mendekati μ·g·beban roda) =====
+const SIM_TRAIL_MAX = 3000;
+function simCollectWheels() {
+  const key = layerGroups.wheels.children.length + ":" + (layerGroups.wheels.children[0] ? layerGroups.wheels.children[0].uuid : "");
+  if (SIM.wheelsKey === key) return;
+  SIM.wheelsKey = key;
+  SIM.wheels = layerGroups.wheels.children.filter(c => c.userData && c.userData.simWheel).map(c => ({ m: c, side: c.userData.simWheel.side, r: c.userData.simWheel.r || 20, w: c.userData.simWheel.w || 15, q0: c.quaternion.clone(), ang: 0, prev: null }));
+}
+function simWheelsRestore() {
+  (SIM.wheels || []).forEach(w => { try { w.m.quaternion.copy(w.q0); } catch (_) {} });
+  SIM.wheels = []; SIM.wheelsKey = null;
+}
+function simTrailsInit() {
+  simTrailsDispose();
+  const pos = new Float32Array(SIM_TRAIL_MAX * 12), idx = [];
+  for (let i = 0; i < SIM_TRAIL_MAX; i++) { const o = i * 4; idx.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.BufferAttribute(pos, 3)); geo.setIndex(idx);
+  const mat = new THREE.MeshBasicMaterial({ color: 0x050608, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 });
+  const mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; mesh.renderOrder = 2;
+  scene.add(mesh);
+  SIM.trail = { mesh, geo, pos, n: 0 };
+}
+function simTrailsDispose() {
+  const t = SIM.trail; if (!t) return;
+  scene.remove(t.mesh); try { t.geo.dispose(); t.mesh.material.dispose(); } catch (_) {}
+  SIM.trail = null;
+}
+function simTrailsClear() {
+  const t = SIM.trail; if (!t) return;
+  t.pos.fill(0); t.n = 0; t.geo.attributes.position.needsUpdate = true;
+  (SIM.wheels || []).forEach(w => { w.prev = null; });
+}
+function simTrailsAddQuad(x0, z0, x1, z1, hw) {
+  const t = SIM.trail; if (!t) return;
+  const dx = x1 - x0, dz = z1 - z0, L = Math.hypot(dx, dz); if (L < 1e-6) return;
+  const px = -dz / L * hw, pz = dx / L * hw, y = 1.8, o = (t.n % SIM_TRAIL_MAX) * 12, P = t.pos;
+  P[o] = x0 + px; P[o + 1] = y; P[o + 2] = z0 + pz; P[o + 3] = x0 - px; P[o + 4] = y; P[o + 5] = z0 - pz;
+  P[o + 6] = x1 + px; P[o + 7] = y; P[o + 8] = z1 + pz; P[o + 9] = x1 - px; P[o + 10] = y; P[o + 11] = z1 - pz;
+  t.n++; t.dirty = true;
+}
+function simWheelsUpdate(dt, inp, vL0, vR0, v, om) {
+  simCollectWheels();
+  if (!SIM.wheels.length) return;
+  const aTr = SIM.mu * 9810 * SIM.load, s = Math.sin(SIM.th), c = Math.cos(SIM.th), gp = robotGroup.position;
+  const latSlip = Math.abs(v * om) >= 0.85 * SIM.mu * 9810 && Math.abs(v) > 60;
+  const ax = new THREE.Vector3(1, 0, 0), qx = SIM.qTmp || (SIM.qTmp = new THREE.Quaternion());
+  SIM.wheels.forEach(w => {
+    const vw = w.side === "L" ? SIM.vL : SIM.vR, vw0 = w.side === "L" ? vL0 : vR0;
+    w.ang -= vw * dt / w.r;                                           // maju (−Z) = putaran negatif terhadap sumbu X
+    qx.setFromAxisAngle(ax, w.ang); w.m.quaternion.copy(qx).multiply(w.q0);   // putar di sumbu X robot (tidak terpengaruh flip kiri/kanan)
+    const lx = w.m.position.x, lz = w.m.position.z, wx = gp.x + lx * c + lz * s, wz = gp.z - lx * s + lz * c;
+    const slip = (Math.abs(vw - vw0) / Math.max(1e-6, dt) >= 0.85 * aTr && Math.abs(vw) > 60) || (inp.brake && Math.abs(vw0) > 120) || latSlip;
+    if (slip && SIM.outTimer === 0) {
+      if (w.prev) { const d = Math.hypot(wx - w.prev.x, wz - w.prev.z); if (d >= 3) { simTrailsAddQuad(w.prev.x, w.prev.z, wx, wz, w.w * 0.4); w.prev = { x: wx, z: wz }; } }
+      else w.prev = { x: wx, z: wz };
+    } else w.prev = null;
+  });
+  const t = SIM.trail; if (t && t.dirty) { t.geo.attributes.position.needsUpdate = true; t.dirty = false; }
+}
+
+// ===== Lawan Sumo =====
+function simObbCorners(cx, cz, th) {
+  const s = Math.sin(th), c = Math.cos(th), out = [];
+  [[-SIM.hw, -SIM.hl], [SIM.hw, -SIM.hl], [SIM.hw, SIM.hl], [-SIM.hw, SIM.hl]].forEach(([lx, lz]) => out.push({ x: cx + lx * c + lz * s, z: cz - lx * s + lz * c }));
+  return out;
+}
+function simObbOverlap(a, b) {
+  const axes = []; [a, b].forEach(q => { const s = Math.sin(q.th), c = Math.cos(q.th); axes.push([c, -s], [s, c]); });
+  let best = null;
+  for (const n of axes) {
+    const ra = (A, B) => { const s = Math.sin(A.th), c = Math.cos(A.th); return SIM.hw * Math.abs(n[0] * c - n[1] * s) + SIM.hl * Math.abs(n[0] * s + n[1] * c); };
+    const dist = (b.x - a.x) * n[0] + (b.z - a.z) * n[1], ov = ra(a) + ra(b) - Math.abs(dist);
+    if (ov <= 0) return null;
+    if (!best || ov < best.depth) best = { depth: ov, nx: dist < 0 ? -n[0] : n[0], nz: dist < 0 ? -n[1] : n[1] };
+  }
+  return best;
+}
+function simOppBuild() {
+  simOppDispose();
+  const hw = SIM.bodyHw || SIM.hw - 8, hl = SIM.hl, g = new THREE.Group();
+  const mat = (c, r, m) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m });
+  const add = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; o.receiveShadow = true; g.add(o); return o; };
+  add(new THREE.BoxGeometry(hw * 2, 20, hl * 2), mat(0xdc2626, 0.5, 0.15), 0, 16, 0);
+  add(new THREE.BoxGeometry(hw * 1.5, 6, hl * 1.2), mat(0x7f1d1d, 0.5, 0.2), 0, 29, hl * 0.1);
+  add(new THREE.BoxGeometry(hw * 2 + 6, 12, 4), mat(0x94a3b8, 0.35, 0.6), 0, 8, -hl - 2);       // pisau depan
+  [[-1, -0.55], [1, -0.55], [-1, 0.55], [1, 0.55]].forEach(([sx, fz]) => { const geo = new THREE.CylinderGeometry(14, 14, 12, 20); geo.rotateZ(Math.PI / 2); add(geo, mat(0x111827, 0.8, 0.1), sx * (hw + 4), 14, fz * hl); });
+  scene.add(g);
+  SIM.opp = { g, x: 0, z: -150, th: Math.PI, vL: 0, vR: 0, fall: 0, fallV: 0, out: false };
+  simOppApply();
+}
+function simOppDispose() {
+  const o = SIM.opp; if (!o) return;
+  scene.remove(o.g); o.g.traverse(m => { if (m.geometry) m.geometry.dispose(); if (m.material) m.material.dispose(); });
+  SIM.opp = null;
+}
+function simOppApply() { const o = SIM.opp; if (!o) return; o.g.position.set(o.x, -o.fall, o.z); o.g.rotation.y = o.th; }
+function simOppStep(dt) {
+  const o = SIM.opp; if (!o) return;
+  let tL = 0, tR = 0;
+  if (!o.out && !SIM.roundOver) {
+    const R = (SIM.bounds && SIM.bounds.r) || 410, dc = Math.hypot(o.x, o.z), fx = -Math.sin(o.th), fz = -Math.cos(o.th), pc = robotGroup.position;
+    let tx = pc.x - o.x, tz = pc.z - o.z, base = 0.85;
+    if (dc > R - SIM.hl - 55) { tx = -o.x; tz = -o.z; base = 0.55; }          // dekat tepi dohyo: kembali ke tengah
+    const len = Math.hypot(tx, tz) || 1; tx /= len; tz /= len;
+    const cross = fx * tz - fz * tx, dot = fx * tx + fz * tz, ang = Math.atan2(-cross, dot);   // ang > 0: target di kiri
+    const turn = Math.max(-1, Math.min(1, ang * 1.8)), thr = base * Math.max(0.25, dot), vm = SIM.vmax * SIM.oppScale;
+    tL = Math.max(-1, Math.min(1, thr - turn * 0.55)) * vm; tR = Math.max(-1, Math.min(1, thr + turn * 0.55)) * vm;
+    o.cmd = Math.abs(thr);
+  } else o.cmd = 0;
+  o.vL = simWheelStep(o.vL, tL, false, dt); o.vR = simWheelStep(o.vR, tR, false, dt);
+  const v = (o.vL + o.vR) / 2, om = (o.vR - o.vL) / SIM.track;
+  o.th += om * dt; o.x += -Math.sin(o.th) * v * dt; o.z += -Math.cos(o.th) * v * dt;
+  if (o.out) { o.fallV += 9810 * dt; o.fall = Math.min(50, o.fall + o.fallV * dt); }
+  simOppApply();
+}
+function simSumoContact() {
+  const o = SIM.opp; if (!o || o.out || SIM.outTimer > 0) return;
+  const pc = robotGroup.position, hit = simObbOverlap({ x: pc.x, z: pc.z, th: SIM.th }, { x: o.x, z: o.z, th: o.th });
+  if (!hit) return;
+  // dorong: gaya tiap robot = gaya dorong efektif × gas × kesejajaran arah hadap dengan normal kontak; yang lebih kuat mendorong yang lain lebih jauh
+  const fpx = -Math.sin(SIM.th), fpz = -Math.cos(SIM.th), fox = -Math.sin(o.th), foz = -Math.cos(o.th);
+  const thrP = Math.max(0.15, Math.abs(SIM.vL + SIM.vR) / 2 / Math.max(1, SIM.vmax)), thrO = Math.max(0.15, o.cmd || 0);
+  const alP = Math.max(0.05, fpx * hit.nx + fpz * hit.nz), alO = Math.max(0.05, -(fox * hit.nx + foz * hit.nz));
+  const Fp = SIM.thrust * thrP * alP, Fo = SIM.thrust * SIM.oppScale * thrO * alO, share = Fp / (Fp + Fo + 1e-9);
+  SIM.px -= hit.nx * hit.depth * (1 - share); SIM.pz -= hit.nz * hit.depth * (1 - share);
+  o.x += hit.nx * hit.depth * share; o.z += hit.nz * hit.depth * share;
+  simOppApply();
+}
+
+// ===== Auto Line Follower: sensor array + PID + lap timer =====
+function simSensorMarkersBuild() {
+  simSensorMarkersDispose();
+  SIM.sensMarks = [];
+  for (let i = 0; i < SIM.sensN; i++) {
+    const lx = SIM.sensN > 1 ? -SIM.sensW / 2 + i * SIM.sensW / (SIM.sensN - 1) : 0;
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.4, 1.2, 14), new THREE.MeshBasicMaterial({ color: 0x64748b }));
+    m.position.set(lx, 1.4, SIM.sensZ); robotGroup.add(m); SIM.sensMarks.push(m);
+  }
+}
+function simSensorMarkersDispose() {
+  (SIM.sensMarks || []).forEach(m => { robotGroup.remove(m); try { m.geometry.dispose(); m.material.dispose(); } catch (_) {} });
+  SIM.sensMarks = [];
+}
+function simLfSensors() {
+  const n = SIM.sensN, w = SIM.sensW, s = Math.sin(SIM.th), c = Math.cos(SIM.th), gp = robotGroup.position, out = [];
+  for (let i = 0; i < n; i++) { const lx = n > 1 ? -w / 2 + i * w / (n - 1) : 0, lz = SIM.sensZ; out.push({ x: gp.x + lx * c + lz * s, z: gp.z - lx * s + lz * c, lx }); }
+  return out;
+}
+function simLineDist(x, z) {
+  const P = SIM.lfPts, n = P.length; let best = 1e9, bi = 0;
+  for (let i = 0; i < n; i++) {
+    const a = P[i], b = P[(i + 1) % n], dx = b.x - a.x, dz = b.z - a.z, L2 = dx * dx + dz * dz;
+    let t = L2 > 0 ? ((x - a.x) * dx + (z - a.z) * dz) / L2 : 0; t = Math.max(0, Math.min(1, t));
+    const d = Math.hypot(x - (a.x + t * dx), z - (a.z + t * dz));
+    if (d < best) { best = d; bi = i; }
+  }
+  return { d: best, idx: bi };
+}
+// Kecepatan dasar awal auto LF dari radius tikungan terkecil: v = √(0,6·μ·g·R) (agar tidak melewati batas traksi ban)
+function simLfDefaults() {
+  const P = SIM.lfPts, M = P.length, st = 4; let rmin = 1e9;
+  for (let i = 0; i < M; i++) {
+    const a = P[i], b = P[(i + st) % M], c = P[(i + 2 * st) % M];
+    const ab = Math.hypot(b.x - a.x, b.z - a.z), bc = Math.hypot(c.x - b.x, c.z - b.z), ca = Math.hypot(a.x - c.x, a.z - c.z), ar2 = Math.abs((b.x - a.x) * (c.z - a.z) - (b.z - a.z) * (c.x - a.x));
+    if (ar2 > 1e-6) rmin = Math.min(rmin, ab * bc * ca / (2 * ar2));
+  }
+  SIM.lfRmin = rmin;
+  const vSafe = Math.sqrt(0.6 * SIM.mu * 9810 * rmin), pct = Math.max(10, Math.min(80, Math.round(100 * vSafe / SIM.vmax / 5) * 5));
+  const el = document.getElementById("pidBase"); if (el && !SIM.pidBaseTouched) el.value = pct;
+}
+function simPidParams() {
+  const g = id => { const el = document.getElementById(id); const v = el ? parseFloat(el.value) : NaN; return Number.isFinite(v) ? v : 0; };
+  return { kp: g("pidKp"), ki: g("pidKi"), kd: g("pidKd"), base: Math.max(5, Math.min(100, g("pidBase") || 55)) };
+}
+function simAutoControl(dt) {
+  const P = simPidParams(), ss = simLfSensors(); let sum = 0, cnt = 0; const rd = [];
+  ss.forEach(p => { const on = simLineDist(p.x, p.z).d <= 11; rd.push(on); if (on) { sum += p.lx; cnt++; } });
+  let e;
+  if (cnt) { e = (sum / cnt) / (SIM.sensW / 2); SIM.lostT = 0; SIM.lastE = e; }
+  else { SIM.lostT += dt; e = (SIM.lastE >= 0 ? 1 : -1) * 1.25; }          // garis hilang: belok keras ke sisi terakhir
+  SIM.pidI = Math.max(-1, Math.min(1, SIM.pidI + e * dt));
+  const dE = dt > 0 ? (e - SIM.pidPrev) / dt : 0; SIM.pidPrev = e;
+  const u = P.kp * e + P.ki * SIM.pidI + P.kd * dE, b = P.base / 100 * (1 - 0.4 * Math.min(1, Math.abs(e)));   // melambat di tikungan
+  SIM.pidE = e; SIM.pidU = u;
+  (SIM.sensMarks || []).forEach((m, i) => { try { m.material.color.setHex(rd[i] ? 0x22c55e : 0x64748b); } catch (_) {} });
+  const el = document.getElementById("simPidSens"); if (el) el.textContent = rd.map(x => x ? "●" : "○").join("");
+  return { tl: Math.max(-1, Math.min(1, b + u)), tr: Math.max(-1, Math.min(1, b - u)) };
+}
+function simLapUpdate(dt) {
+  const pc = robotGroup.position, near = simLineDist(pc.x, pc.z), n = SIM.lfPts.length;
+  if (near.d > 40) { SIM.lapReady = false; }
+  else {
+    const idx = near.idx;
+    if (idx > n * 0.25 && idx < n * 0.75) SIM.lapReady = true;                   // sudah melewati sisi seberang lintasan
+    if (SIM.lapReady && SIM.lapIdxPrev > n * 0.9 && idx < n * 0.1) {            // melewati garis start (searah)
+      SIM.lap++; SIM.lastLap = SIM.lapT; if (!SIM.bestLap || SIM.lapT < SIM.bestLap) SIM.bestLap = SIM.lapT; SIM.lapT = 0; SIM.lapReady = false;
+    }
+    SIM.lapIdxPrev = idx;
+  }
+  SIM.lapT += dt;
+  const el = document.getElementById("simPidLap");
+  if (el) el.textContent = `Lap ${SIM.lap} · ${SIM.lapT.toFixed(1)} s · Terakhir ${SIM.lastLap ? SIM.lastLap.toFixed(1) + " s" : "—"} · Terbaik ${SIM.bestLap ? SIM.bestLap.toFixed(1) + " s" : "—"}` + (SIM.lostT > 0.4 ? " · garis hilang" : "");
+}
+function simSyncArenaBtns() {
+  const lf = SIM.arenaKind === "lf" && SIM.on, sumo = SIM.arenaKind === "sumo" && SIM.on;
+  const a = document.getElementById("simBtnAuto"), o = document.getElementById("simBtnOpp"), pp = document.getElementById("simPid");
+  if (a) { a.style.display = lf ? "" : "none"; a.classList.toggle("on", !!SIM.auto); }
+  if (o) { o.style.display = sumo ? "" : "none"; o.classList.toggle("on", !!SIM.opp); }
+  if (pp) pp.classList.toggle("show", lf && !!SIM.auto);
+  document.body.classList.toggle("sim-x1", lf || sumo);
+}
+function simToggleAuto() {
+  if (SIM.arenaKind !== "lf") return;
+  SIM.auto = !SIM.auto; SIM.pidI = 0; SIM.pidPrev = 0; SIM.lostT = 0;
+  Object.keys(SIM.keys).forEach(k => { SIM.keys[k] = false; });
+  simSyncArenaBtns();
+}
+function simToggleOpp() {
+  if (SIM.arenaKind !== "sumo") return;
+  SIM.oppOn = !SIM.opp;
+  if (SIM.oppOn) simOppBuild(); else simOppDispose();
+  SIM.roundOver = false; SIM.outTimer = 0; SIM.msg = ""; SIM.fall = 0; SIM.fallV = 0;
+  simResetPose(); simSyncArenaBtns();
 }
 function simSwapPads() {
   const d = $("simDpad"); if (!d) return;
@@ -4064,7 +4352,7 @@ function toggleSimulator(force) {
     simBuildArena($("simArenaSel").value);
     if ($("simCamSel").value !== "free") simCamChanged($("simCamSel").value);
   } else {
-    simClearArena(); simEnvOff();
+    simClearArena(); simEnvOff(); simWheelsRestore(); simSyncArenaBtns();
     robotGroup.position.set(0, 0, 0); robotGroup.rotation.y = 0;
     camState.target.set(0, 14, 0); camState.radius = Math.min(camState.radius, 950); updateCameraTransform();
     Object.keys(SIM.keys).forEach(k => { SIM.keys[k] = false; }); Object.keys(SIM.pad).forEach(k => { SIM.pad[k] = false; });
@@ -4088,8 +4376,8 @@ window.addEventListener("gamepaddisconnected", () => { try { SIM.gpOn = [...navi
   window.addEventListener("blur", () => Object.keys(SIM.keys).forEach(k => { SIM.keys[k] = false; }));
   document.querySelectorAll("#simBtns button").forEach(btn => {
     const k = btn.dataset.k;
-    const down = e => { e.preventDefault(); if (k === "reset") { simResetPose(); return; } if (k === "swap") { simSwapPads(); return; } SIM.pad.brake = true; btn.classList.add("on"); try { btn.setPointerCapture(e.pointerId); } catch (_) {} };
-    const up = () => { if (k !== "reset" && k !== "swap") SIM.pad.brake = false; btn.classList.remove("on"); };
+    const down = e => { e.preventDefault(); if (k === "reset") { simResetPose(); return; } if (k === "swap") { simSwapPads(); return; } if (k === "opp") { simToggleOpp(); return; } if (k === "auto") { simToggleAuto(); return; } SIM.pad.brake = true; btn.classList.add("on"); try { btn.setPointerCapture(e.pointerId); } catch (_) {} };
+    const up = () => { if (k === "opp" || k === "auto") return; if (k !== "reset" && k !== "swap") SIM.pad.brake = false; btn.classList.remove("on"); };
     btn.addEventListener("pointerdown", down);
     btn.addEventListener("pointerup", up); btn.addEventListener("pointercancel", up); btn.addEventListener("pointerleave", up);
   });
