@@ -819,6 +819,26 @@ body.sim-full .sim-pid.show{display:block}
 .sim-pid label{display:flex;flex-direction:column;gap:1px;color:rgba(203,213,225,.9)}
 .sim-pid input{width:100%;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);color:#fff;border-radius:5px;padding:2px 4px;font:inherit}
 .sim-pid .pid-l{margin-top:6px;color:rgba(203,213,225,.95)}
+.sim-pid .pid-tt{cursor:pointer;user-select:none}
+.sim-pid .pid-o,.sim-pid .pid-t{display:flex;gap:4px;margin-top:6px;align-items:center}
+.sim-pid .pid-o select,.sim-pid .pid-t select{flex:1;min-width:0;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);color:#fff;border-radius:5px;padding:2px 3px;font:inherit}
+.sim-pid .pid-o select option,.sim-pid .pid-t select option{color:#0f172a}
+.sim-pid button{background:rgba(125,211,252,.18);border:1px solid rgba(125,211,252,.5);color:#e0f2fe;border-radius:5px;padding:2px 6px;font:inherit;cursor:pointer}
+.sim-pid button:disabled{opacity:.5;cursor:wait}
+.sim-pid #optRes{margin-top:5px;color:rgba(226,232,240,.95);line-height:1.35;word-break:break-word}
+.sim-pid #optTop{display:flex;gap:3px;margin-top:4px;flex-wrap:wrap}
+.sim-pid.min .pid-g,.sim-pid.min .pid-o,.sim-pid.min .pid-t,.sim-pid.min #optRes,.sim-pid.min #optTop,.sim-pid.min .pid-l{display:none}
+.trk-modal{display:none;position:fixed;inset:0;z-index:70;background:rgba(2,6,23,.86);align-items:center;justify-content:center;padding:8px}
+.trk-modal.show{display:flex}
+.trk-box{display:flex;flex-direction:column;gap:6px;align-items:center;max-width:100%}
+.trk-bar{display:flex;flex-wrap:wrap;gap:5px;align-items:center;justify-content:center;color:#e2e8f0;font:600 12px var(--font-mono,monospace)}
+.trk-bar button{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.28);color:#fff;border-radius:7px;padding:4px 9px;font:inherit;cursor:pointer}
+.trk-bar button.ok{background:#059669;border-color:#10b981}
+.trk-fit{display:flex;gap:4px;align-items:center;font-weight:500}
+.trk-fit input{width:64px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.28);color:#fff;border-radius:6px;padding:3px 5px;font:inherit}
+#trkCv{background:#f2f2ef;border-radius:8px;touch-action:none;cursor:crosshair;box-shadow:0 6px 30px rgba(0,0,0,.5)}
+.trk-info{color:#cbd5e1;font:500 11px var(--font-mono,monospace);text-align:center;max-width:96vw}
+.trk-info.err{color:#fca5a5}.trk-info .w{color:#fcd34d}
 @media (max-width:520px){.sim-pid{top:60px;right:6px;width:172px}}
 /* tombol ekstra (🤖 / 👾) muncul → sembunyikan item lain lebih awal agar header tetap satu baris tanpa scroll */
 @media (max-width:1240px){body.sim-x1 .sim-bar .sim-slider,body.sim-x1 .sim-bar .lb{display:none}}
@@ -946,7 +966,7 @@ body.sim-full .viewport-wrap{height:100vh;height:100dvh}
   <div class="sim-msg" id="simMsg" role="status" aria-live="polite"></div>
 
   <div class="sim-pid" id="simPid">
-    <div class="pid-h">🤖 Auto Line Follower <span id="simPidSens" class="pid-sens">○○○○○</span></div>
+    <div class="pid-h"><span class="pid-tt" onclick="this.closest('.sim-pid').classList.toggle('min')">▾ 🤖 Auto Line Follower</span> <span id="simPidSens" class="pid-sens">○○○○○</span></div>
     <div class="pid-g">
       <label>Kp<input type="number" id="pidKp" value="1.1" step="0.05" min="0" max="10"></label>
       <label>Ki<input type="number" id="pidKi" value="0" step="0.02" min="0" max="5"></label>
@@ -954,6 +974,27 @@ body.sim-full .viewport-wrap{height:100vh;height:100dvh}
       <label>Dasar %<input type="number" id="pidBase" value="55" step="5" min="10" max="100" oninput="SIM.pidBaseTouched=true"></label>
     </div>
     <div class="pid-l" id="simPidLap">Lap 0 · — · Terbaik —</div>
+    <div class="pid-o"><select id="optMode" title="Prioritas optimasi"><option value="stab">Stabil</option><option value="bal" selected>Seimbang</option><option value="fast">Cepat</option></select><button id="optGo" onclick="simLfOptimize()">🎯 Optimasi</button></div>
+    <div id="optRes"></div><div id="optTop"></div>
+    <div class="pid-t"><select id="trkSel" onchange="simTrkSel(this.value)" title="Lintasan"><option value="default">Lintasan bawaan</option><option value="custom" disabled>Lintasan saya</option></select><button onclick="simTrkOpen()" title="Gambar atau unggah lintasan">✏️ Lintasan</button></div>
+  </div>
+
+  <div class="trk-modal" id="trkModal">
+    <div class="trk-box">
+      <div class="trk-bar">
+        <b>✏️ Lintasan Line Follower</b>
+        <button onclick="trkClear()">🗑 Hapus</button>
+        <button onclick="trkTemplate('oval')">⬭ Oval</button>
+        <button onclick="trkTemplate('rrect')">▭ Persegi</button>
+        <button onclick="document.getElementById('trkFile').click()">📁 Unggah</button>
+        <label class="trk-fit">Sisi terpanjang <input id="trkFit" type="number" value="1400" min="300" max="1600" step="50"> mm</label>
+        <button class="ok" onclick="trkApply()">✔ Pakai</button>
+        <button onclick="simTrkClose()">✖</button>
+        <input type="file" id="trkFile" accept=".svg,.json,image/*" style="display:none" onchange="trkUpload(this)">
+      </div>
+      <canvas id="trkCv"></canvas>
+      <div class="trk-info" id="trkInfo">Gambar lintasan tertutup dengan jari atau mouse. Unggah: SVG, JSON [[x,y],…], atau foto/gambar garis hitam di latar terang.</div>
+    </div>
   </div>
 
   <div class="sim-bar" id="simBar">
@@ -2169,6 +2210,9 @@ function buildVerticalWalls3D(walls, deckTopZ, deckThick, explodeOffset) {
         shape.lineTo(effLen, z2);
       }
       shape.lineTo(effLen, wallH);
+      if (w.upperJoin) tabs.slice().reverse().forEach(tb => {          // tab atas masuk slot Deck 2
+        shape.lineTo(tb.e, wallH); shape.lineTo(tb.e, wallH + deckThick); shape.lineTo(tb.s, wallH + deckThick); shape.lineTo(tb.s, wallH);
+      });
       shape.lineTo(0, wallH);
 
       if (startCorner && startCorner.role === "tab" && wallH >= 12) {
@@ -3907,6 +3951,7 @@ function simBuildArena(kind) {
     outside(0x1b2230, -1.5);
     const paper = simTex(512, 512, (c, w, h) => { c.fillStyle = "#f2f2ef"; c.fillRect(0, 0, w, h); simNoise(c, w, h, 9000, 0.035); }, [3, 2]);
     g.add(flat(new THREE.PlaneGeometry(1700, 1200), std({ map: paper, color: 0xffffff, roughness: 0.9, metalness: 0 }), 0));
+    if (SIM.trackSel === "custom" && SIM.customTrack && SIM.customTrack.length >= 20) { simLfCustomBuild(g, std, box); } else {
     const P = [[-480, -190], [-190, -330], [250, -300], [520, -110], [430, 150], [110, 250], [-110, 110], [-300, 290], [-520, 200]].map(a => new THREE.Vector3(a[0], 0.3, a[1]));
     const curve = new THREE.CatmullRomCurve3(P, true, "catmullrom", 0.5), N = 480, hw = 10, pos = [], idx = [];
     for (let i = 0; i < N; i++) {
@@ -3924,6 +3969,7 @@ function simBuildArena(kind) {
     const sl = box(70, 0.4, 14, p0.x, 1.4, p0.z, std({ color: 0xdc2626, roughness: 0.6 })); sl.rotation.y = Math.atan2(t0.x, t0.z);
     SIM.start = { x: p0.x, z: p0.z, th: Math.atan2(-t0.x, -t0.z) };
     SIM.bounds = { type: "rect", hx: 850, hz: 600 };
+    }
   }
   scene.add(g); SIM.arena = g;
   simTrailsInit();
@@ -3994,7 +4040,7 @@ function simResetPose() {
   if (SIM.arenaKind === "soccer" && SIM.ball) { SIM.ball.x = 0; SIM.ball.z = -300; SIM.ball.vx = 0; SIM.ball.vz = 0; }
   if (SIM.arenaKind === "sumo") SIM.pz = 150;
   SIM.roundOver = false; SIM.roundT = 0; SIM.pidI = 0; SIM.pidPrev = 0; SIM.lastE = 0; SIM.lostT = 0;
-  SIM.lap = 0; SIM.lapT = 0; SIM.lastLap = 0; SIM.lapIdxPrev = 0; SIM.lapReady = false;
+  SIM.lap = 0; SIM.lapT = 0; SIM.lastLap = 0; SIM.lapIdxPrev = 0; SIM.lapReady = false; SIM.lapProg = 0;
   if (SIM.opp) { const o = SIM.opp; o.x = 0; o.z = -150; o.th = Math.PI; o.vL = 0; o.vR = 0; o.fall = 0; o.fallV = 0; o.out = false; simOppApply(); }
   simTrailsClear();
   simApplyPose();
@@ -4271,48 +4317,396 @@ function simLfDefaults() {
     if (ar2 > 1e-6) rmin = Math.min(rmin, ab * bc * ca / (2 * ar2));
   }
   SIM.lfRmin = rmin;
-  const vSafe = Math.sqrt(0.6 * SIM.mu * 9810 * rmin), pct = Math.max(10, Math.min(80, Math.round(100 * vSafe / SIM.vmax / 5) * 5));
+  const vSafe = Math.sqrt(0.6 * SIM.mu * 9810 * rmin), pct = Math.max(10, Math.min(80, Math.round(100 * vSafe / SIM.vmax / 5) * 5)); SIM.lfBaseDef = pct;
   const el = document.getElementById("pidBase"); if (el && !SIM.pidBaseTouched) el.value = pct;
 }
 function simPidParams() {
   const g = id => { const el = document.getElementById(id); const v = el ? parseFloat(el.value) : NaN; return Number.isFinite(v) ? v : 0; };
   return { kp: g("pidKp"), ki: g("pidKi"), kd: g("pidKd"), base: Math.max(5, Math.min(100, g("pidBase") || 55)) };
 }
-function simAutoControl(dt) {
-  const P = simPidParams(), ss = simLfSensors(); let sum = 0, cnt = 0; const rd = [];
-  ss.forEach(p => { const on = simLineDist(p.x, p.z).d <= 11; rd.push(on); if (on) { sum += p.lx; cnt++; } });
+// Perhitungan PID murni (dipakai simulasi langsung dan optimasi headless)
+function simPidCompute(P, on, lxs, sensW, st, dt) {
+  let sum = 0, cnt = 0;
+  for (let i = 0; i < on.length; i++) if (on[i]) { sum += lxs[i]; cnt++; }
   let e;
-  if (cnt) { e = (sum / cnt) / (SIM.sensW / 2); SIM.lostT = 0; SIM.lastE = e; }
-  else { SIM.lostT += dt; e = (SIM.lastE >= 0 ? 1 : -1) * 1.25; }          // garis hilang: belok keras ke sisi terakhir
-  SIM.pidI = Math.max(-1, Math.min(1, SIM.pidI + e * dt));
-  const dE = dt > 0 ? (e - SIM.pidPrev) / dt : 0; SIM.pidPrev = e;
-  const u = P.kp * e + P.ki * SIM.pidI + P.kd * dE, b = P.base / 100 * (1 - 0.4 * Math.min(1, Math.abs(e)));   // melambat di tikungan
-  SIM.pidE = e; SIM.pidU = u;
+  if (cnt) { e = (sum / cnt) / (sensW / 2); st.lostT = 0; st.lastE = e; }
+  else { st.lostT += dt; e = (st.lastE >= 0 ? 1 : -1) * 1.25; }          // garis hilang: belok keras ke sisi terakhir
+  st.I = Math.max(-1, Math.min(1, st.I + e * dt));
+  const dE = dt > 0 ? (e - st.prev) / dt : 0; st.prev = e;
+  const u = P.kp * e + P.ki * st.I + P.kd * dE, b = P.base / 100 * (1 - 0.4 * Math.min(1, Math.abs(e)));   // melambat di tikungan
+  st.e = e; st.u = u;
+  return { tl: Math.max(-1, Math.min(1, b + u)), tr: Math.max(-1, Math.min(1, b - u)) };
+}
+function simAutoControl(dt) {
+  const P = simPidParams(), ss = simLfSensors(), rd = [], lxs = [];
+  ss.forEach(p => { rd.push(simLineDist(p.x, p.z).d <= 11); lxs.push(p.lx); });
+  const st = { I: SIM.pidI, prev: SIM.pidPrev, lastE: SIM.lastE, lostT: SIM.lostT };
+  const o = simPidCompute(P, rd, lxs, SIM.sensW, st, dt);
+  SIM.pidI = st.I; SIM.pidPrev = st.prev; SIM.lastE = st.lastE; SIM.lostT = st.lostT; SIM.pidE = st.e; SIM.pidU = st.u;
   (SIM.sensMarks || []).forEach((m, i) => { try { m.material.color.setHex(rd[i] ? 0x22c55e : 0x64748b); } catch (_) {} });
   const el = document.getElementById("simPidSens"); if (el) el.textContent = rd.map(x => x ? "●" : "○").join("");
-  return { tl: Math.max(-1, Math.min(1, b + u)), tr: Math.max(-1, Math.min(1, b - u)) };
+  return o;
 }
 function simLapUpdate(dt) {
   const pc = robotGroup.position, near = simLineDist(pc.x, pc.z), n = SIM.lfPts.length;
-  if (near.d > 40) { SIM.lapReady = false; }
-  else {
-    const idx = near.idx;
-    if (idx > n * 0.25 && idx < n * 0.75) SIM.lapReady = true;                   // sudah melewati sisi seberang lintasan
-    if (SIM.lapReady && SIM.lapIdxPrev > n * 0.9 && idx < n * 0.1) {            // melewati garis start (searah)
-      SIM.lap++; SIM.lastLap = SIM.lapT; if (!SIM.bestLap || SIM.lapT < SIM.bestLap) SIM.bestLap = SIM.lapT; SIM.lapT = 0; SIM.lapReady = false;
-    }
-    SIM.lapIdxPrev = idx;
+  if (near.d <= 120) {                                                          // progres lintasan kumulatif (tahan terhadap simpangan sesaat)
+    let dl = near.idx - SIM.lapIdxPrev; if (dl > n / 2) dl -= n; if (dl < -n / 2) dl += n;
+    SIM.lapProg = (SIM.lapProg || 0) + dl; SIM.lapIdxPrev = near.idx;
+    if (SIM.lapProg >= n) { SIM.lap++; SIM.lastLap = SIM.lapT; if (!SIM.bestLap || SIM.lapT < SIM.bestLap) SIM.bestLap = SIM.lapT; SIM.lapT = 0; SIM.lapProg -= n; }
+    else if (SIM.lapProg < -n * 0.5) SIM.lapProg = 0;
   }
   SIM.lapT += dt;
   const el = document.getElementById("simPidLap");
   if (el) el.textContent = `Lap ${SIM.lap} · ${SIM.lapT.toFixed(1)} s · Terakhir ${SIM.lastLap ? SIM.lastLap.toFixed(1) + " s" : "—"} · Terbaik ${SIM.bestLap ? SIM.bestLap.toFixed(1) + " s" : "—"}` + (SIM.lostT > 0.4 ? " · garis hilang" : "");
 }
+
+// ===== Optimasi parameter Line Follower: simulasi headless (tanpa render) =====
+function simNearWin(x, z, P, i0, win) {
+  const n = P.length; let best = 1e18, bi = i0;
+  for (let k = -win; k <= win; k++) {
+    let i = (i0 + k) % n; if (i < 0) i += n;
+    const a = P[i], b = P[(i + 1) % n], dx = b.x - a.x, dz = b.z - a.z, L2 = dx * dx + dz * dz;
+    let t = L2 > 0 ? ((x - a.x) * dx + (z - a.z) * dz) / L2 : 0; t = t < 0 ? 0 : t > 1 ? 1 : t;
+    const ex = x - (a.x + t * dx), ez = z - (a.z + t * dz), d2 = ex * ex + ez * ez;
+    if (d2 < best) { best = d2; bi = i; }
+  }
+  SIM._ni = bi; return Math.sqrt(best);
+}
+// Satu putaran penuh tanpa render. Mengembalikan waktu lap, simpangan (RMS e), hilang garis, kegetaran kendali, dan porsi selip.
+function simLfRun(P, vmax, maxT, dtIn) {
+  const pts = SIM.lfPts, n = pts.length, N = SIM.sensN, W = SIM.sensW, sz = SIM.sensZ, piv = SIM.pivotZ, dt = dtIn || 1 / 60, S = SIM.start, WIN = 60;
+  const lxs = [], on = new Array(N), muG = SIM.mu * 9810;
+  for (let i = 0; i < N; i++) lxs.push(N > 1 ? -W / 2 + i * W / (N - 1) : 0);
+  let px = S.x, pz = S.z, th = S.th, vL = 0, vR = 0, idx = 0, prog = 0, T = 0, lost = 0, off = 0, sE = 0, sDu = 0, uPrev = 0, slip = 0, steps = 0, lapT = Infinity;
+  const st = { I: 0, prev: 0, lastE: 0, lostT: 0 };
+  while (T < maxT) {
+    const s = Math.sin(th), c = Math.cos(th), gx = px - piv * s, gz = pz - piv * c;
+    let cnt = 0;
+    for (let i = 0; i < N; i++) {
+      const wx = gx + lxs[i] * c + sz * s, wz = gz - lxs[i] * s + sz * c;
+      on[i] = simNearWin(wx, wz, pts, idx, WIN) <= 11; if (on[i]) cnt++;
+    }
+    const o = simPidCompute(P, on, lxs, W, st, dt);
+    if (!cnt) lost += dt;
+    sE += st.e * st.e; sDu += Math.abs(st.u - uPrev); uPrev = st.u; steps++;
+    vL = simWheelStep(vL, o.tl * vmax, false, dt); vR = simWheelStep(vR, o.tr * vmax, false, dt);
+    const v = (vL + vR) / 2, om = (vR - vL) / SIM.track;
+    th += om * dt; px += -Math.sin(th) * v * dt; pz += -Math.cos(th) * v * dt;
+    if (Math.abs(v * om) > 0.95 * muG) slip += dt;
+    let dc = simNearWin(px, pz, pts, idx, WIN);
+    if (dc > 150) dc = simNearWin(px, pz, pts, idx, n >> 1);
+    let dl = SIM._ni - idx; if (dl > n / 2) dl -= n; if (dl < -n / 2) dl += n;
+    prog += dl; idx = SIM._ni; T += dt;
+    off = dc > 40 ? off + dt : 0;
+    if (off > 1.0 || prog < -n * 0.2) break;
+    if (prog >= n) { lapT = T; break; }
+  }
+  return { ok: lapT < Infinity, lapT, T, lost, rmsE: Math.sqrt(sE / Math.max(1, steps)), chat: sDu / Math.max(1, steps), slipF: slip / Math.max(T, dt), prog: Math.max(0, prog) / n };
+}
+function simLfRunRobust(P, vmax, maxT) {       // uji ketahanan: gesekan ban −20%, frame drop (1/30 s), layar 120 Hz (1/120 s)
+  const mu = SIM.mu, bk = SIM.brakeAcc; let ok = true, lost = 0;
+  const one = (m, dt) => {
+    try { SIM.mu = mu * m; SIM.brakeAcc = Math.max(SIM.acc, SIM.mu * 9810 * SIM.load); const r = simLfRun(P, vmax, maxT, dt); if (!r.ok) ok = false; lost = Math.max(lost, r.lost); }
+    finally { SIM.mu = mu; SIM.brakeAcc = bk; }
+  };
+  one(0.8, 1 / 60); one(1, 1 / 30); one(1, 1 / 120);
+  return { ok: ok && lost <= 0.5, lost };
+}
+const OPT_MODES = { stab: { w1: 3, w2: 1.0, lp: 200 }, bal: { w1: 1.5, w2: 0.5, lp: 80 }, fast: { w1: 0.3, w2: 0, lp: 25 } };
+function simLfScore(r, m) {
+  if (!r.ok) return 1e6 - r.prog * 1e5 + r.lost;
+  return r.lapT * (1 + m.w1 * r.rmsE + m.w2 * Math.min(4, r.chat / 0.05) + 4 * r.slipF) + m.lp * r.lost;
+}
+let simOptBusy = false;
+async function simLfOptimize() {
+  if (simOptBusy || SIM.arenaKind !== "lf" || !SIM.lfPts || !SIM.start) return;
+  simOptBusy = true;
+  const res = document.getElementById("optRes"), btn = document.getElementById("optGo"), top = document.getElementById("optTop");
+  btn.disabled = true; top.innerHTML = "";
+  const tick = () => new Promise(r => setTimeout(r, 0));
+  try {
+    const mode = OPT_MODES[document.getElementById("optMode").value] || OPT_MODES.bal;
+    const vmax = SIM.vmax * (parseFloat($("simSpdSlider").value) || 100) / 100, cur = simPidParams();
+    const base0 = Math.max(10, Math.min(80, SIM.lfBaseDef || cur.base)), clampB = v => Math.max(10, Math.min(90, Math.round(v / 5) * 5));
+    const baseline = simLfRun(cur, vmax, 90), maxT = Math.min(90, baseline.ok ? baseline.lapT * 2.5 + 5 : 60);
+    const jobs = [], bases = [...new Set([0.6, 0.8, 1, 1.25, 1.6, 2.0].map(m => clampB(base0 * m)))];
+    for (const b of bases) for (const kp of [0.5, 0.8, 1.2, 1.8, 2.6, 3.6]) for (const kd of [0, 0.03, 0.06, 0.1, 0.16, 0.25]) jobs.push({ kp, ki: 0, kd, base: b });
+    const out = [], seen = new Set(), key = q => [q.kp, q.ki, q.kd, q.base].map(v => +v.toFixed(3)).join("|");
+    const runJobs = async (list, label, from, to) => {
+      for (let i = 0; i < list.length; i++) {
+        const q = list[i], k = key(q); if (seen.has(k)) continue; seen.add(k);
+        const r = simLfRun(q, vmax, maxT); out.push({ P: q, r, s: simLfScore(r, mode) });
+        if (i % 6 === 5) { res.textContent = `${label} ${Math.round(from + (to - from) * (i + 1) / list.length)}%`; await tick(); }
+      }
+    };
+    await runJobs(jobs, "Mencari…", 0, 70);
+    out.sort((x, y) => x.s - y.s);
+    const b0 = out[0].P, ref = [];
+    for (const mk of [0.8, 0.9, 1.1, 1.25]) for (const md of [0.7, 0.85, 1.15, 1.4]) for (const mb of [0.9, 1, 1.1]) for (const ki of [0, 0.05])
+      ref.push({ kp: +(b0.kp * mk).toFixed(2), ki, kd: +(b0.kd > 0 ? b0.kd * md : (md > 1 ? 0.02 : 0)).toFixed(3), base: clampB(b0.base * mb) });
+    await runJobs(ref, "Menyempurnakan…", 70, 95);
+    out.sort((x, y) => x.s - y.s);
+    const modeKey = document.getElementById("optMode").value, cand = out.filter(t => t.r.ok).slice(0, 12);
+    cand.forEach(t => { t.rb = simLfRunRobust(t.P, vmax, maxT); t.rbOk = t.rb.ok; });
+    let ordered = cand.slice();
+    if (modeKey !== "fast") {                                   // Stabil/Seimbang: utamakan yang tahan uji; Seimbang boleh selisih ≤15% dari yang tercepat
+      const rob = cand.filter(t => t.rbOk), lim = cand.length ? cand[0].s * 1.15 : 0;
+      const pick = modeKey === "stab" ? rob : rob.filter(t => t.s <= lim);
+      ordered = (pick.length ? pick : rob).concat(cand.filter(t => !(pick.length ? pick : rob).includes(t)));
+    }
+    const topN = ordered.slice(0, 3);
+    if (!topN.length) { res.textContent = "Tidak ada parameter yang menyelesaikan lintasan ini. Coba lintasan yang lebih landai atau kecepatan maks lebih rendah."; return; }
+    const f = q => `Kp ${q.kp} · Ki ${q.ki} · Kd ${q.kd} · Dasar ${q.base}%`;
+    const apply = t => {
+      const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+      set("pidKp", t.P.kp); set("pidKi", t.P.ki); set("pidKd", t.P.kd); set("pidBase", t.P.base); SIM.pidBaseTouched = true;
+      simResetPose();
+      if (typeof showToast === "function") showToast("Parameter diterapkan: " + f(t.P));
+    };
+    const best = topN[0];
+    const d = baseline.ok ? Math.round(100 * (best.r.lapT - baseline.lapT) / baseline.lapT) : null;
+    res.textContent = `${f(best.P)} → lap ≈ ${best.r.lapT.toFixed(1)} s` + (baseline.ok ? ` (saat ini ${baseline.lapT.toFixed(1)} s, ${d > 0 ? "+" : ""}${d}%)` : " (pengaturan saat ini tidak menyelesaikan lintasan)") +
+      ` · simpangan ${best.r.rmsE.toFixed(2)} · hilang garis ${best.r.lost.toFixed(1)} s · uji ketahanan (μ −20%, frame drop): ${best.rbOk ? "lolos" : "tidak lolos"}. Hasil perkiraan model simulator.`;
+    topN.forEach((t, i) => {
+      if (!t.r.ok) return;
+      const bt = document.createElement("button"); bt.textContent = `#${i + 1} ${t.r.lapT.toFixed(1)}s${t.rbOk ? " ✓" : ""}`; bt.title = f(t.P);
+      bt.onclick = () => { apply(t); res.textContent = f(t.P) + ` → lap ≈ ${t.r.lapT.toFixed(1)} s (diterapkan)`; }; top.appendChild(bt);
+    });
+    apply(best);
+  } catch (e) { res.textContent = "Gagal: " + (e && e.message || e); }
+  finally { btn.disabled = false; simOptBusy = false; }
+}
+
+// ===== Lintasan manual: gambar / unggah =====
+const TRK_KEY = "robocad3d_lftrack_v1", TRK_SEL = "robocad3d_lftracksel_v1", TRK = { draft: null, raw: [], drawing: false, s: 1, dpr: 1, info: "", err: false };
+function trkDist(a, b) { return Math.hypot(a[0] - b[0], a[1] - b[1]); }
+function trkLen(p) { let L = 0; for (let i = 0; i < p.length; i++) L += trkDist(p[i], p[(i + 1) % p.length]); return L; }
+function trkResample(p, step) {
+  const n = p.length, cum = [0]; for (let i = 0; i < n; i++) cum.push(cum[i] + trkDist(p[i], p[(i + 1) % n]));
+  const L = cum[n], m = Math.max(8, Math.round(L / step)), out = []; let j = 0;
+  for (let k = 0; k < m; k++) {
+    const d = k * L / m; while (j < n - 1 && cum[j + 1] < d) j++;
+    const a = p[j], b = p[(j + 1) % n], sg = (cum[j + 1] - cum[j]) || 1, t = Math.max(0, Math.min(1, (d - cum[j]) / sg));
+    out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
+  }
+  return out;
+}
+function trkSmooth(p, passes) {
+  for (let k = 0; k < passes; k++) { const n = p.length; p = p.map((q, i) => { const a = p[(i - 1 + n) % n], b = p[(i + 1) % n]; return [(a[0] + 2 * q[0] + b[0]) / 4, (a[1] + 2 * q[1] + b[1]) / 4]; }); }
+  return p;
+}
+function trkChaikin(p) {
+  const out = [], n = p.length; for (let i = 0; i < n; i++) { const a = p[i], b = p[(i + 1) % n]; out.push([.75 * a[0] + .25 * b[0], .75 * a[1] + .25 * b[1]], [.25 * a[0] + .75 * b[0], .25 * a[1] + .75 * b[1]]); }
+  return out;
+}
+function trkMinRadius(p) {
+  const n = p.length, st = 4; let r = 1e9;
+  for (let i = 0; i < n; i++) {
+    const a = p[i], b = p[(i + st) % n], c = p[(i + 2 * st) % n], ab = trkDist(a, b), bc = trkDist(b, c), ca = trkDist(c, a), ar2 = Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]));
+    if (ar2 > 1e-6) r = Math.min(r, ab * bc * ca / (2 * ar2));
+  }
+  return r;
+}
+function trkSelfCross(p) {
+  const q = []; for (let i = 0; i < p.length; i += 3) q.push(p[i]); const n = q.length;
+  const ccw = (a, b, c) => (c[1] - a[1]) * (b[0] - a[0]) > (b[1] - a[1]) * (c[0] - a[0]);
+  for (let i = 0; i < n; i++) for (let j = i + 2; j < n; j++) {
+    if (i === 0 && j === n - 1) continue;
+    const a = q[i], b = q[(i + 1) % n], c = q[j], d = q[(j + 1) % n];
+    if (ccw(a, c, d) !== ccw(b, c, d) && ccw(a, b, c) !== ccw(a, b, d)) return true;
+  }
+  return false;
+}
+// raw: titik [x,z] (mm). Hasil: titik rapat 6 mm tertutup + peringatan
+function trkProcess(raw, o) {
+  o = o || {}; let p = []; raw.forEach(q => { if (!p.length || trkDist(p[p.length - 1], q) > 0.5) p.push(q); });
+  if (p.length < 4) return { err: "Terlalu sedikit titik. Gambar garis yang lebih panjang." };
+  const warn = [], gap = trkDist(p[0], p[p.length - 1]);
+  if (gap > 80 && !o.noGap) warn.push(`ujung tidak bertemu (${gap.toFixed(0)} mm), ditutup otomatis`);
+  p = trkResample(p, o.chaikin === false ? 6 : 15);
+  if (o.chaikin !== false) { p = trkSmooth(p, o.smooth == null ? 3 : o.smooth); p = trkChaikin(trkChaikin(p)); p = trkResample(p, 6); }
+  const L = trkLen(p); if (L < 600) return { err: `Lintasan terlalu pendek (${L.toFixed(0)} mm, minimal 600 mm).` };
+  const rmin = trkMinRadius(p), cross = trkSelfCross(p);
+  if (rmin < 35) warn.push(`tikungan terlalu tajam (radius ${rmin.toFixed(0)} mm, garis 20 mm)`);
+  if (cross) warn.push("lintasan berpotongan sendiri");
+  if (L > 12000) warn.push("lintasan sangat panjang");
+  return { pts: p, warn, len: L, rmin, cross };
+}
+function trkFit(p, fitMm) {
+  let x0 = 1e18, x1 = -1e18, z0 = 1e18, z1 = -1e18; p.forEach(q => { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); z0 = Math.min(z0, q[1]); z1 = Math.max(z1, q[1]); });
+  const w = Math.max(1e-6, x1 - x0), h = Math.max(1e-6, z1 - z0), sc = Math.min(fitMm / Math.max(w, h), 1600 / w, 1100 / h), cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+  return p.map(q => [(q[0] - cx) * sc, (q[1] - cz) * sc]);
+}
+function trkFromJson(text) {
+  const j = JSON.parse(text), a = Array.isArray(j) ? j : (j.points || j.pts || j.track);
+  if (!Array.isArray(a)) throw new Error("JSON harus berupa [[x,y],…] atau {points:[…]}");
+  const p = a.map(q => Array.isArray(q) ? [+q[0], +q[1]] : [+q.x, +(q.z !== undefined ? q.z : q.y)]).filter(q => Number.isFinite(q[0]) && Number.isFinite(q[1]));
+  if (p.length < 4) throw new Error("Titik kurang dari 4"); return p;
+}
+function trkFromSvg(text) {
+  const doc = new DOMParser().parseFromString(text, "image/svg+xml");
+  if (doc.querySelector("parsererror")) throw new Error("SVG tidak valid");
+  const els = [...doc.querySelectorAll("path,polyline,polygon")]; if (!els.length) throw new Error("SVG tidak berisi path, polyline, atau polygon");
+  const holder = document.createElement("div"); holder.style.cssText = "position:absolute;left:-9999px;top:0;width:0;height:0;overflow:hidden";
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"); holder.appendChild(svg); document.body.appendChild(holder);
+  let best = null, bl = 0;
+  try {
+    els.forEach(el => {
+      const c = document.importNode(el, true); svg.appendChild(c); const pts = []; let L = 0;
+      if (c.tagName.toLowerCase() === "path") { L = c.getTotalLength(); const m = Math.max(40, Math.min(1200, Math.round(L / 3))); for (let i = 0; i < m; i++) { const q = c.getPointAtLength(L * i / m); pts.push([q.x, q.y]); } }
+      else { const nums = (c.getAttribute("points") || "").trim().split(/[\s,]+/).map(Number).filter(Number.isFinite); for (let i = 0; i + 1 < nums.length; i += 2) pts.push([nums[i], nums[i + 1]]); L = trkLen(pts); }
+      if (L > bl && pts.length >= 4) { bl = L; best = pts; }
+    });
+  } finally { holder.remove(); }
+  if (!best) throw new Error("Tidak ada garis yang bisa dibaca di SVG"); return best;
+}
+async function trkFromImage(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => rej(new Error("Gambar tidak bisa dibaca")); im.src = url; });
+    const sc = Math.min(1, 420 / Math.max(img.width, img.height)), w = Math.max(8, Math.round(img.width * sc)), h = Math.max(8, Math.round(img.height * sc));
+    const cv = document.createElement("canvas"); cv.width = w; cv.height = h; const cx = cv.getContext("2d"); cx.fillStyle = "#fff"; cx.fillRect(0, 0, w, h); cx.drawImage(img, 0, 0, w, h);
+    const d = cx.getImageData(0, 0, w, h).data, g = new Uint8Array(w * h), hist = new Array(256).fill(0);
+    for (let i = 0; i < w * h; i++) { const v = Math.round(0.299 * d[4 * i] + 0.587 * d[4 * i + 1] + 0.114 * d[4 * i + 2]); g[i] = v; hist[v]++; }
+    let sum = 0; for (let t = 0; t < 256; t++) sum += t * hist[t];
+    let wB = 0, sB = 0, mx = -1, thr = 128; for (let t = 0; t < 256; t++) { wB += hist[t]; if (!wB) continue; const wF = w * h - wB; if (!wF) break; sB += t * hist[t]; const mB = sB / wB, mF = (sum - sB) / wF, v = wB * wF * (mB - mF) * (mB - mF); if (v > mx) { mx = v; thr = t; } }
+    let dark = 0; for (let i = 0; i < w * h; i++) if (g[i] <= thr) dark++;
+    const lineDark = dark <= w * h - dark, m = new Uint8Array(w * h); for (let i = 0; i < w * h; i++) m[i] = (lineDark ? g[i] <= thr : g[i] > thr) ? 1 : 0;
+    for (let x = 0; x < w; x++) { m[x] = 0; m[(h - 1) * w + x] = 0; } for (let y = 0; y < h; y++) { m[y * w] = 0; m[y * w + w - 1] = 0; }
+    let changed = true, guard = 0;
+    while (changed && guard++ < 60) {
+      changed = false;
+      for (let pass = 0; pass < 2; pass++) {
+        const del = [];
+        for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+          const i = y * w + x; if (!m[i]) continue;
+          const p2 = m[i - w], p3 = m[i - w + 1], p4 = m[i + 1], p5 = m[i + w + 1], p6 = m[i + w], p7 = m[i + w - 1], p8 = m[i - 1], p9 = m[i - w - 1], B = p2 + p3 + p4 + p5 + p6 + p7 + p8 + p9;
+          if (B < 2 || B > 6) continue;
+          const seq = [p2, p3, p4, p5, p6, p7, p8, p9, p2]; let A = 0; for (let k = 0; k < 8; k++) if (!seq[k] && seq[k + 1]) A++;
+          if (A !== 1) continue;
+          if (pass === 0) { if (p2 * p4 * p6 || p4 * p6 * p8) continue; } else { if (p2 * p4 * p8 || p2 * p6 * p8) continue; }
+          del.push(i);
+        }
+        if (del.length) { changed = true; del.forEach(i => { m[i] = 0; }); }
+      }
+    }
+    let total = 0, start = -1; for (let i = 0; i < w * h; i++) if (m[i]) { total++; if (start < 0) start = i; }
+    if (total < 20) throw new Error("Garis tidak ditemukan. Pakai gambar garis gelap di latar terang.");
+    const vis = new Uint8Array(w * h), order = [start]; vis[start] = 1; let cur = start;
+    const nb = [-1, 1, -w, w, -w - 1, -w + 1, w - 1, w + 1];
+    for (;;) { let nx = -1; for (const o of nb) { const j = cur + o; if (j >= 0 && j < w * h && m[j] && !vis[j]) { nx = j; break; } } if (nx < 0) break; vis[nx] = 1; order.push(nx); cur = nx; }
+    const cov = order.length / total; if (cov < 0.6) throw new Error("Garis tidak terbaca sebagai satu lintasan tertutup (ada percabangan atau lebih dari satu garis).");
+    const warn = []; if (cov < 0.85) warn.push(`hanya ${Math.round(cov * 100)}% garis terbaca (ada cabang)`);
+    return { pts: order.map(i => [i % w, Math.floor(i / w)]), warn };
+  } finally { URL.revokeObjectURL(url); }
+}
+function trkMsg(html, err) { TRK.info = html; TRK.err = !!err; const el = document.getElementById("trkInfo"); if (el) { el.innerHTML = html; el.classList.toggle("err", !!err); } }
+function trkShowInfo(r, extra) {
+  const warn = (r.warn || []).concat(extra || []);
+  trkMsg(`Panjang ${(r.len / 1000).toFixed(2)} m · radius min ${r.rmin > 9999 ? "—" : r.rmin.toFixed(0) + " mm"}` + (warn.length ? ` · <span class="w">⚠ ${warn.join("; ")}</span>` : " · ✓ siap dipakai"));
+}
+function simTrkIsOpen() { const m = document.getElementById("trkModal"); return !!(m && m.classList.contains("show")); }
+function trkLayout() {
+  const cv = document.getElementById("trkCv"), W = Math.max(280, Math.min(window.innerWidth - 20, (window.innerHeight - 110) * 1700 / 1200)), H = W * 1200 / 1700, dpr = Math.min(2, window.devicePixelRatio || 1);
+  cv.style.width = W + "px"; cv.style.height = H + "px"; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); TRK.s = W / 1700; TRK.dpr = dpr;
+}
+function trkRender() {
+  const cv = document.getElementById("trkCv"), g = cv.getContext("2d"), s = TRK.s, d = TRK.dpr, X = x => (x + 850) * s, Y = z => (z + 600) * s;
+  g.setTransform(d, 0, 0, d, 0, 0); g.fillStyle = "#f2f2ef"; g.fillRect(0, 0, 1700 * s, 1200 * s);
+  g.strokeStyle = "rgba(0,0,0,.06)"; g.lineWidth = 1; for (let x = -800; x <= 800; x += 100) { g.beginPath(); g.moveTo(X(x), 0); g.lineTo(X(x), 1200 * s); g.stroke(); } for (let z = -600; z <= 600; z += 100) { g.beginPath(); g.moveTo(0, Y(z)); g.lineTo(1700 * s, Y(z)); g.stroke(); }
+  const path = (p, close) => { g.beginPath(); p.forEach((q, i) => { i ? g.lineTo(X(q[0]), Y(q[1])) : g.moveTo(X(q[0]), Y(q[1])); }); if (close) g.closePath(); };
+  if (TRK.draft) {
+    g.lineJoin = "round"; g.lineCap = "round"; g.strokeStyle = "#0b0b0c"; g.lineWidth = Math.max(2, 20 * s); path(TRK.draft, true); g.stroke();
+    const a = TRK.draft[0], b = TRK.draft[Math.min(3, TRK.draft.length - 1)], ang = Math.atan2(b[1] - a[1], b[0] - a[0]);
+    g.save(); g.translate(X(a[0]), Y(a[1])); g.rotate(ang); g.fillStyle = "#dc2626"; g.fillRect(-4 * s, -35 * s, 14 * s, 70 * s); g.fillStyle = "#16a34a"; g.beginPath(); g.moveTo(70 * s, 0); g.lineTo(35 * s, -22 * s); g.lineTo(35 * s, 22 * s); g.fill(); g.restore();
+  }
+  if (TRK.raw.length > 1) { g.strokeStyle = "#2563eb"; g.lineWidth = 2; g.lineJoin = "round"; path(TRK.raw, false); g.stroke(); }
+}
+function simTrkOpen() {
+  const m = document.getElementById("trkModal"); m.classList.add("show");
+  SIM.pad.up = SIM.pad.down = SIM.pad.left = SIM.pad.right = false;
+  trkLayout(); TRK.raw = []; TRK.draft = SIM.customTrack ? SIM.customTrack.map(a => a.slice()) : null;
+  if (TRK.draft) { const r = { len: trkLen(TRK.draft), rmin: trkMinRadius(TRK.draft), warn: [] }; trkShowInfo(r); } else trkMsg("Gambar lintasan tertutup dengan jari atau mouse. Unggah: SVG, JSON [[x,y],…], atau foto/gambar garis gelap di latar terang.");
+  trkRender();
+}
+function simTrkClose() { document.getElementById("trkModal").classList.remove("show"); TRK.drawing = false; }
+function trkClear() { TRK.draft = null; TRK.raw = []; trkMsg("Kanvas dikosongkan. Gambar lintasan baru."); trkRender(); }
+function trkSetDraft(r, extra) {
+  if (r.err) { TRK.draft = null; trkMsg(r.err, true); } else { TRK.draft = r.pts; trkShowInfo(r, extra); }
+  TRK.raw = []; trkRender();
+}
+function trkTemplate(kind) {
+  const pts = [];
+  if (kind === "oval") { for (let i = 0; i < 160; i++) { const t = i / 160 * Math.PI * 2; pts.push([650 * Math.cos(t), 380 * Math.sin(t)]); } }
+  else { const hx = 650, hz = 380, r = 170; const c = [[hx - r, -hz + r, -Math.PI / 2], [hx - r, hz - r, 0], [-hx + r, hz - r, Math.PI / 2], [-hx + r, -hz + r, Math.PI]]; c.forEach(([cx, cz, a0]) => { for (let k = 0; k <= 14; k++) { const a = a0 + k / 14 * Math.PI / 2; pts.push([cx + r * Math.cos(a), cz + r * Math.sin(a)]); } }); }
+  trkSetDraft(trkProcess(pts, { chaikin: false, noGap: true }));
+}
+async function trkUpload(inp) {
+  const f = inp.files && inp.files[0]; inp.value = ""; if (!f) return;
+  trkMsg("Memproses " + f.name + "…");
+  try {
+    const nm = f.name.toLowerCase(); let raw, opts, extra = [];
+    if (/\.json$/.test(nm) || f.type === "application/json") { raw = trkFromJson(await f.text()); opts = { chaikin: false }; }
+    else if (/\.svg$/.test(nm) || f.type === "image/svg+xml") { raw = trkFromSvg(await f.text()); opts = { chaikin: false }; }
+    else { const r = await trkFromImage(f); raw = r.pts; extra = r.warn; opts = { smooth: 4, chaikin: true }; }
+    const fit = Math.max(300, Math.min(1600, parseFloat(document.getElementById("trkFit").value) || 1400));
+    trkSetDraft(trkProcess(trkFit(raw, fit), opts), extra);
+  } catch (e) { trkMsg("Gagal: " + (e && e.message || e), true); }
+}
+function trkApply() {
+  if (!TRK.draft) { trkMsg("Belum ada lintasan. Gambar atau unggah dulu.", true); return; }
+  SIM.customTrack = TRK.draft.map(a => [Math.round(a[0] * 10) / 10, Math.round(a[1] * 10) / 10]); SIM.trackSel = "custom";
+  try { localStorage.setItem(TRK_KEY, JSON.stringify(SIM.customTrack)); localStorage.setItem(TRK_SEL, "custom"); } catch (_) {}
+  trkSyncSel(); simTrkClose();
+  if (SIM.arenaKind === "lf") { simClearArena(); simBuildArena("lf"); }
+}
+function trkSyncSel() {
+  const sel = document.getElementById("trkSel"); if (!sel) return;
+  sel.options[1].disabled = !(SIM.customTrack && SIM.customTrack.length >= 20); sel.value = SIM.trackSel === "custom" && !sel.options[1].disabled ? "custom" : "default";
+}
+function simTrkSel(v) {
+  SIM.trackSel = v === "custom" && SIM.customTrack ? "custom" : "default";
+  try { localStorage.setItem(TRK_SEL, SIM.trackSel); } catch (_) {}
+  if (SIM.arenaKind === "lf") { simClearArena(); simBuildArena("lf"); }
+}
+function simLfCustomBuild(g, std, box) {
+  const P = SIM.customTrack.map(a => ({ x: a[0], z: a[1] })), n = P.length, hw = 10, pos = [], idx = [];
+  for (let i = 0; i < n; i++) {
+    const a = P[(i - 1 + n) % n], b = P[(i + 1) % n]; let tx = b.x - a.x, tz = b.z - a.z; const L = Math.hypot(tx, tz) || 1; tx /= L; tz /= L;
+    const nx = tz, nz = -tx; pos.push(P[i].x + nx * hw, 0.7, P[i].z + nz * hw, P[i].x - nx * hw, 0.7, P[i].z - nz * hw);
+    const aa = 2 * i, bb = aa + 1, cc = 2 * ((i + 1) % n), dd = cc + 1; idx.push(aa, bb, cc, bb, dd, cc);
+  }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+  const line = new THREE.Mesh(geo, std({ color: 0x0b0b0c, roughness: 0.6, metalness: 0, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); line.receiveShadow = true; g.add(line);
+  SIM.lfPts = P; simLfDefaults();
+  let tx = P[1].x - P[0].x, tz = P[1].z - P[0].z; const L = Math.hypot(tx, tz) || 1; tx /= L; tz /= L;
+  const sl = box(70, 0.4, 14, P[0].x, 1.4, P[0].z, std({ color: 0xdc2626, roughness: 0.6 })); sl.rotation.y = Math.atan2(tx, tz);
+  SIM.start = { x: P[0].x, z: P[0].z, th: Math.atan2(-tx, -tz) };
+  SIM.bounds = { type: "rect", hx: 850, hz: 600 };
+}
+(function initTrk() {
+  try { const t = JSON.parse(localStorage.getItem(TRK_KEY) || "null"); if (Array.isArray(t) && t.length >= 20 && t.every(q => Array.isArray(q) && Number.isFinite(q[0]) && Number.isFinite(q[1]))) SIM.customTrack = t; SIM.trackSel = (localStorage.getItem(TRK_SEL) === "custom" && SIM.customTrack) ? "custom" : "default"; } catch (_) { SIM.trackSel = "default"; }
+  trkSyncSel();
+  const cv = document.getElementById("trkCv"); if (!cv) return;
+  const pt = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / TRK.s - 850, (e.clientY - r.top) / TRK.s - 600]; };
+  cv.addEventListener("pointerdown", e => { e.preventDefault(); TRK.drawing = true; TRK.draft = null; TRK.raw = [pt(e)]; try { cv.setPointerCapture(e.pointerId); } catch (_) {} trkRender(); });
+  cv.addEventListener("pointermove", e => { if (!TRK.drawing) return; const q = pt(e), l = TRK.raw[TRK.raw.length - 1]; if (Math.hypot(q[0] - l[0], q[1] - l[1]) * TRK.s >= 3) { TRK.raw.push(q); trkRender(); } });
+  const end = () => { if (!TRK.drawing) return; TRK.drawing = false; if (TRK.raw.length < 8) { TRK.raw = []; trkMsg("Garis terlalu pendek. Gambar lintasan tertutup.", true); trkRender(); return; } trkSetDraft(trkProcess(TRK.raw, { smooth: 3, chaikin: true })); };
+  cv.addEventListener("pointerup", end); cv.addEventListener("pointercancel", end);
+  window.addEventListener("resize", () => { if (simTrkIsOpen()) { trkLayout(); trkRender(); } });
+})();
+function simPidAutoMin() {                    // layar pendek: panel ciut otomatis (bisa dibuka lagi dengan klik judulnya)
+  const tiny = window.innerHeight < 560, pp = document.getElementById("simPid");
+  if (pp && SIM.pidTiny !== tiny) { SIM.pidTiny = tiny; pp.classList.toggle("min", tiny); }
+}
+window.addEventListener("resize", simPidAutoMin);
 function simSyncArenaBtns() {
+  simPidAutoMin();
   const lf = SIM.arenaKind === "lf" && SIM.on, sumo = SIM.arenaKind === "sumo" && SIM.on;
   const a = document.getElementById("simBtnAuto"), o = document.getElementById("simBtnOpp"), pp = document.getElementById("simPid");
   if (a) { a.style.display = lf ? "" : "none"; a.classList.toggle("on", !!SIM.auto); }
   if (o) { o.style.display = sumo ? "" : "none"; o.classList.toggle("on", !!SIM.opp); }
-  if (pp) pp.classList.toggle("show", lf && !!SIM.auto);
+  if (pp) pp.classList.toggle("show", lf);
   document.body.classList.toggle("sim-x1", lf || sumo);
 }
 function simToggleAuto() {
@@ -4366,7 +4760,9 @@ window.addEventListener("gamepaddisconnected", () => { try { SIM.gpOn = [...navi
   const map = { ArrowUp: "up", KeyW: "up", ArrowDown: "down", KeyS: "down", ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right", Space: "brake" };
   const typing = e => /^(INPUT|SELECT|TEXTAREA)$/.test((e.target && e.target.tagName) || "") && e.target.type !== "range";
   window.addEventListener("keydown", e => {
-    if (!SIM.on || typing(e)) return;
+    if (!SIM.on) return;
+    if (e.code === "Escape" && simTrkIsOpen()) { simTrkClose(); return; }
+    if (typing(e) || simTrkIsOpen()) return;
     if (e.code === "Escape") { toggleSimulator(false); return; }
     if (e.code === "KeyR") { simResetPose(); return; }
     const k = map[e.code]; if (!k) return;

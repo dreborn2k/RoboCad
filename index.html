@@ -1530,6 +1530,7 @@ function serializeDesign(name) {
         align: w.align || $("wallAlign")?.value || "center",
         color: w.color || $("wallColor")?.value || "#10b981",
         height: w.height || wallHeight,
+        upperJoin: wallSpansToUpperDeck(w),
         jointType: w.jointType || wallJointType,
         cornerJoint: w.cornerJoint || wallCornerJoint,
         zBottom: tireElev.groundClearance + (state.thickness || 3),
@@ -2827,13 +2828,58 @@ function getLfUpperDeckPolygon() {
   return lfRoundCorners(applyWheelWellsToPolygon(rect, false), rect, state.cornerRadius);
 }
 
+/* Dinding yang tingginya = tinggi spacer menumpu Deck 2: tab di tepi atas dinding + slot (coakan) di Deck 2 */
+function wallSpansToUpperDeck(w) {
+  if (!state || !state.stackedChassis || !w) return false;
+  const H = parseFloat(w.height) || state.wallHeight || state.spacerHeight || 25;
+  return Math.abs(H - (state.spacerHeight || 0)) <= 0.5;
+}
+function wallSegmentTabCutouts(info, xStart, xEnd) {
+  const { tabs } = wallSegmentEffectiveFeatures(info, xStart, xEnd);
+  const { ux, uy, nx, ny, c0, len, thick, clear } = info, hh = (thick + clear * 2) / 2;
+  return tabs.map(t => {
+    const a = Math.max(0, t.s + xStart - clear), b = Math.min(len, t.e + xStart + clear);
+    return [
+      { x: c0.x + ux * a - nx * hh, y: c0.y + uy * a - ny * hh }, { x: c0.x + ux * b - nx * hh, y: c0.y + uy * b - ny * hh },
+      { x: c0.x + ux * b + nx * hh, y: c0.y + uy * b + ny * hh }, { x: c0.x + ux * a + nx * hh, y: c0.y + uy * a + ny * hh }
+    ];
+  });
+}
+/* Slot Deck 2 untuk tab atas dinding (koordinat sasis, belum digeser). issues: slot keluar tepi Deck 2 / menabrak lubang spacer */
+function getUpperDeckWallSlots(basePoly) {
+  const polys = [], issues = [];
+  if (!state || !state.stackedChassis) return { polys, issues };
+  const cornerData = computeWallCornerJoints(verticalWalls, state.wallCornerJoint || "tslot_corner"), spacers = getSpacerPoints();
+  (verticalWalls || []).forEach(w => {
+    if (w.visible === false || !Array.isArray(w.points) || w.points.length < 2 || !wallSpansToUpperDeck(w)) return;
+    const thick = parseFloat(w.thickness) || state.wallThickness || 3, clear = parseFloat(w.clearance) || state.wallClearance || 0.2;
+    const H = parseFloat(w.height) || state.wallHeight || state.spacerHeight || 25, jType = w.jointType || state.wallJointType || "tslot";
+    for (let i = 0; i < w.points.length - 1; i++) {
+      const info = buildWallJointGeometry(w.points[i], w.points[i + 1], thick, clear, state.thickness, H, jType, wallSegAlign(w, i));
+      if (!info) continue;
+      const sc = cornerData.endRoles.get(`${w.id}:${i}:start`), ec = cornerData.endRoles.get(`${w.id}:${i}:end`);
+      const xs = sc ? sc.trimOffset : 0, xe = Math.max(xs + 2, info.len - (ec ? ec.trimOffset : 0));
+      wallSegmentTabCutouts(info, xs, xe).forEach(pl => {
+        const outside = basePoly && basePoly.length > 2 ? pl.filter(q => !auditPointInPoly(q, basePoly)).length : 0;
+        if (outside === pl.length) { issues.push({ wallId: w.id, seg: i, why: "slot berada di luar plat Deck 2" }); return; }
+        if (outside) issues.push({ wallId: w.id, seg: i, why: "slot menembus tepi Deck 2" });
+        const near = spacers.some(sp => { const xs2 = pl.map(q => q.x), ys2 = pl.map(q => q.y), r = (state.spacerHoleDia || 3.2) / 2 + 1.5;
+          const cx = Math.max(Math.min(...xs2), Math.min(Math.max(...xs2), sp.x)), cy = Math.max(Math.min(...ys2), Math.min(Math.max(...ys2), sp.y)); return Math.hypot(sp.x - cx, sp.y - cy) < r; });
+        if (near) issues.push({ wallId: w.id, seg: i, why: "slot terlalu dekat lubang spacer" });
+        polys.push(pl);
+      });
+    }
+  });
+  return { polys, issues };
+}
 function getStackedUpperDeckData() {
   if (!state.stackedChassis) return null;
   const offsetX = state.W + 36;
   const basePoly = state.shape === "lf_tbone" ? getLfUpperDeckPolygon() : getChassisPolygon();   // LF: dek atas hanya body belakang
   const upperPoly = basePoly.map(p => ({ x: p.x + offsetX, y: p.y }));
   const upperHoles = getSpacerPoints().map(sp => ({ x: sp.x + offsetX, y: sp.y, d: state.spacerHoleDia, isSpacer: true, isUpper: true }));
-  return { upperOffsetX: offsetX, upperPoly, cutouts: [], upperHoles };
+  const us = getUpperDeckWallSlots(basePoly);
+  return { upperOffsetX: offsetX, upperPoly, cutouts: us.polys.map(pl => pl.map(p => ({ x: p.x + offsetX, y: p.y }))), upperHoles, slotIssues: us.issues };
 }
 
 /* ============================================================================
@@ -3131,6 +3177,7 @@ function drawChassisPlate(isBp) {
       ctx.strokeStyle = "#facc15";
       ctx.stroke();
     });
+    (upperData.cutouts || []).forEach(pl => { drawPolyPath(pl); ctx.strokeStyle = "#22d3ee"; ctx.lineWidth = 1.2 / view.zoom; ctx.stroke(); });
   }
   ctx.restore();
 }
@@ -4883,6 +4930,7 @@ function buildWall2DCuttingParts() {
 
       // 2. Profil ujung kanan & kiri (T-Slot Corner / Finger Joint / Butt Joint)
       buildWallEndProfile(ec, H, L, clear).slice(1).forEach(q => outer.push({ x: L + q.u, y: q.y }));
+      if (wallSpansToUpperDeck(w)) tabs.slice().sort((a, b) => b.s - a.s).forEach(t => outer.push({ x: t.e, y: H }, { x: t.e, y: H + deckT }, { x: t.s, y: H + deckT }, { x: t.s, y: H }));   // tab atas → slot Deck 2
       buildWallEndProfile(sc, H, L, clear).reverse().slice(0, -1).forEach(q => outer.push({ x: -q.u, y: q.y }));
 
       // 3. Lubang baut sudut tembus (T-Slot Corner, dinding penerima) tepat di sumbu dinding pasangan
@@ -4963,7 +5011,7 @@ function collectNestParts() {
   const mk = (code, outerLayer, innerLayer, drillLayer, outer, inner, holes, extra) => parts.push({ code, outerLayer, innerLayer, drillLayer, outer: adj(outer, outerLayer), inner: inner.map(q => adj(q, innerLayer)), holes: holes.map(h => ({ x: h.x, y: h.y, r: kerfCircleR(h.d / 2) })), extra: extra || [] });
   mk("CH-01", "CUT_OUTER", "CUT_INNER", "DRILL", getChassisPolygon(false), [...getWeightReductionPolygons(), ...getZipTiePolygons()], getAllDrillHoles().filter(h => !h.isUpper));
   const up = getStackedUpperDeckData();
-  if (up && up.upperPoly && up.upperPoly.length >= 3) mk("CH-02", "UPPER_CUT_OUTER", "CUT_INNER", "UPPER_DRILL", up.upperPoly, [], up.upperHoles || []);
+  if (up && up.upperPoly && up.upperPoly.length >= 3) mk("CH-02", "UPPER_CUT_OUTER", "UPPER_CUT_INNER", "UPPER_DRILL", up.upperPoly, up.cutouts || [], up.upperHoles || []);
   try { buildWall2DCuttingParts().forEach(pt => mk(pt.code + (pt.label ? " " + pt.label : ""), WALL_DXF_LAYERS.outer, WALL_DXF_LAYERS.inner, WALL_DXF_LAYERS.drill, pt.outer, pt.inner, pt.drills, [{ label: pt.label, lp: pt.labelPos }])); } catch (e) {}
   parts.forEach(pt => { const xs = [], ys = []; pt.outer.forEach(q => { xs.push(q.x); ys.push(q.y); }); pt.minX = Math.min(...xs); pt.maxX = Math.max(...xs); pt.minY = Math.min(...ys); pt.maxY = Math.max(...ys); pt.w = pt.maxX - pt.minX; pt.h = pt.maxY - pt.minY; });
   return parts;
@@ -5055,7 +5103,7 @@ function offsetPolygonMm(pts, d) {
   }
   return out;
 }
-const KERF_OUTER_LAYERS = ["CUT_OUTER", "UPPER_CUT_OUTER", "WALL_CUT_OUTER"], KERF_INNER_LAYERS = ["CUT_INNER", "WALL_JOINT_INNER"];
+const KERF_OUTER_LAYERS = ["CUT_OUTER", "UPPER_CUT_OUTER", "WALL_CUT_OUTER"], KERF_INNER_LAYERS = ["CUT_INNER", "WALL_JOINT_INNER", "UPPER_CUT_INNER"];
 function kerfAdjustPoly(pts, layer) {
   const k = getKerfMm(); if (!k) return pts;
   if (KERF_OUTER_LAYERS.includes(layer)) return offsetPolygonMm(pts, k / 2);
@@ -5090,6 +5138,27 @@ function triggerDownload(blob, filename) {
   a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+// Label bagian pada plat sasis (layer CHASSIS_LABEL): dicari titik di dalam plat yang paling jauh dari tepi, lubang, dan potongan dalam
+function findPartLabelSpot(outer, inner, holes) {
+  const xs = outer.map(q => q.x), ys = outer.map(q => q.y), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const segD = (px, py, a, b) => { const dx = b.x - a.x, dy = b.y - a.y, L2 = dx * dx + dy * dy; let t = L2 ? ((px - a.x) * dx + (py - a.y) * dy) / L2 : 0; t = Math.max(0, Math.min(1, t)); return Math.hypot(px - (a.x + t * dx), py - (a.y + t * dy)); };
+  const polyD = (px, py, pts) => { let m = 1e9; for (let i = 0; i < pts.length; i++) m = Math.min(m, segD(px, py, pts[i], pts[(i + 1) % pts.length])); return m; };
+  const step = Math.max(2, Math.min(x1 - x0, y1 - y0) / 40); let best = null;
+  for (let y = y0 + step; y < y1; y += step) for (let x = x0 + step; x < x1; x += step) {
+    if (!lfPtInPoly({ x, y }, outer)) continue;
+    if (inner.some(q => lfPtInPoly({ x, y }, q))) continue;
+    let c = polyD(x, y, outer);
+    inner.forEach(q => { c = Math.min(c, polyD(x, y, q)); });
+    holes.forEach(h => { c = Math.min(c, Math.hypot(x - h.x, y - h.y) - h.d / 2); });
+    if (!best || c > best.c) best = { x, y, c };
+  }
+  return best;
+}
+function addPartLabelDXF(lines, text, outer, inner, holes) {
+  const sp = findPartLabelSpot(outer, inner, holes); if (!sp || sp.c < 3) return;
+  const h = Math.max(2, Math.min(5, sp.c * 0.6, (sp.c * 1.6) / (text.length * 0.6)));
+  lines.push("0","TEXT","8","CHASSIS_LABEL","62","5","10",sp.x.toFixed(3),"20",sp.y.toFixed(3),"30","0","40",h.toFixed(3),"1",text,"72","1","73","2","11",sp.x.toFixed(3),"21",sp.y.toFixed(3),"31","0");
+}
 function exportDXF() {
   const outer = getChassisPolygon(false), inner = [...getWeightReductionPolygons(), ...getZipTiePolygons()], holes = getAllDrillHoles().filter(h => !h.isUpper);
   const lines = ["0","SECTION","2","ENTITIES"];
@@ -5102,11 +5171,14 @@ function exportDXF() {
   };
   addPoly(outer, "CUT_OUTER", 1); inner.forEach(p => addPoly(p, "CUT_INNER", 4));
   holes.forEach(h => lines.push("0","CIRCLE","8","DRILL","62","2","10",h.x.toFixed(3),"20",h.y.toFixed(3),"30","0","40",kerfCircleR(h.d / 2).toFixed(3)));
+  addPartLabelDXF(lines, "CH-01", outer, inner, holes);
   // Deck 2 (sasis tumpuk): di kanan sasis utama (posisi sama seperti di kanvas), layer UPPER_CUT_OUTER / UPPER_DRILL
   let wallStartX = null;
   const upper = getStackedUpperDeckData();
   if (upper && upper.upperPoly.length >= 3) {
     addPoly(upper.upperPoly, "UPPER_CUT_OUTER", 1);
+    (upper.cutouts || []).forEach(pl => addPoly(pl, "UPPER_CUT_INNER", 4));   // slot tab atas dinding vertikal
+    addPartLabelDXF(lines, "CH-02", upper.upperPoly, upper.cutouts || [], upper.upperHoles);
     upper.upperHoles.forEach(h => lines.push("0","CIRCLE","8","UPPER_DRILL","62","2","10",h.x.toFixed(3),"20",h.y.toFixed(3),"30","0","40",kerfCircleR(h.d / 2).toFixed(3)));
     wallStartX = Math.max(...upper.upperPoly.map(q => q.x)) + WALL_CUT_CLEARANCE_MM;   // bentangan dinding bergeser agar tidak menimpa Deck 2
   }
@@ -5132,7 +5204,7 @@ function exportSVG1to1() {
   const bx0 = Math.min(...allX), bx1 = Math.max(...allX), by0 = Math.min(...allY), by1 = Math.max(...allY);
   const pad = 15, minX = bx0 - pad, minY = -by1 - pad, vw = (bx1 - bx0) + pad * 2, vh = (by1 - by0) + pad * 2;
   const toPath = pts => pts.map((p, i) => `${i === 0 ? "M" : "L"}${p.x.toFixed(2)},${(-p.y).toFixed(2)}`).join(" ") + " Z";
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${vw}mm" height="${vh}mm" viewBox="${minX} ${minY} ${vw} ${vh}"><path d="${toPath(outer)}" fill="none" stroke="#ef4444" stroke-width="0.25"/>${inner.map(p => `<path d="${toPath(p)}" fill="none" stroke="#06b6d4" stroke-width="0.2"/>`).join("")}${holes.map(h => `<circle cx="${h.x.toFixed(2)}" cy="${(-h.y).toFixed(2)}" r="${(h.d / 2).toFixed(2)}" fill="none" stroke="#eab308" stroke-width="0.2"/>`).join("")}${upperDeck ? `<path d="${toPath(upperDeck.upperPoly)}" fill="none" stroke="#ef4444" stroke-width="0.25"/>` + upperHoles.map(h => `<circle cx="${h.x.toFixed(2)}" cy="${(-h.y).toFixed(2)}" r="${(h.d / 2).toFixed(2)}" fill="none" stroke="#eab308" stroke-width="0.2"/>`).join("") : ""}</svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${vw}mm" height="${vh}mm" viewBox="${minX} ${minY} ${vw} ${vh}"><path d="${toPath(outer)}" fill="none" stroke="#ef4444" stroke-width="0.25"/>${inner.map(p => `<path d="${toPath(p)}" fill="none" stroke="#06b6d4" stroke-width="0.2"/>`).join("")}${holes.map(h => `<circle cx="${h.x.toFixed(2)}" cy="${(-h.y).toFixed(2)}" r="${(h.d / 2).toFixed(2)}" fill="none" stroke="#eab308" stroke-width="0.2"/>`).join("")}${upperDeck ? `<path d="${toPath(upperDeck.upperPoly)}" fill="none" stroke="#ef4444" stroke-width="0.25"/>` + (upperDeck.cutouts || []).map(p => `<path d="${toPath(p)}" fill="none" stroke="#06b6d4" stroke-width="0.2"/>`).join("") + upperHoles.map(h => `<circle cx="${h.x.toFixed(2)}" cy="${(-h.y).toFixed(2)}" r="${(h.d / 2).toFixed(2)}" fill="none" stroke="#eab308" stroke-width="0.2"/>`).join("") : ""}</svg>`;
   triggerDownload(new Blob([svg], { type: "image/svg+xml" }), `${currentProjectName.replace(/[^a-zA-Z0-9_-]/g, "_")}_1to1.svg`);
   showToast("🖨️ File SVG Skala 1:1 berhasil diekspor!");
 }
@@ -5428,7 +5500,7 @@ function runDesignAudit() {
   // 8. Sasis tumpuk
   if (!state.stackedChassis) add("stack", "Sasis Tumpuk & Spacer", "pass", "Sasis tunggal — tidak ada spacer.");
   else {
-    const lowerH = Math.max(state.motor.h, ...geom.elecBoxes.filter(e => e.deckLevel === "lower").map(e => e.key === "battery" ? 18.4 : 7.5), ...visWalls.map(w => parseFloat(w.height) || 0));
+    const lowerH = Math.max(state.motor.h, ...geom.elecBoxes.filter(e => e.deckLevel === "lower").map(e => e.key === "battery" ? 18.4 : 7.5), ...visWalls.filter(w => !wallSpansToUpperDeck(w)).map(w => parseFloat(w.height) || 0));
     const need = Math.ceil(lowerH + 3), poly = getChassisPolygon();
     const outside = getSpacerPoints().filter(sp => !auditPointInPoly(sp, poly)).length;
     if (outside) add("stack", "Sasis Tumpuk & Spacer", "fail", `${outside} titik spacer berada di luar plat sasis.`,
@@ -5436,6 +5508,12 @@ function runDesignAudit() {
     else if (state.spacerHeight < need) add("stack", "Sasis Tumpuk & Spacer", "warn", `Spacer ${state.spacerHeight} mm lebih rendah dari komponen/dinding tertinggi di Deck 1 (${lowerH.toFixed(1)} mm + 3 mm celah).`,
       [{ label: `Spacer → ${need} mm`, fn: () => { setVal("spacerHeight", Math.min(80, need)); onParamChange(); } }]);
     else add("stack", "Sasis Tumpuk & Spacer", "pass", `Spacer ${state.spacerHeight} mm cukup (butuh ≥ ${need} mm), 4 titik di dalam plat.`);
+    const joined = visWalls.filter(w => wallSpansToUpperDeck(w));
+    if (joined.length) {
+      const ud = getStackedUpperDeckData(), iss = (ud && ud.slotIssues) || [], n = ud ? (ud.cutouts || []).length : 0;
+      if (iss.length) add("upslot", "Slot Dinding di Deck 2", "warn", `${joined.length} dinding setinggi spacer tersambung ke Deck 2 (${n} slot), tetapi ${iss.length} masalah: ${[...new Set(iss.map(x => x.why))].join("; ")}.`);
+      else add("upslot", "Slot Dinding di Deck 2", "pass", `${joined.length} dinding setinggi spacer (${state.spacerHeight} mm) tersambung ke Deck 2 lewat tab atas; ${n} slot sudah ada di Deck 2.`);
+    }
   }
 
   // 9. Kekakuan plat
@@ -5645,6 +5723,10 @@ function buildAuditFormulaHtml(id, res) {
       const pw = getPowerMetrics();
       return row("I<sub>stall</sub>(V) = I<sub>stall,rated</sub> × V<sub>motor</sub>/V<sub>rated</sub> · I<sub>jalan</sub> = " + RUN_CURRENT_FRACTION + " × I<sub>stall</sub><br>I<sub>baterai</sub> = n·I·V<sub>motor</sub>/(η·V<sub>pack</sub>) + " + ELEC_BASE_A + " A (η = " + REG_EFFICIENCY + " bila ada regulator)<br>Waktu = " + BATT_USABLE + " × kapasitas / I<sub>baterai,jalan</sub> · batas driver per kanal: kontinu Lulus · ≤ puncak Peringatan · lebih Gagal",
         `I<sub>stall,rated</sub> = ${rptN(pw.iStallRated, 2)} A → I<sub>stall</sub> = <b>${rptN(pw.iStall, 2)} A</b> pada ${rptN(pw.vm, 1)} V (driver ${pw.drv.cont}/${pw.drv.peak} A)<br>${pw.n} dinamo, ${pw.ch} kanal tersedia<br>I<sub>baterai</sub> jalan <b>${rptN(pw.iBattRun, 2)} A</b>, stall <b>${rptN(pw.iBattStall, 2)} A</b> (${rptN(pw.cBattStall, 1)}C dari ${rptN(pw.mah, 0)} mAh)<br>Perkiraan pemakaian <b>${rptN(pw.runMin, 0)} menit</b> (butuh ≥ ${pw.needMin} menit)<br>Nilai stall, kapasitas, dan efisiensi adalah estimasi tipikal, bukan data pabrik.`);
+    }
+    case "upslot": {
+      const ud = getStackedUpperDeckData();
+      return row("Dinding dengan H = H<sub>spacer</sub> (±0,5 mm) → tab atas (lebar = tab bawah) + slot Deck 2 = tab + 2 × clearance", `${(verticalWalls || []).filter(w => w.visible !== false && wallSpansToUpperDeck(w)).length} dinding · <b>${ud ? (ud.cutouts || []).length : 0} slot</b> di Deck 2`);
     }
     case "stack": {
       return row("H<sub>spacer</sub> ≥ H<sub>komponen/dinding tertinggi Deck 1</sub> + 3 mm · semua titik spacer di dalam poligon sasis", state.stackedChassis ? `Spacer <b>${state.spacerHeight} mm</b>` : "Sasis tunggal");
