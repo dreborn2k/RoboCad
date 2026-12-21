@@ -2894,6 +2894,21 @@ function wallSpansToUpperDeck(w) {
   const H = parseFloat(w.height) || state.wallHeight || state.spacerHeight || 25;
   return Math.abs(H - (state.spacerHeight || 0)) <= 0.5;
 }
+/* Dinding yang lebih tinggi dari posisi Deck 2 (tinggi > spacer + 0,5 mm), mis. bracket dinamo: dinding menembus Deck 2,
+   jadi Deck 2 dicoak tembus seukuran penampang dinding sepanjang segmennya (tebal + 2 × clearance). */
+function wallPassesThroughUpperDeck(w) {
+  if (!state || !state.stackedChassis || !w) return false;
+  const H = parseFloat(w.height) || state.wallHeight || state.spacerHeight || 25;
+  return H > (state.spacerHeight || 0) + 0.5;
+}
+function wallSegmentThroughCutout(info, xStart, xEnd) {
+  const { ux, uy, nx, ny, c0, len, thick, clear } = info, hh = (thick + clear * 2) / 2;
+  const a = Math.max(0, xStart - clear), b = Math.min(len, xEnd + clear);
+  return [
+    { x: c0.x + ux * a - nx * hh, y: c0.y + uy * a - ny * hh }, { x: c0.x + ux * b - nx * hh, y: c0.y + uy * b - ny * hh },
+    { x: c0.x + ux * b + nx * hh, y: c0.y + uy * b + ny * hh }, { x: c0.x + ux * a + nx * hh, y: c0.y + uy * a + ny * hh }
+  ];
+}
 function wallSegmentTabCutouts(info, xStart, xEnd) {
   const { tabs } = wallSegmentEffectiveFeatures(info, xStart, xEnd);
   const { ux, uy, nx, ny, c0, len, thick, clear } = info, hh = (thick + clear * 2) / 2;
@@ -2911,7 +2926,8 @@ function getUpperDeckWallSlots(basePoly) {
   if (!state || !state.stackedChassis) return { polys, issues };
   const cornerData = computeWallCornerJoints(verticalWalls, state.wallCornerJoint || "tslot_corner"), spacers = getSpacerPoints();
   (verticalWalls || []).forEach(w => {
-    if (w.visible === false || !Array.isArray(w.points) || w.points.length < 2 || !wallSpansToUpperDeck(w)) return;
+    const through = wallPassesThroughUpperDeck(w);
+    if (w.visible === false || !Array.isArray(w.points) || w.points.length < 2 || !(wallSpansToUpperDeck(w) || through)) return;
     const thick = parseFloat(w.thickness) || state.wallThickness || 3, clear = parseFloat(w.clearance) || state.wallClearance || 0.2;
     const H = parseFloat(w.height) || state.wallHeight || state.spacerHeight || 25, jType = w.jointType || state.wallJointType || "tslot";
     for (let i = 0; i < w.points.length - 1; i++) {
@@ -2920,10 +2936,16 @@ function getUpperDeckWallSlots(basePoly) {
       info.upper = true;   // dinding ini menumpu Deck 2 (lihat wallSpansToUpperDeck)
       const sc = cornerData.endRoles.get(`${w.id}:${i}:start`), ec = cornerData.endRoles.get(`${w.id}:${i}:end`);
       const xs = sc ? sc.trimOffset : 0, xe = Math.max(xs + 2, info.len - (ec ? ec.trimOffset : 0));
-      wallSegmentTabCutouts(info, xs, xe).forEach(pl => {
+      const slotPolys = through ? [wallSegmentThroughCutout(info, xs, xe)] : wallSegmentTabCutouts(info, xs, xe);
+      slotPolys.forEach(pl => {
         const outside = basePoly && basePoly.length > 2 ? pl.filter(q => !auditPointInPoly(q, basePoly)).length : 0;
-        if (outside === pl.length) { issues.push({ wallId: w.id, seg: i, why: "slot berada di luar plat Deck 2" }); return; }
-        if (outside) issues.push({ wallId: w.id, seg: i, why: "slot menembus tepi Deck 2" });
+        if (outside === pl.length) { if (!through) issues.push({ wallId: w.id, seg: i, why: "slot berada di luar plat Deck 2" }); return; }   // dinding tembus di luar plat Deck 2: tidak menabrak, tidak perlu slot
+        if (outside && !through) issues.push({ wallId: w.id, seg: i, why: "slot menembus tepi Deck 2" });   // dinding tembus yang menyentuh tepi hanya melebarkan coakan tepi: wajar
+        if (through && basePoly && basePoly.length > 2) {
+          // coakan tembus yang kedua ujungnya di luar plat tetapi tengahnya di dalam = memutus Deck 2 menjadi dua bagian
+          const e0 = { x: (pl[0].x + pl[3].x) / 2, y: (pl[0].y + pl[3].y) / 2 }, e1 = { x: (pl[1].x + pl[2].x) / 2, y: (pl[1].y + pl[2].y) / 2 }, mid = { x: (e0.x + e1.x) / 2, y: (e0.y + e1.y) / 2 };
+          if (!auditPointInPoly(e0, basePoly) && !auditPointInPoly(e1, basePoly) && auditPointInPoly(mid, basePoly)) issues.push({ wallId: w.id, seg: i, why: "coakan dinding tembus memutus Deck 2 menjadi dua bagian" });
+        }
         const near = spacers.some(sp => { const xs2 = pl.map(q => q.x), ys2 = pl.map(q => q.y), r = (state.spacerHoleDia || 3.2) / 2 + 1.5;
           const cx = Math.max(Math.min(...xs2), Math.min(Math.max(...xs2), sp.x)), cy = Math.max(Math.min(...ys2), Math.min(Math.max(...ys2), sp.y)); return Math.hypot(sp.x - cx, sp.y - cy) < r; });
         if (near) issues.push({ wallId: w.id, seg: i, why: "slot terlalu dekat lubang spacer" });
@@ -5562,7 +5584,7 @@ function runDesignAudit() {
   // 8. Sasis tumpuk
   if (!state.stackedChassis) add("stack", "Sasis Tumpuk & Spacer", "pass", "Sasis tunggal — tidak ada spacer.");
   else {
-    const lowerH = Math.max(state.motor.h, ...geom.elecBoxes.filter(e => e.deckLevel === "lower").map(e => e.key === "battery" ? 18.4 : 7.5), ...visWalls.filter(w => !wallSpansToUpperDeck(w)).map(w => parseFloat(w.height) || 0));
+    const lowerH = Math.max(state.motor.h, ...geom.elecBoxes.filter(e => e.deckLevel === "lower").map(e => e.key === "battery" ? 18.4 : 7.5), ...visWalls.filter(w => !wallSpansToUpperDeck(w) && !wallPassesThroughUpperDeck(w)).map(w => parseFloat(w.height) || 0));
     const need = Math.ceil(lowerH + 3), poly = getChassisPolygon();
     const outside = getSpacerPoints().filter(sp => !auditPointInPoly(sp, poly)).length;
     if (outside) add("stack", "Sasis Tumpuk & Spacer", "fail", `${outside} titik spacer berada di luar plat sasis.`,
@@ -5570,11 +5592,12 @@ function runDesignAudit() {
     else if (state.spacerHeight < need) add("stack", "Sasis Tumpuk & Spacer", "warn", `Spacer ${state.spacerHeight} mm lebih rendah dari komponen/dinding tertinggi di Deck 1 (${lowerH.toFixed(1)} mm + 3 mm celah).`,
       [{ label: `Spacer → ${need} mm`, fn: () => { setVal("spacerHeight", Math.min(80, need)); onParamChange(); } }]);
     else add("stack", "Sasis Tumpuk & Spacer", "pass", `Spacer ${state.spacerHeight} mm cukup (butuh ≥ ${need} mm), 4 titik di dalam plat.`);
-    const joined = visWalls.filter(w => wallSpansToUpperDeck(w));
-    if (joined.length) {
+    const joined = visWalls.filter(w => wallSpansToUpperDeck(w)), thru = visWalls.filter(w => wallPassesThroughUpperDeck(w));
+    if (joined.length || thru.length) {
       const ud = getStackedUpperDeckData(), iss = (ud && ud.slotIssues) || [], n = ud ? (ud.cutouts || []).length : 0;
-      if (iss.length) add("upslot", "Slot Dinding di Deck 2", "warn", `${joined.length} dinding setinggi spacer tersambung ke Deck 2 (${n} slot), tetapi ${iss.length} masalah: ${[...new Set(iss.map(x => x.why))].join("; ")}.`);
-      else add("upslot", "Slot Dinding di Deck 2", "pass", `${joined.length} dinding setinggi spacer (${state.spacerHeight} mm) tersambung ke Deck 2 lewat tab atas; ${n} slot sudah ada di Deck 2.`);
+      const what = [joined.length ? `${joined.length} dinding setinggi spacer tersambung lewat tab atas` : "", thru.length ? `${thru.length} dinding lebih tinggi dari Deck 2 (>${state.spacerHeight + 0.5} mm) menembus Deck 2 lewat coakan tembus` : ""].filter(Boolean).join(" · ");
+      if (iss.length) add("upslot", "Slot Dinding di Deck 2", "warn", `${what} (${n} slot), tetapi ${iss.length} masalah: ${[...new Set(iss.map(x => x.why))].join("; ")}.`);
+      else add("upslot", "Slot Dinding di Deck 2", "pass", `${what}; ${n} slot sudah ada di Deck 2.`);
     }
   }
 
@@ -5788,7 +5811,7 @@ function buildAuditFormulaHtml(id, res) {
     }
     case "upslot": {
       const ud = getStackedUpperDeckData();
-      return row("Dinding dengan H = H<sub>spacer</sub> (±0,5 mm) → tab atas (lebar = tab bawah) + slot Deck 2 = tab + 2 × clearance", `${(verticalWalls || []).filter(w => w.visible !== false && wallSpansToUpperDeck(w)).length} dinding · <b>${ud ? (ud.cutouts || []).length : 0} slot</b> di Deck 2`);
+      return row("Dinding dengan H = H<sub>spacer</sub> (±0,5 mm) → tab atas (lebar = tab bawah) + slot Deck 2 = tab + 2 × clearance · H &gt; H<sub>spacer</sub> + 0,5 mm → dinding menembus Deck 2: coakan tembus = (tebal + 2 × clearance) × panjang segmen", `${(verticalWalls || []).filter(w => w.visible !== false && wallSpansToUpperDeck(w)).length} dinding bertab · ${(verticalWalls || []).filter(w => w.visible !== false && wallPassesThroughUpperDeck(w)).length} dinding tembus · <b>${ud ? (ud.cutouts || []).length : 0} slot</b> di Deck 2`);
     }
     case "stack": {
       return row("H<sub>spacer</sub> ≥ H<sub>komponen/dinding tertinggi Deck 1</sub> + 3 mm · semua titik spacer di dalam poligon sasis", state.stackedChassis ? `Spacer <b>${state.spacerHeight} mm</b>` : "Sasis tunggal");
