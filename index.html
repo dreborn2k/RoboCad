@@ -2408,9 +2408,12 @@ function applyWheelWellsToPolygon(poly, ignoreDogbone = false) {
     .sort((a, b) => goingUp ? a.y0 - b.y0 : b.y0 - a.y0).map(pk => ({ yF: goingUp ? pk.y0 : pk.y1, yL: goingUp ? pk.y1 : pk.y0, xFar: pk.xFar }));
   const buildNotch = (outerX, innerX, yStart, yEnd, goingUp, openRear = false, openFront = false, pockets = []) => {
     const pts = [{ x: outerX, y: yStart }];
-    const skipFirst = goingUp ? openRear : openFront, skipSecond = goingUp ? openFront : openRear;   // sudut yang menyatu dengan tepi belakang/depan tidak butuh dogbone
     const inwardDir = innerX < outerX ? 1 : -1;
     const dir = goingUp ? 1 : -1;
+    // sudut yang menyatu dengan tepi plat (belakang/depan, atau tidak ada plat di balik sudut) bukan sudut dalam: tidak butuh dogbone
+    const plateAt = (x, y) => lfPtInPoly({ x, y }, poly);
+    const skipFirst = (goingUp ? openRear : openFront) || !plateAt(innerX - inwardDir * 0.3, yStart - dir * 0.3);
+    const skipSecond = (goingUp ? openFront : openRear) || !plateAt(innerX - inwardDir * 0.3, yEnd + dir * 0.3);
     const pocketPts = () => {
       const o = [];
       pockets.forEach(pk => {
@@ -2427,12 +2430,7 @@ function applyWheelWellsToPolygon(poly, ignoreDogbone = false) {
       if (skipFirst) pts.push({ x: innerX, y: yStart });
       const cx1 = innerX + inwardDir * cOff;
       const cy1 = yStart + dir * cOff;
-      const a1Start = Math.atan2(yStart - cy1, innerX + inwardDir * (cOff * 2) - cx1);
-      const a1End = Math.atan2(yStart + dir * (cOff * 2) - cy1, innerX - cx1);
-      let d1 = a1End - a1Start;
-      while (d1 <= -Math.PI) d1 += Math.PI * 2;
-      while (d1 > Math.PI) d1 -= Math.PI * 2;
-      const sweep1 = d1 > 0 ? d1 - Math.PI * 2 : d1 + Math.PI * 2;
+      const { a0: a1Start, sweep: sweep1 } = dogArcSweep(cx1, cy1, { x: innerX + inwardDir * (cOff * 2), y: yStart }, { x: innerX, y: yStart + dir * (cOff * 2) }, inwardDir, dir);
       for (let s = 0; !skipFirst && s <= 6; s++) {
         const ang = a1Start + (sweep1 * s) / 6;
         pts.push({
@@ -2444,12 +2442,7 @@ function applyWheelWellsToPolygon(poly, ignoreDogbone = false) {
       pts.push(...pocketPts());
       const cx2 = innerX + inwardDir * cOff;
       const cy2 = yEnd - dir * cOff;
-      const a2Start = Math.atan2(yEnd - dir * (cOff * 2) - cy2, innerX - cx2);
-      const a2End = Math.atan2(yEnd - cy2, innerX + inwardDir * (cOff * 2) - cx2);
-      let d2 = a2End - a2Start;
-      while (d2 <= -Math.PI) d2 += Math.PI * 2;
-      while (d2 > Math.PI) d2 -= Math.PI * 2;
-      const sweep2 = d2 > 0 ? d2 - Math.PI * 2 : d2 + Math.PI * 2;
+      const { a0: a2Start, sweep: sweep2 } = dogArcSweep(cx2, cy2, { x: innerX, y: yEnd - dir * (cOff * 2) }, { x: innerX + inwardDir * (cOff * 2), y: yEnd }, inwardDir, -dir);
       for (let s = 0; !skipSecond && s <= 6; s++) {
         const ang = a2Start + (sweep2 * s) / 6;
         pts.push({
@@ -2696,13 +2689,19 @@ function getWeightReductionPolygons() {
 /* TT Vertikal: deck bawah dicoak seukuran penampang melintang gearbox (l x w + kelonggaran) tepat di bawah posisi dinamo.
    Tepi coakan menyisakan web >= 1.5 mm dari coakan ban dan >= 1.0 mm dari lubang/slot tab dinding agar kontur tetap tertutup. */
 /* Lengkung dogbone (lingkaran melalui sudut dalam) untuk sudut cekung plat. Arah kedatangan: "x" (menyusur y=const) atau "y" (menyusur x=const). */
+/* Sapuan busur dogbone SELALU lewat sisi material (titik tengah busur di arah menjauhi rongga: -ux,-uy), bukan ditentukan noise angka.
+   Busur dogbone berupa setengah lingkaran (selisih sudut tepat 180°), sehingga memilih arah dari tanda selisih sudut tidak stabil. */
+function dogArcSweep(ctrX, ctrY, sP, eP, ux, uy) {
+  const TP = Math.PI * 2, nrm = a => ((a % TP) + TP) % TP;
+  const a0 = Math.atan2(sP.y - ctrY, sP.x - ctrX), a1 = Math.atan2(eP.y - ctrY, eP.x - ctrX), am = Math.atan2(-uy, -ux);
+  const dm = nrm(am - a0), de = nrm(a1 - a0);
+  return { a0, sweep: dm < de ? de : de - TP };
+}
 function ttDogArc(cx, cy, ux, uy, arrive, dogR) {
   const c = dogR * 0.7071, ctrX = cx + ux * c, ctrY = cy + uy * c;
   const sP = arrive === "x" ? { x: cx + ux * 2 * c, y: cy } : { x: cx, y: cy + uy * 2 * c };
   const eP = arrive === "x" ? { x: cx, y: cy + uy * 2 * c } : { x: cx + ux * 2 * c, y: cy };
-  const a0 = Math.atan2(sP.y - ctrY, sP.x - ctrX), a1 = Math.atan2(eP.y - ctrY, eP.x - ctrX);
-  let d = a1 - a0; while (d <= -Math.PI) d += Math.PI * 2; while (d > Math.PI) d -= Math.PI * 2;
-  const sw = d > 0 ? d - Math.PI * 2 : d + Math.PI * 2, pts = [];
+  const { a0, sweep: sw } = dogArcSweep(ctrX, ctrY, sP, eP, ux, uy), pts = [];
   for (let k = 0; k <= 6; k++) { const an = a0 + sw * k / 6; pts.push({ x: +(ctrX + Math.cos(an) * dogR).toFixed(3), y: +(ctrY + Math.sin(an) * dogR).toFixed(3) }); }
   return pts;
 }
