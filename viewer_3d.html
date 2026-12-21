@@ -919,6 +919,12 @@ body.sim-full .viewport-wrap{height:100vh;height:100dvh}
       <div class="drop-pill-wrap">
         <button type="button" class="drop-pill-btn" onclick="toggleDropMenu('menuMaterial', this, event)">🎨 Material ▾</button>
         <div class="dropdown-panel" id="menuMaterial" style="min-width:230px;">
+          <div class="drop-sec-title">Tampilan Model</div>
+          <button type="button" class="drop-item" id="wireItemOff" onclick="setWireMode('off')"><span>🧊 Solid (normal)</span><strong id="wireLblOff"></strong></button>
+          <button type="button" class="drop-item" id="wireItemEdges" onclick="setWireMode('edges')"><span>🔲 Wireframe — outline saja</span><strong id="wireLblEdges"></strong></button>
+          <button type="button" class="drop-item" id="wireItemHidden" onclick="setWireMode('hidden')"><span>🔳 Outline, garis belakang tersembunyi</span><strong id="wireLblHidden"></strong></button>
+          <div class="drop-item" onclick="event.stopPropagation()" style="cursor:default;height:30px;"><span style="font-weight:500;color:var(--text-muted);">&nbsp;&nbsp;↳ Warna garis</span><input type="color" id="wireColor" value="#38bdf8" oninput="setWireColor(this.value)" style="margin-left:auto;width:34px;height:22px;border:none;background:none;padding:0;cursor:pointer;"></div>
+          <div class="drop-sep"></div>
           <div class="drop-sec-title">Material Plat Sasis</div>
           <button type="button" class="drop-item" onclick="setChassisMaterial('acrylic')"><span>💎 Akrilik Bening / Warna</span></button>
           <button type="button" class="drop-item" onclick="setChassisMaterial('carbon')"><span>🖤 Carbon Fiber 3K</span></button>
@@ -2604,8 +2610,50 @@ function buildRobot3D(design) {
   $("hudCornerBadge").textContent = cJointMap[inp.wallCornerJoint] || "🔩 T-Slot Sudut";
   applyLayerVisibility();
   updateAssetsHudBadge();
+  wireReapply();
 }
 
+/* ===== WIREFRAME / OUTLINE: hanya garis tepi bentuk 3D (EdgesGeometry, sudut > 25°) ===== */
+const WIRE = { mode: "off", color: "#38bdf8", edgeAngle: 25 };
+try { const w = JSON.parse(localStorage.getItem("robocad3d_wire_v1") || "null"); if (w) { if (["off", "edges", "hidden"].includes(w.mode)) WIRE.mode = w.mode; if (/^#[0-9a-f]{6}$/i.test(w.color || "")) WIRE.color = w.color; } } catch (e) {}
+function wireSave() { try { localStorage.setItem("robocad3d_wire_v1", JSON.stringify({ mode: WIRE.mode, color: WIRE.color })); } catch (e) {} }
+function wireStrip() {
+  const meshes = [], lines = [];
+  robotGroup.traverse(o => { if (o.userData && o.userData._wireLine) lines.push(o); else if (o.isMesh && o.userData && o.userData._wireOrig) meshes.push(o); });
+  lines.forEach(l => { if (l.parent) l.parent.remove(l); try { l.geometry.dispose(); l.material.dispose(); } catch (e) {} });
+  meshes.forEach(m => { const mat = m.material; m.material = m.userData._wireOrig; delete m.userData._wireOrig; try { (Array.isArray(mat) ? mat : [mat]).forEach(x => x && x.dispose && x.dispose()); } catch (e) {} });
+}
+function wireApply(mode) {
+  wireStrip();
+  if (mode === "off") return;
+  const bg = scene && scene.background && scene.background.isColor ? scene.background.clone() : new THREE.Color(0x070b14);
+  const targets = [];
+  robotGroup.traverse(o => { if (o.isMesh && o.geometry && o.geometry.attributes && o.geometry.attributes.position && !(o.userData && (o.userData._wireLine || o.userData.noWire))) targets.push(o); });
+  targets.forEach(m => {
+    let eg; try { eg = new THREE.EdgesGeometry(m.geometry, WIRE.edgeAngle); } catch (e) { return; }
+    const line = new THREE.LineSegments(eg, new THREE.LineBasicMaterial({ color: WIRE.color }));
+    line.userData._wireLine = true; line.raycast = function () {}; line.renderOrder = 2; line.frustumCulled = false;
+    m.userData._wireOrig = m.material;
+    m.material = mode === "edges" ? new THREE.MeshBasicMaterial({ visible: false })
+      : new THREE.MeshBasicMaterial({ color: bg, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });   // garis di belakang tertutup permukaan
+    m.add(line);
+  });
+}
+function wireReapply() { if (WIRE.mode !== "off") wireApply(WIRE.mode); wireSyncUI(); }
+function wireSyncUI() {
+  [["off", "Off"], ["edges", "Edges"], ["hidden", "Hidden"]].forEach(([k, n]) => { const el = $("wireLbl" + n), it = $("wireItem" + n); if (el) el.textContent = WIRE.mode === k ? "●" : ""; if (it) it.classList.toggle("active", WIRE.mode === k); });
+  const c = $("wireColor"); if (c) c.value = WIRE.color;
+}
+function setWireMode(mode) {
+  WIRE.mode = ["edges", "hidden"].includes(mode) ? mode : "off";
+  wireApply(WIRE.mode); wireSave(); wireSyncUI(); closeAllMenus();
+  showToast(WIRE.mode === "off" ? "Tampilan solid" : (WIRE.mode === "edges" ? "Wireframe: outline saja" : "Outline dengan garis belakang tersembunyi"));
+}
+function setWireColor(hex) {
+  if (!/^#[0-9a-f]{6}$/i.test(hex || "")) return;
+  WIRE.color = hex; wireSave();
+  robotGroup.traverse(o => { if (o.userData && o.userData._wireLine && o.material) o.material.color.set(hex); });
+}
 function applyLayerVisibility() {
   Object.keys(layerGroups).forEach(k => {
     layerGroups[k].visible = Boolean(opts[k]);
@@ -3676,9 +3724,10 @@ function importCalibrationJSON(event) {
    EKSPOR GLB TERKALIBRASI & DIRECT PUSH KE GITHUB REPOSITORY
    ============================================================================ */
 function exportCalibratedGroupToGLBBuffer(callback) {
+  const wm = WIRE.mode; if (wm !== "off") wireApply("off");       // garis outline tidak ikut ekspor
   const targetObj = buildCalibTargetObject();
   const exporter = new THREE.GLTFExporter();
-  exporter.parse(targetObj, glbBuffer => { callback(glbBuffer); }, { binary: true });
+  exporter.parse(targetObj, glbBuffer => { if (wm !== "off") wireApply(wm); callback(glbBuffer); }, { binary: true });
 }
 
 function finalizeBakedExport(slotKey, fileName, buf) {
