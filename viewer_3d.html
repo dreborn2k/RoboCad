@@ -2342,7 +2342,9 @@ function buildVerticalWalls3D(walls, deckTopZ, deckThick, explodeOffset) {
 
       const usable = effLen - 6;
       const tabs = [];
-      if (usable >= 8) {
+      if (Array.isArray(w.segTabs) && Array.isArray(w.segTabs[i])) {      // tab hasil editor (sudah dipotong di area coakan ban/dinamo)
+        w.segTabs[i].forEach(t => { const s = Math.max(0, +t.s), e = Math.min(effLen, +t.e); if (e > s + 1) tabs.push({ s, e, mid: (s + e) / 2 }); });
+      } else if (usable >= 8) {
         const cnt = usable >= 65 ? 3 : (usable >= 34 ? 2 : 1);
         const tLen = Math.max(6, Math.min(18, usable / (cnt * 2.2)));
         for (let k = 0; k < cnt; k++) {

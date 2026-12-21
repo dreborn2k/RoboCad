@@ -1272,6 +1272,48 @@ function intersectLines2D(pA, dA, pB, dB) {
 
 /* Fitur panel dinding yang benar-benar ada setelah trim sudut. Dipakai bersama oleh bentangan dinding (DXF)
    dan lubang mortise di plat deck, supaya tab dinding dan mortise deck selalu cocok. Koordinat relatif terhadap xStart panel. */
+/* Plat yang benar-benar ada untuk tab dinding: kontur deck bawah (sudah termasuk coakan ban + coakan gearbox TT yang menyatu),
+   coakan gearbox TT Vertikal yang berdiri sendiri, dan (untuk dinding yang menumpu Deck 2) kontur Deck 2. Di-cache per geometri. */
+let wallTabPlateCache = { ver: -1, key: "" };
+function getWallTabPlates() {
+  const key = geomVersion + "|" + (state ? state.endmillDia + "|" + state.stackedChassis + "|" + state.shape : "");
+  if (wallTabPlateCache.ver === geomVersion && wallTabPlateCache.key === key) return wallTabPlateCache;
+  const c = { ver: geomVersion, key, lower: null, upper: null, pockets: [] };
+  try {
+    c.lower = getChassisPolygon(false);
+    c.pockets = getTtVertikalPocketPlan().filter(pk => !pk.merge).map(pk => ({ x0: Math.min(pk.near, pk.xFar), x1: Math.max(pk.near, pk.xFar), y0: pk.y0, y1: pk.y1 }));
+    if (state.stackedChassis) c.upper = state.shape === "lf_tbone" ? getLfUpperDeckPolygon() : c.lower;
+  } catch (e) { c.lower = null; }
+  wallTabPlateCache = c;
+  return c;
+}
+/* Tab dinding hanya berguna di atas plat. Potong (atau buang) bagian tab yang jatuh di coakan ban / coakan dinamo (TT Vertikal)
+   pada deck bawah, dan pada Deck 2 bila dinding menumpu Deck 2 (info.upper). Margin 1 mm sepanjang dinding. */
+function wallTabsOnPlate(info, tabs, xStart) {
+  const pl = getWallTabPlates();
+  if (!pl.lower || !pl.lower.length || !info || !(info.len > 0)) return tabs;
+  const { ux, uy, nx, ny, c0, thick } = info, vOff = [0, Math.max(0, thick / 2 - 0.6), -Math.max(0, thick / 2 - 0.6)];
+  const inPocket = (x, y) => pl.pockets.some(r => x > r.x0 && x < r.x1 && y > r.y0 && y < r.y1);
+  const ok = u => vOff.every(v => {
+    const x = c0.x + ux * u + nx * v, y = c0.y + uy * u + ny * v;
+    if (!lfPtInPoly({ x, y }, pl.lower) || inPocket(x, y)) return false;
+    return !(info.upper && pl.upper && pl.upper.length && !lfPtInPoly({ x, y }, pl.upper));
+  });
+  const okM = u => ok(u - 1) && ok(u) && ok(u + 1);
+  const out = [];
+  tabs.forEach(t => {
+    const a = t.s + xStart, b = t.e + xStart, st = 0.5, n = Math.max(1, Math.ceil((b - a) / st));
+    let best = null, cur = null;
+    for (let k = 0; k <= n; k++) {
+      const u = Math.min(b, a + k * st);
+      if (okM(u)) { if (!cur) cur = { a: u, b: u }; else cur.b = u; }
+      else { if (cur && (!best || cur.b - cur.a > best.b - best.a)) best = cur; cur = null; }
+    }
+    if (cur && (!best || cur.b - cur.a > best.b - best.a)) best = cur;
+    if (best && best.b - best.a >= 2.5) out.push({ s: best.a - xStart, e: best.b - xStart });
+  });
+  return out;
+}
 function wallSegmentEffectiveFeatures(info, xStart, xEnd) {
   const L = xEnd - xStart;
   const slotsX = info.tSlots
@@ -1286,7 +1328,7 @@ function wallSegmentEffectiveFeatures(info, xStart, xEnd) {
     if (hit) { const left = { s, e: hit.x0 - 0.5 }, right = { s: hit.x1 + 0.5, e }; const big = (left.e - left.s) >= (right.e - right.s) ? left : right; s = big.s; e = big.e; }
     if (e - s >= 2.5) tabs.push({ s, e });
   });
-  return { L, slotsX, tabs };
+  return { L, slotsX, tabs: wallTabsOnPlate(info, tabs, xStart) };
 }
 /* Mortise & lubang baut pada deck untuk satu segmen dinding, hanya untuk fitur yang benar-benar ada di panel. */
 function wallSegmentDeckCutouts(info, xStart, xEnd) {
@@ -1524,8 +1566,24 @@ function serializeDesign(name) {
         });
         return out;
       };
+      const wallCornerPay = computeWallCornerJoints(verticalWalls, state.wallCornerJoint || "tslot_corner");
+      const segTabsOf = w => {
+        if (w.visible === false || !Array.isArray(w.points) || w.points.length < 2) return null;
+        const th = parseFloat(w.thickness) || state.wallThickness || 3, cl = parseFloat(w.clearance) || state.wallClearance || 0.2, H = parseFloat(w.height) || state.wallHeight || 25;
+        const out = [];
+        for (let i = 0; i < w.points.length - 1; i++) {
+          const info = buildWallJointGeometry(w.points[i], w.points[i + 1], th, cl, state.thickness, H, w.jointType || state.wallJointType || "tslot", wallSegAlign(w, i));
+          if (!info) { out.push([]); continue; }
+          info.upper = wallSpansToUpperDeck(w);
+          const sc = wallCornerPay.endRoles.get(`${w.id}:${i}:start`), ec = wallCornerPay.endRoles.get(`${w.id}:${i}:end`);
+          const xs = sc ? sc.trimOffset : 0, xe = Math.max(xs + 2, info.len - (ec ? ec.trimOffset : 0));
+          out.push(wallSegmentEffectiveFeatures(info, xs, xe).tabs.map(t => ({ s: +t.s.toFixed(3), e: +t.e.toFixed(3) })));
+        }
+        return out;
+      };
       const wallsPayload = verticalWalls.map(w => ({
         ...w,
+        segTabs: segTabsOf(w),
         motorHoles: motorHolesOf(w.id),
         align: w.align || $("wallAlign")?.value || "center",
         color: w.color || $("wallColor")?.value || "#10b981",
@@ -2052,7 +2110,9 @@ function notifyWellEdgeClamp(we) {
   else if (we.rearOpen.length) showToast("📐 Sumbu dekat tepi belakang: coakan ban dibuat penuh sampai tepi, tanpa sisa chasis.");
 }
 
+let geomVersion = 0;
 function computeGeometry() {
+  geomVersion++;
   if (!state || !state.L) readInputs();
   const { L, W, thickness, driveType, wheelDia, wheelWidth, wheelMountPos, wheelClearance, motor, motorFlipY, shape } = state;
   const hw = W / 2, hl = L / 2;
@@ -2675,6 +2735,7 @@ function getWeightReductionPolygons() {
     for (let i = 0; i < w.points.length - 1; i++) {
       const info = buildWallJointGeometry(w.points[i], w.points[i + 1], thick, clear, state.thickness, wallH, jType, wallSegAlign(w, i));
       if (!info) continue;
+      info.upper = wallSpansToUpperDeck(w);
       // mortise hanya untuk tab/lubang baut yang benar-benar ada di panel dinding (mengikuti trim sudut)
       const sc = wallCornerData.endRoles.get(`${w.id}:${i}:start`), ec = wallCornerData.endRoles.get(`${w.id}:${i}:end`);
       const xs = sc ? sc.trimOffset : 0, xe = Math.max(xs + 2, info.len - (ec ? ec.trimOffset : 0));
@@ -2856,6 +2917,7 @@ function getUpperDeckWallSlots(basePoly) {
     for (let i = 0; i < w.points.length - 1; i++) {
       const info = buildWallJointGeometry(w.points[i], w.points[i + 1], thick, clear, state.thickness, H, jType, wallSegAlign(w, i));
       if (!info) continue;
+      info.upper = true;   // dinding ini menumpu Deck 2 (lihat wallSpansToUpperDeck)
       const sc = cornerData.endRoles.get(`${w.id}:${i}:start`), ec = cornerData.endRoles.get(`${w.id}:${i}:end`);
       const xs = sc ? sc.trimOffset : 0, xe = Math.max(xs + 2, info.len - (ec ? ec.trimOffset : 0));
       wallSegmentTabCutouts(info, xs, xe).forEach(pl => {
@@ -4911,6 +4973,7 @@ function buildWall2DCuttingParts() {
     for (let i = 0; i < w.points.length - 1; i++) {
       const info = buildWallJointGeometry(w.points[i], w.points[i + 1], thick, clear, deckT, H, jType, wallSegAlign(w, i));
       if (!info) continue;
+      info.upper = wallSpansToUpperDeck(w);
       const sc = cornerData.endRoles.get(`${w.id}:${i}:start`);
       const ec = cornerData.endRoles.get(`${w.id}:${i}:end`);
       const xStart = sc ? sc.trimOffset : 0;
