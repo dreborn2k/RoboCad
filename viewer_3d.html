@@ -1618,7 +1618,166 @@ function getChassisMaterial3D(matKey) {
   });
 }
 
+// ===== Pelat dengan coakan yang menyilang / berada di luar tepi / saling tumpang tindih =====
+// ExtrudeGeometry (earcut) rusak bila lubang keluar dari kontur atau bertabrakan. Jalur ini memotong bidang 2D secara geometris:
+// segitiga kontur luar dikurangi poligon konveks lubang, lalu dinding tepi dibuat dari batas wilayah akhir.
+const PB_EPS = 1e-9;
+function pbArea(p) { let a = 0; for (let i = 0; i < p.length; i++) { const q = p[(i + 1) % p.length]; a += p[i].x * q.y - q.x * p[i].y; } return a / 2; }
+function pbClean(poly) {
+  let p = (poly || []).map(q => ({ x: +q.x, y: +q.y })).filter(q => Number.isFinite(q.x) && Number.isFinite(q.y));
+  p = p.filter((q, i) => { const r = p[(i + 1) % p.length]; return Math.hypot(q.x - r.x, q.y - r.y) > 1e-7; });
+  if (p.length >= 3 && pbArea(p) < 0) p.reverse();
+  return p;
+}
+function pbCircle(h, n) { const out = []; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; out.push({ x: h.x + Math.cos(a) * h.d / 2, y: h.y + Math.sin(a) * h.d / 2 }); } return out; }
+function pbInPoly(x, y, poly) {
+  let ins = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const a = poly[i], b = poly[j];
+    if ((a.y > y) !== (b.y > y) && x < (b.x - a.x) * (y - a.y) / (b.y - a.y) + a.x) ins = !ins;
+  }
+  return ins;
+}
+function pbBBox(p) { let x0 = 1e18, x1 = -1e18, y0 = 1e18, y1 = -1e18; p.forEach(q => { if (q.x < x0) x0 = q.x; if (q.x > x1) x1 = q.x; if (q.y < y0) y0 = q.y; if (q.y > y1) y1 = q.y; }); return { x0, x1, y0, y1 }; }
+function pbSegX(a, b, c, d) {   // 'cross' | 'touch' | null
+  const o = (p, q, r) => (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x), e = 1e-7;
+  const o1 = o(a, b, c), o2 = o(a, b, d), o3 = o(c, d, a), o4 = o(c, d, b);
+  if (((o1 > e && o2 < -e) || (o1 < -e && o2 > e)) && ((o3 > e && o4 < -e) || (o3 < -e && o4 > e))) return "cross";
+  const on = (p, q, r) => Math.min(p.x, q.x) - e <= r.x && r.x <= Math.max(p.x, q.x) + e && Math.min(p.y, q.y) - e <= r.y && r.y <= Math.max(p.y, q.y) + e;
+  if (Math.abs(o1) <= e && on(a, b, c)) return "touch"; if (Math.abs(o2) <= e && on(a, b, d)) return "touch";
+  if (Math.abs(o3) <= e && on(c, d, a)) return "touch"; if (Math.abs(o4) <= e && on(c, d, b)) return "touch";
+  return null;
+}
+// Perlu jalur boolean bila ada lubang yang keluar dari kontur, menyilang/menyentuh kontur, atau tumpang tindih dengan lubang lain
+function pbNeeded(outer, inner, holes) {
+  const O = pbClean(outer); if (O.length < 3) return false;
+  const polys = [];
+  (inner || []).forEach(q => { const c = pbClean(q); if (c.length >= 3) polys.push(c); });
+  (holes || []).forEach(h => { if (h && h.d > 0.4) polys.push(pbCircle(h, 20)); });
+  const bo = pbBBox(O);
+  for (const P of polys) { const b = pbBBox(P); if (b.x1 < bo.x0 || b.x0 > bo.x1 || b.y1 < bo.y0 || b.y0 > bo.y1) return true; if (P.some(q => !pbInPoly(q.x, q.y, O))) return true; }
+  const bb = polys.map(pbBBox), hit = (A, B) => { for (let i = 0; i < A.length; i++) for (let j = 0; j < B.length; j++) if (pbSegX(A[i], A[(i + 1) % A.length], B[j], B[(j + 1) % B.length])) return true; return false; };
+  for (let i = 0; i < polys.length; i++) {
+    if (hit(O, polys[i])) return true;
+    for (let j = i + 1; j < polys.length; j++) { const a = bb[i], b = bb[j]; if (a.x1 < b.x0 || a.x0 > b.x1 || a.y1 < b.y0 || a.y0 > b.y1) continue; if (hit(polys[i], polys[j])) return true; }
+  }
+  return false;
+}
+function pbTriangulate(poly0) {              // ear clipping untuk poligon sederhana (ccw)
+  const p = pbClean(poly0), idx = p.map((_, i) => i), tris = [];
+  const inTri = (q, a, b, c) => { const d1 = (b.x - a.x) * (q.y - a.y) - (b.y - a.y) * (q.x - a.x), d2 = (c.x - b.x) * (q.y - b.y) - (c.y - b.y) * (q.x - b.x), d3 = (a.x - c.x) * (q.y - c.y) - (a.y - c.y) * (q.x - c.x); return d1 >= -1e-9 && d2 >= -1e-9 && d3 >= -1e-9; };
+  let guard = 0;
+  while (idx.length > 3 && guard++ < 20000) {
+    let cut = false;
+    for (let k = 0; k < idx.length; k++) {
+      const ia = idx[(k + idx.length - 1) % idx.length], ib = idx[k], ic = idx[(k + 1) % idx.length], a = p[ia], b = p[ib], c = p[ic];
+      const cr = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+      if (Math.abs(cr) < 1e-9) { idx.splice(k, 1); cut = true; break; }
+      if (cr < 0) continue;
+      let ok = true;
+      for (const j of idx) { if (j === ia || j === ib || j === ic) continue; const q = p[j]; if ((q.x === a.x && q.y === a.y) || (q.x === b.x && q.y === b.y) || (q.x === c.x && q.y === c.y)) continue; if (inTri(q, a, b, c)) { ok = false; break; } }
+      if (!ok) continue;
+      tris.push([a, b, c]); idx.splice(k, 1); cut = true; break;
+    }
+    if (!cut) { const ia = idx[idx.length - 1], ib = idx[0], ic = idx[1]; tris.push([p[ia], p[ib], p[ic]]); idx.splice(0, 1); }
+  }
+  if (idx.length === 3) tris.push([p[idx[0]], p[idx[1]], p[idx[2]]]);
+  return tris.filter(t => Math.abs(pbArea(t)) > 1e-9).map(t => pbArea(t) < 0 ? [t[0], t[2], t[1]] : t);
+}
+function pbIsConvex(p) { for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length], c = p[(i + 2) % p.length]; if ((b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x) < -1e-9) return false; } return true; }
+function pbClipHalf(poly, a, b, keepLeft) {
+  const sg = keepLeft ? 1 : -1, side = q => ((b.x - a.x) * (q.y - a.y) - (b.y - a.y) * (q.x - a.x)) * sg, out = [];
+  for (let i = 0; i < poly.length; i++) {
+    const cur = poly[i], nxt = poly[(i + 1) % poly.length], sc = side(cur), sn = side(nxt);
+    if (sc >= 0) out.push(cur);
+    if ((sc > 0 && sn < 0) || (sc < 0 && sn > 0)) { const t = sc / (sc - sn); out.push({ x: cur.x + (nxt.x - cur.x) * t, y: cur.y + (nxt.y - cur.y) * t }); }
+  }
+  return out;
+}
+function pbMinusConvex(piece, C) {
+  const res = []; let rem = piece;
+  for (let i = 0; i < C.length; i++) {
+    const a = C[i], b = C[(i + 1) % C.length], out = pbClipHalf(rem, a, b, false);
+    if (out.length >= 3 && Math.abs(pbArea(out)) > 1e-7) res.push(out);
+    rem = pbClipHalf(rem, a, b, true); if (rem.length < 3) break;
+  }
+  return res;
+}
+// Hasil: { tris: [[a,b,c]…] (permukaan atas/bawah, ccw), sides: [[a,b]…] (batas wilayah, material di sisi kiri) }
+function pbBuildPlate(outer, inner, holes) {
+  const O = pbClean(outer); if (O.length < 3) return null;
+  const hp = [], seen = new Set();
+  const add = q => { const c = pbClean(q); if (c.length < 3) return; const key = c.map(v => v.x.toFixed(3) + "," + v.y.toFixed(3)).sort().join("|"); if (seen.has(key)) return; seen.add(key); hp.push(c); };
+  (inner || []).forEach(add); (holes || []).forEach(h => { if (h && h.d > 0.4) add(pbCircle(h, 24)); });
+  const bo = pbBBox(O), keep = hp.filter(P => { const b = pbBBox(P); return !(b.x1 < bo.x0 || b.x0 > bo.x1 || b.y1 < bo.y0 || b.y0 > bo.y1); });
+  // potongan konveks tiap lubang
+  const cvx = []; keep.forEach(P => { const parts = pbIsConvex(P) ? [P] : pbTriangulate(P); parts.forEach(c => cvx.push({ c, b: pbBBox(c) })); });
+  let pieces = pbTriangulate(O);
+  cvx.forEach(({ c, b }) => {
+    const next = [];
+    pieces.forEach(pc => {
+      const pb = pbBBox(pc);
+      if (pb.x1 < b.x0 || pb.x0 > b.x1 || pb.y1 < b.y0 || pb.y0 > b.y1) { next.push(pc); return; }
+      pbMinusConvex(pc, c).forEach(r => next.push(r));
+    });
+    pieces = next;
+  });
+  const tris = [];
+  pieces.forEach(pc => { for (let i = 1; i < pc.length - 1; i++) { const t = [pc[0], pc[i], pc[i + 1]]; if (Math.abs(pbArea(t)) > 1e-8) tris.push(t); } });
+  // batas wilayah
+  const inRegion = (x, y) => { if (!pbInPoly(x, y, O)) return false; for (const P of keep) { const b = pbBBox(P); if (x < b.x0 || x > b.x1 || y < b.y0 || y > b.y1) continue; if (pbInPoly(x, y, P)) return false; } return true; };
+  const all = [{ P: O, hole: false }, ...keep.map(P => ({ P, hole: true }))], boxes = all.map(o => pbBBox(o.P)), sides = [], seenSeg = new Set(), DEL = 0.003;
+  all.forEach((o, oi) => {
+    const P = o.P;
+    for (let i = 0; i < P.length; i++) {
+      const a = P[i], b = P[(i + 1) % P.length], dx = b.x - a.x, dy = b.y - a.y, L2 = dx * dx + dy * dy; if (L2 < 1e-12) continue;
+      const ts = [0, 1], ex0 = Math.min(a.x, b.x) - 1e-6, ex1 = Math.max(a.x, b.x) + 1e-6, ey0 = Math.min(a.y, b.y) - 1e-6, ey1 = Math.max(a.y, b.y) + 1e-6;
+      all.forEach((o2, oj) => {
+        const bb = boxes[oj]; if (bb.x1 < ex0 || bb.x0 > ex1 || bb.y1 < ey0 || bb.y0 > ey1) return;
+        const Q = o2.P;
+        for (let j = 0; j < Q.length; j++) {
+          if (oj === oi && (j === i || (j + 1) % Q.length === i || j === (i + 1) % P.length)) continue;
+          const c = Q[j], d = Q[(j + 1) % Q.length], ex = dx, ey = dy, fx = d.x - c.x, fy = d.y - c.y, den = ex * fy - ey * fx;
+          if (Math.abs(den) > 1e-12) { const t = ((c.x - a.x) * fy - (c.y - a.y) * fx) / den, u = ((c.x - a.x) * ey - (c.y - a.y) * ex) / den; if (t > 1e-9 && t < 1 - 1e-9 && u >= -1e-9 && u <= 1 + 1e-9) ts.push(t); }
+          else { [c, d].forEach(q => { const cr = dx * (q.y - a.y) - dy * (q.x - a.x); if (Math.abs(cr) / Math.sqrt(L2) < 1e-6) { const t = ((q.x - a.x) * dx + (q.y - a.y) * dy) / L2; if (t > 1e-9 && t < 1 - 1e-9) ts.push(t); } }); }
+        }
+      });
+      ts.sort((x, y) => x - y);
+      for (let k = 0; k < ts.length - 1; k++) {
+        if (ts[k + 1] - ts[k] < 1e-9) continue;
+        const p0 = { x: a.x + dx * ts[k], y: a.y + dy * ts[k] }, p1 = { x: a.x + dx * ts[k + 1], y: a.y + dy * ts[k + 1] }, len = Math.hypot(p1.x - p0.x, p1.y - p0.y); if (len < 1e-6) continue;
+        const mx = (p0.x + p1.x) / 2, my = (p0.y + p1.y) / 2, nx = -(p1.y - p0.y) / len, ny = (p1.x - p0.x) / len;   // normal kiri (ccw)
+        // outer ccw: material di kiri; lubang ccw: material di kanan → arah dibalik
+        const lx = mx + nx * DEL, ly = my + ny * DEL, rx = mx - nx * DEL, ry = my - ny * DEL;
+        const matSide = o.hole ? inRegion(rx, ry) : inRegion(lx, ly), voidSide = o.hole ? inRegion(lx, ly) : inRegion(rx, ry);
+        if (!matSide || voidSide) continue;
+        const A = o.hole ? p1 : p0, B = o.hole ? p0 : p1, key = [A.x, A.y, B.x, B.y].map(v => v.toFixed(3)).join(",");
+        if (seenSeg.has(key)) continue; seenSeg.add(key); sides.push([A, B]);
+      }
+    }
+  });
+  return { tris, sides };
+}
+function pbPlateMesh(outer, inner, holes, thickness, mat) {
+  const r = pbBuildPlate(outer, inner, holes); if (!r || !r.tris.length) return null;
+  const pos = [], T = thickness, push = (x, y, z) => pos.push(x, y, z);
+  r.tris.forEach(([a, b, c]) => {          // atas (y = 0) normal +Y; bawah (y = −T) normal −Y; (x, y_cad) → (x, ·, −y_cad)
+    push(a.x, 0, -a.y); push(b.x, 0, -b.y); push(c.x, 0, -c.y);
+    push(a.x, -T, -a.y); push(c.x, -T, -c.y); push(b.x, -T, -b.y);
+  });
+  r.sides.forEach(([a, b]) => {            // dinding tepi: normal ke luar material = sisi kanan arah a→b
+    const A = [a.x, 0, -a.y], B = [b.x, 0, -b.y], C = [b.x, -T, -b.y], D = [a.x, -T, -a.y], dx = b.x - a.x, dy = b.y - a.y;
+    const nxw = dy, nzw = dx, ux = B[0] - A[0], uy = 0, uz = B[2] - A[2], vx = D[0] - A[0], vy = D[1] - A[1], vz = 0;
+    const cx = uy * vz - uz * vy, cz = ux * vy - uy * vx, flip = (cx * nxw + cz * nzw) < 0;
+    const t1 = flip ? [A, C, B] : [A, B, C], t2 = flip ? [A, D, C] : [A, C, D];
+    t1.concat(t2).forEach(q => push(q[0], q[1], q[2]));
+  });
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); geo.computeVertexNormals();
+  const mesh = new THREE.Mesh(geo, mat); mesh.castShadow = true; mesh.receiveShadow = true; return mesh;
+}
 function createExtrudedPlateMesh(outerPts, innerPolys, holes, thickness, mat) {
+  try { if (pbNeeded(outerPts, innerPolys, holes)) { const pm = pbPlateMesh(outerPts, innerPolys, holes, thickness, mat); if (pm) return pm; } } catch (e) { console.warn("plat: jalur boolean gagal, memakai ekstrusi biasa", e); }
   const shape = new THREE.Shape();
   outerPts.forEach((p, idx) => (idx === 0 ? shape.moveTo(p.x, p.y) : shape.lineTo(p.x, p.y)));
   shape.closePath();
