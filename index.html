@@ -330,6 +330,7 @@ input[type="number"],input[type="text"],select{height:36px;font-size:12.5px}
             </div>
           </div>
           <label class="check-row"><input type="checkbox" id="engraveFrontMark" checked onchange="onParamChange()">Ukiran Tanda Depan (▲ FRONT) pada Layer ENGRAVE</label>
+          <label class="check-row"><input type="checkbox" id="assyMarks" checked onchange="onParamChange()">Label Pasangan Rakitan (A1, A1U, K1) pada Layer ASSY_MARK</label>
         </div>
 
         <div class="section-box" data-sub-label="Vertical Wall">
@@ -1248,7 +1249,7 @@ function getCompDimensions(key) {
 const INPUT_IDS = [
   "robotRole","chassisShape","chassisLength","chassisWidth","chassisThickness","cornerRadius","frontTaperRatio",
   "stackedChassis","spacerHeight","spacerHoleDia","spacerPosMode","spacerInsetX","spacerInsetY",
-  "sp1X","sp1Y","sp2X","sp2Y","sp3X","sp3Y","sp4X","sp4Y","engraveFrontMark","weightPattern","weightRows",
+  "sp1X","sp1Y","sp2X","sp2Y","sp3X","sp3Y","sp4X","sp4Y","engraveFrontMark","assyMarks","weightPattern","weightRows",
   "weightCols","zipTieSlots","wallAlign","wallThickness","wallClearance","wallHeight","wallJointType","wallCornerJoint","wallMaterial","wallColor","driveType","axleOffsetPct","wheelbase4wd","independentWheelPos","frontAxleY","rearAxleY","frontWheelOffsetX","rearWheelOffsetX","wheelMountPos","endmillDia","wheelClearance",
   "motorPreset","motorFlipY","ttVertBase","ttNotchClear","motorWallRot","axleHoleClear","custMotorL","custMotorW","custMotorShaft","motorRpm","motorRatedV","extGearRatio",
   "tirePreset","tireType","wheelDia","wheelWidth","genMotorMounts","pocketShape","ballDia","pocketDepth","pocketWidth",
@@ -1507,7 +1508,9 @@ function computeWallCornerJoints(walls, defaultCornerJoint = "tslot_corner") {
         const trimSlotB = tB - halfMiterB - cotTermB;
         const projThickA = Math.max(B.thick, (B.thick + cotTermA * 2) / sinTheta);
 
+        const pairIdx = cornerMarkers.length;   // nomor pasangan sudut (untuk label rakitan K1, K2, ...)
         endRoles.set(keyA, {
+          pairIdx,
           role: "tab",
           trimOffset: trimTabA,
           mateThick: projThickA,
@@ -1517,6 +1520,7 @@ function computeWallCornerJoints(walls, defaultCornerJoint = "tslot_corner") {
           mode: jMode
         });
         endRoles.set(keyB, {
+          pairIdx,
           role: "slot",
           trimOffset: trimSlotB,
           mateThick: Math.max(A.thick, (A.thick + cotTermB * 2) / sinTheta),
@@ -1959,6 +1963,7 @@ function readInputs() {
       { x: parseFloat($("sp4X").value) || -54, y: parseFloat($("sp4Y").value) || 76 }
     ],
     engraveFrontMark: $("engraveFrontMark").checked,
+    assyMarks: $("assyMarks") ? $("assyMarks").checked : true,
     weightPattern: $("weightPattern").value,
     weightRows: Math.max(1, parseInt($("weightRows").value) || 3),
     weightCols: Math.max(1, parseInt($("weightCols").value) || 2),
@@ -4975,6 +4980,41 @@ function buildWallEndProfile(role, wallH, panelLen, clear) {
   return pts;
 }
 
+/* ===== Label pasangan rakitan (layer DXF ASSY_MARK, ukir/gores, bukan potong) =====
+   A1, A2, ... : tab ke-n pada panel dinding A  ↔  slot (mortise) dengan label yang sama di Deck 1
+   A1U         : tab atas ke-n panel A  ↔  slot dengan label yang sama di Deck 2
+   AT          : dinding A menembus Deck 2 → coakan tembus berlabel AT
+   K1, K2, ... : sambungan sudut antar dua dinding (label sama di kedua ujung panel yang dipasangkan) */
+const ASSY_H = 2.0;
+function assyTextW(t, h) { return String(t).length * h * 0.62; }
+function assyBox(x, y, t, h) {   // titik uji kotak teks + margin 0,5 mm (grid 5×3); titik pertama = pusat
+  const w = assyTextW(t, h) / 2 + 0.5, hh = h / 2 + 0.5, pts = [{ x, y }];
+  for (let i = 0; i <= 4; i++) for (let j = 0; j <= 2; j++) pts.push({ x: x - w + (2 * w * i) / 4, y: y - hh + (2 * hh * j) / 2 });
+  return pts;
+}
+function assyFree(box, taken, t, h) { const w = assyTextW(t, h); return !taken.some(m => Math.abs(m.x - box[0].x) < (w + assyTextW(m.text, h)) / 2 + 2.0 && Math.abs(m.y - box[0].y) < h + 1.5); }
+function assyPickSpot(text, cands, ok, taken) {
+  for (const c of cands) { const box = assyBox(c.x, c.y, text, ASSY_H); if (box.every(ok) && assyFree(box, taken, text, ASSY_H)) return c; }
+  return null;
+}
+/* Tempatkan label pasangan di plat (deck): di samping slot, menjauhi tepi, slot lain, lubang, dan label bagian */
+function assyPlaceDeckMarks(marks, outer, cutouts, holes, avoid) {
+  const out = [], h = ASSY_H;
+  marks.forEach(m => {
+    const cands = [];
+    for (let k = 0; k < 4; k++) for (const sg of [1, -1]) { const d = m.off + h * 0.5 + 1.0 + k * 1.2; cands.push({ x: m.cx + m.nx * sg * d, y: m.cy + m.ny * sg * d }); }
+    // cadangan: cincin di sekitar slot (bila sisi samping penuh oleh lubang/potongan lain)
+    for (let r = m.off + 3; r <= m.off + 16; r += 1.5) for (let a = 0; a < 16; a++) { const th = a * Math.PI / 8; cands.push({ x: m.cx + Math.cos(th) * r, y: m.cy + Math.sin(th) * r }); }
+    const ok = q => lfPtInPoly(q, outer) && !cutouts.some(c => lfPtInPoly(q, c)) && !holes.some(hh => Math.hypot(hh.x - q.x, hh.y - q.y) < hh.d / 2 + 0.8)
+      && !(avoid || []).some(a => Math.abs(q.x - a.x) < a.w / 2 + 1 && Math.abs(q.y - a.y) < a.h / 2 + 1);
+    const c = assyPickSpot(m.text, cands, ok, out);
+    out.push(c ? { text: m.text, x: c.x, y: c.y, h, placed: true } : { text: m.text, x: m.cx, y: m.cy, h, placed: false });
+  });
+  return out;
+}
+function assyDxfText(lines, m, layer) {
+  lines.push("0","TEXT","8",layer || "ASSY_MARK","62","3","10",m.x.toFixed(3),"20",m.y.toFixed(3),"30","0","40",m.h.toFixed(3),"1",m.text,"72","1","73","2","11",m.x.toFixed(3),"21",m.y.toFixed(3),"31","0");
+}
 function buildWall2DCuttingParts() {
   if (!state || !state.L) readInputs();
   if (!geom || !Array.isArray(geom.axlesY)) computeGeometry();
@@ -5038,10 +5078,44 @@ function buildWall2DCuttingParts() {
         drills.push({ x, y: mh.h, d: mh.d });
       });
 
+      // 4. Label pasangan rakitan (tab ↔ slot, sudut ↔ sudut)
+      const partLabel = wallLabelFromIndex(labelIdx++), marks = [], deckMarks = [], upperMarks = [], cornerEnds = [];
+      {
+        const outerP = dedupeConsecutivePts(outer), hA = ASSY_H, hwm = (thick + clear * 2) / 2;
+        const okPanel = q => q.x > 1 && q.x < L - 1 && q.y > 0.6 && q.y < H - 0.6 && lfPtInPoly(q, outerP);
+        const awayDrill = (tx, c) => drills.every(d => Math.hypot(d.x - c.x, d.y - c.y) > d.d / 2 + assyTextW(tx, hA) / 2 + 0.8);
+        const tabsSorted = tabs.slice().sort((a, b) => a.s - b.s);
+        tabsSorted.forEach((t, k) => {
+          const id = `${partLabel}${k + 1}`, mx = (t.s + t.e) / 2, mid = mx + xStart;
+          const cands = [0, 3.2, 6.4].map(dy => ({ x: mx, y: hA * 0.5 + 0.9 + dy }));
+          const c = assyPickSpot(id, cands, q => okPanel(q) && awayDrill(id, q), marks);
+          if (c) marks.push({ text: id, x: c.x, y: c.y, h: hA });
+          deckMarks.push({ text: id, cx: info.c0.x + info.ux * mid, cy: info.c0.y + info.uy * mid, nx: info.nx, ny: info.ny, off: hwm });
+          if (wallSpansToUpperDeck(w)) {
+            const idU = id + "U", cu = assyPickSpot(idU, [0, 3.2, 6.4].map(dy => ({ x: mx, y: H - hA * 0.5 - 0.9 - dy })), q => okPanel(q) && awayDrill(idU, q), marks);
+            if (cu) marks.push({ text: idU, x: cu.x, y: cu.y, h: hA });
+            upperMarks.push({ text: idU, cx: info.c0.x + info.ux * mid, cy: info.c0.y + info.uy * mid, nx: info.nx, ny: info.ny, off: hwm });
+          }
+        });
+        if (wallPassesThroughUpperDeck(w)) {
+          const mid = (xStart + xEnd) / 2;
+          upperMarks.push({ text: `${partLabel}T`, cx: info.c0.x + info.ux * mid, cy: info.c0.y + info.uy * mid, nx: info.nx, ny: info.ny, off: hwm });
+        }
+        [{ r: sc, isStart: true }, { r: ec, isStart: false }].forEach(({ r, isStart }) => {
+          if (!r || r.pairIdx == null) return;
+          const id = `K${r.pairIdx + 1}`, ex = (r.mateThick || thick) / 2;
+          const cands = [];
+          [4.5, 6.5, 8.5, 11 + ex].forEach(dx => [H / 2, H * 0.35, H * 0.65, H * 0.2, H * 0.8].forEach(y => cands.push({ x: isStart ? dx : L - dx, y })));
+          const c = assyPickSpot(id, cands, q => okPanel(q) && awayDrill(id, q), marks);
+          if (c) marks.push({ text: id, x: c.x, y: c.y, h: hA });
+          cornerEnds.push({ pairIdx: r.pairIdx, role: r.role, end: isStart ? "start" : "end" });
+        });
+      }
       const allPts = outer;
       parts.push({
         code: `WL-${String(wIdx + 1).padStart(2, "0")}${w.points.length > 2 ? String.fromCharCode(65 + i) : ""}`,
-        label: wallLabelFromIndex(labelIdx++),
+        label: partLabel,
+        marks, deckMarks, upperMarks, cornerEnds,
         wallId: w.id, segIdx: i, length: L, height: H,
         outer: dedupeConsecutivePts(outer), inner, drills,
         labelPos: { x: L / 2, y: H / 2, h: Math.max(2.5, Math.min(8, H * 0.4, L * 0.5)) },
@@ -5070,7 +5144,8 @@ function layoutWall2DCuttingParts(parts, startXOverride = null) {
       ...pt,
       outer: pt.outer.map(mv), inner: pt.inner.map(poly => poly.map(mv)),
       drills: pt.drills.map(d => ({ ...mv(d), d: d.d })),
-      labelPos: { ...mv(pt.labelPos), h: pt.labelPos.h }
+      labelPos: { ...mv(pt.labelPos), h: pt.labelPos.h },
+      marks: (pt.marks || []).map(m => ({ ...m, ...mv(m) }))
     };
   });
 }
@@ -5082,6 +5157,7 @@ function appendWallPartsToDXF(lines, addPoly, startX = null) {
     addPoly(pt.outer, WALL_DXF_LAYERS.outer, 3);
     pt.inner.forEach(poly => addPoly(poly, WALL_DXF_LAYERS.inner, 6));
     pt.drills.forEach(h => lines.push("0","CIRCLE","8",WALL_DXF_LAYERS.drill,"62","2","10",h.x.toFixed(3),"20",h.y.toFixed(3),"30","0","40",kerfCircleR(h.d / 2).toFixed(3)));
+    if (state.assyMarks !== false) (pt.marks || []).forEach(m => assyDxfText(lines, m));
     const lp = pt.labelPos;
     lines.push("0","TEXT","8",WALL_DXF_LAYERS.label,"62","5","10",lp.x.toFixed(3),"20",lp.y.toFixed(3),"30","0","40",lp.h.toFixed(3),"1",pt.label,"72","1","73","2","11",lp.x.toFixed(3),"21",lp.y.toFixed(3),"31","0");
   });
@@ -5256,6 +5332,12 @@ function exportDXF() {
   addPoly(outer, "CUT_OUTER", 1); inner.forEach(p => addPoly(p, "CUT_INNER", 4));
   holes.forEach(h => lines.push("0","CIRCLE","8","DRILL","62","2","10",h.x.toFixed(3),"20",h.y.toFixed(3),"30","0","40",kerfCircleR(h.d / 2).toFixed(3)));
   addPartLabelDXF(lines, "CH-01", outer, inner, holes);
+  if (state.assyMarks !== false) {
+    try {
+      const sp = findPartLabelSpot(outer, inner, holes), av = sp ? [{ x: sp.x, y: sp.y, w: 4 * 6 * 0.6 * 2, h: 6 }] : [];
+      assyPlaceDeckMarks(buildWall2DCuttingParts().flatMap(pt => pt.deckMarks || []), outer, inner, holes, av).filter(m => m.placed).forEach(m => assyDxfText(lines, m));
+    } catch (e) {}
+  }
   // Deck 2 (sasis tumpuk): di kanan sasis utama (posisi sama seperti di kanvas), layer UPPER_CUT_OUTER / UPPER_DRILL
   let wallStartX = null;
   const upper = getStackedUpperDeckData();
@@ -5263,6 +5345,13 @@ function exportDXF() {
     addPoly(upper.upperPoly, "UPPER_CUT_OUTER", 1);
     (upper.cutouts || []).forEach(pl => addPoly(pl, "UPPER_CUT_INNER", 4));   // slot tab atas dinding vertikal
     addPartLabelDXF(lines, "CH-02", upper.upperPoly, upper.cutouts || [], upper.upperHoles);
+    if (state.assyMarks !== false) {
+      try {
+        const ox = upper.upperOffsetX || 0, sp2 = findPartLabelSpot(upper.upperPoly, upper.cutouts || [], upper.upperHoles), av2 = sp2 ? [{ x: sp2.x, y: sp2.y, w: 4 * 6 * 0.6 * 2, h: 6 }] : [];
+        const um = buildWall2DCuttingParts().flatMap(pt => pt.upperMarks || []).map(m => ({ ...m, cx: m.cx + ox }));
+        assyPlaceDeckMarks(um, upper.upperPoly, upper.cutouts || [], upper.upperHoles, av2).filter(m => m.placed).forEach(m => assyDxfText(lines, m));
+      } catch (e) {}
+    }
     upper.upperHoles.forEach(h => lines.push("0","CIRCLE","8","UPPER_DRILL","62","2","10",h.x.toFixed(3),"20",h.y.toFixed(3),"30","0","40",kerfCircleR(h.d / 2).toFixed(3)));
     wallStartX = Math.max(...upper.upperPoly.map(q => q.x)) + WALL_CUT_CLEARANCE_MM;   // bentangan dinding bergeser agar tidak menimpa Deck 2
   }
@@ -5333,9 +5422,24 @@ function computeFastenerList() {
   add("Roda", `Roda/ban Ø${state.wheelDia}×${state.wheelWidth} mm`, n, (TIRE_DB[state.tireType] || {}).name || "");
   return items;
 }
+function getAssemblyMapText() {
+  const parts = buildWall2DCuttingParts(), tabs = [], up = [], thr = [], cor = new Map();
+  parts.forEach(pt => {
+    (pt.deckMarks || []).forEach(m => tabs.push(m.text));
+    (pt.upperMarks || []).forEach(m => (/T$/.test(m.text) ? thr : up).push(m.text));
+    (pt.cornerEnds || []).forEach(c => { const a = cor.get(c.pairIdx) || {}; a[c.role] = pt.label; cor.set(c.pairIdx, a); });
+  });
+  const seg = [];
+  if (tabs.length) seg.push(`tab ${tabs[0]}${tabs.length > 1 ? "…" + tabs[tabs.length - 1] : ""} ↔ slot berlabel sama di Deck 1`);
+  if (up.length) seg.push(`tab atas ${up.join(", ")} ↔ slot berlabel sama di Deck 2`);
+  if (thr.length) seg.push(`dinding menembus Deck 2: ${thr.join(", ")}`);
+  if (cor.size) seg.push("sudut " + [...cor.entries()].map(([k, v]) => `K${k + 1} (panel ${v.tab || "?"} tab ↔ panel ${v.slot || "?"} slot)`).join(", "));
+  return seg.join("; ") + ".";
+}
 function buildAssemblyChecklist() {
   const L = [], stk = state.stackedChassis, ts = state.wallJointType === "tslot", walls = (verticalWalls || []).filter(w => w.visible !== false).length;
   L.push("Potong semua part (plat sasis" + (stk ? ", deck atas" : "") + (walls ? ", " + walls + " dinding" : "") + "), lalu cek lubang dan slot dengan baut/mur sebelum merakit.");
+  if (walls) { try { const mp = getAssemblyMapText(); if (mp) L.push("Cocokkan label pasangan (ukiran layer ASSY_MARK) sebelum menempel/memasang: " + mp); } catch (e) {} }
   if (walls) L.push(ts ? "Pasang dinding ke deck: masukkan mur M3 ke saluran T-Slot, lalu kencangkan baut dari bawah plat." : "Pasang dinding ke deck lewat tab dan slot, tambahkan lem bila perlu.");
   if (walls) L.push("Sambung sudut dinding (" + ({ tslot_corner: "T-Slot Vertikal M3", finger_joint: "Finger Joint", butt_joint: "Butt Joint" }[state.wallCornerJoint] || "T-Slot Vertikal M3") + ") sebelum memasang motor.");
   L.push(isWallBracketMotor(state.motor) ? "Pasang dinamo ke dinding bracket dengan baut M3: lubang as harus lurus dengan roda, lalu cek gearbox tidak menabrak dinding." : "Pasang braket U dinamo ke dek dengan baut, lalu masukkan dinamo.");
