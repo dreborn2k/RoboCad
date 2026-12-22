@@ -330,7 +330,7 @@ input[type="number"],input[type="text"],select{height:36px;font-size:12.5px}
             </div>
           </div>
           <label class="check-row"><input type="checkbox" id="engraveFrontMark" checked onchange="onParamChange()">Ukiran Tanda Depan (▲ FRONT) pada Layer ENGRAVE</label>
-          <label class="check-row"><input type="checkbox" id="assyMarks" checked onchange="onParamChange()">Label Pasangan Rakitan (A1, A1U, K1) pada Layer ASSY_MARK</label>
+          <label class="check-row"><input type="checkbox" id="assyMarks" checked onchange="onParamChange()">Label Pasangan Rakitan (A1, A1U, AT, #1) pada Layer ASSY_MARK</label>
         </div>
 
         <div class="section-box" data-sub-label="Vertical Wall">
@@ -1508,7 +1508,7 @@ function computeWallCornerJoints(walls, defaultCornerJoint = "tslot_corner") {
         const trimSlotB = tB - halfMiterB - cotTermB;
         const projThickA = Math.max(B.thick, (B.thick + cotTermA * 2) / sinTheta);
 
-        const pairIdx = cornerMarkers.length;   // nomor pasangan sudut (untuk label rakitan K1, K2, ...)
+        const pairIdx = cornerMarkers.length;   // nomor pasangan sudut (untuk label rakitan #1, #2, ...)
         endRoles.set(keyA, {
           pairIdx,
           role: "tab",
@@ -4984,7 +4984,7 @@ function buildWallEndProfile(role, wallH, panelLen, clear) {
    A1, A2, ... : tab ke-n pada panel dinding A  ↔  slot (mortise) dengan label yang sama di Deck 1
    A1U         : tab atas ke-n panel A  ↔  slot dengan label yang sama di Deck 2
    AT          : dinding A menembus Deck 2 → coakan tembus berlabel AT
-   K1, K2, ... : sambungan sudut antar dua dinding (label sama di kedua ujung panel yang dipasangkan) */
+   #1, #2, ... : sambungan sudut antar dua dinding (label sama di kedua ujung panel yang dipasangkan) */
 const ASSY_H = 2.0;
 function assyTextW(t, h) { return String(t).length * h * 0.62; }
 function assyBox(x, y, t, h) {   // titik uji kotak teks + margin 0,5 mm (grid 5×3); titik pertama = pusat
@@ -5070,7 +5070,9 @@ function buildWall2DCuttingParts() {
       // 3b. Lubang bracket motor TT (2 baut gearbox + lubang as) pada dinding di sisi dinamo
       (motorBracket.bySeg.get(`${w.id}:${i}`) || []).forEach(mh => {
         const x = mh.s - xStart, rr = mh.d / 2, tag = `${mh.kind === "as" ? "lubang as" : "baut"} dinamo ${mh.side}`;
-        if (x - rr < 2 || x + rr > L - 2) { wallBracketWarnings.push({ wallId: w.id, seg: i, why: `${tag} jatuh di luar panel dinding / terlalu dekat ujung` }); return; }
+        const edgeLo = x - rr, edgeHi = L - (x + rr);
+        if (edgeLo < 0.8 || edgeHi < 0.8) { wallBracketWarnings.push({ wallId: w.id, seg: i, needL: Math.ceil(Math.max(x + rr + 2, L - (x - rr) + 2)), why: `${tag} jatuh di luar panel dinding / terlalu dekat ujung (sisa ${Math.min(edgeLo, edgeHi).toFixed(1)} mm) — panjang segmen dinding perlu ≥ ${Math.ceil(x + rr + 2)} mm` }); return; }
+        if (edgeLo < 2 || edgeHi < 2) wallBracketWarnings.push({ wallId: w.id, seg: i, why: `${tag} hanya ${Math.min(edgeLo, edgeHi).toFixed(1)} mm dari ujung panel dinding (tipis, rapuh) — perpanjang segmen dinding bila perlu` });
         if (mh.h + rr > H - 2) { wallBracketWarnings.push({ wallId: w.id, seg: i, needH: Math.ceil(mh.h + rr + 3), why: `${tag} butuh tinggi dinding ≥ ${Math.ceil(mh.h + rr + 3)} mm` }); return; }
         if (slotsX.some(o => x + rr > o.x0 - 1 && x - rr < o.x1 + 1 && mh.h - rr < 12) || drills.some(dd => Math.hypot(dd.x - x, dd.y - mh.h) < dd.d / 2 + rr + 1.5))
           wallBracketWarnings.push({ wallId: w.id, seg: i, why: `${tag} bertabrakan dengan saluran T-Slot / lubang baut sudut` });
@@ -5085,25 +5087,39 @@ function buildWall2DCuttingParts() {
         const okPanel = q => q.x > 1 && q.x < L - 1 && q.y > 0.6 && q.y < H - 0.6 && lfPtInPoly(q, outerP);
         const awayDrill = (tx, c) => drills.every(d => Math.hypot(d.x - c.x, d.y - c.y) > d.d / 2 + assyTextW(tx, hA) / 2 + 0.8);
         const tabsSorted = tabs.slice().sort((a, b) => a.s - b.s);
+        let idU = "";
+        // cadangan posisi label di panel: geser ke kiri/kanan tab, lalu jelajah grid di dekat tepi bawah (atau atas)
+        const panelFallback = (cands, mx, tx, t, top) => {
+          const hw2 = (t.e - t.s) / 2 + assyTextW(tx, hA) / 2 + 0.6;
+          [1, -1].forEach(sg => [0, 3.2, 6.4].forEach(dy => cands.push({ x: mx + sg * hw2, y: top ? H - hA * 0.5 - 0.9 - dy : hA * 0.5 + 0.9 + dy })));
+          for (let dy = 1.9; dy <= Math.min(H - 2, 30); dy += 1.6) for (let k = 0; k <= 12; k++) { const dx = ((k + 1) >> 1) * 1.6 * (k % 2 ? 1 : -1); cands.push({ x: mx + dx, y: top ? H - dy : dy }); }
+        };
         tabsSorted.forEach((t, k) => {
           const id = `${partLabel}${k + 1}`, mx = (t.s + t.e) / 2, mid = mx + xStart;
           const cands = [0, 3.2, 6.4].map(dy => ({ x: mx, y: hA * 0.5 + 0.9 + dy }));
+          panelFallback(cands, mx, id, t);
           const c = assyPickSpot(id, cands, q => okPanel(q) && awayDrill(id, q), marks);
           if (c) marks.push({ text: id, x: c.x, y: c.y, h: hA });
           deckMarks.push({ text: id, cx: info.c0.x + info.ux * mid, cy: info.c0.y + info.uy * mid, nx: info.nx, ny: info.ny, off: hwm });
           if (wallSpansToUpperDeck(w)) {
-            const idU = id + "U", cu = assyPickSpot(idU, [0, 3.2, 6.4].map(dy => ({ x: mx, y: H - hA * 0.5 - 0.9 - dy })), q => okPanel(q) && awayDrill(idU, q), marks);
+            const candU = [0, 3.2, 6.4].map(dy => ({ x: mx, y: H - hA * 0.5 - 0.9 - dy }));
+            panelFallback(candU, mx, idU = id + "U", t, true);
+            const cu = assyPickSpot(idU, candU, q => okPanel(q) && awayDrill(idU, q), marks);
             if (cu) marks.push({ text: idU, x: cu.x, y: cu.y, h: hA });
             upperMarks.push({ text: idU, cx: info.c0.x + info.ux * mid, cy: info.c0.y + info.uy * mid, nx: info.nx, ny: info.ny, off: hwm });
           }
         });
         if (wallPassesThroughUpperDeck(w)) {
+          const idT = `${partLabel}T`, mxT = L / 2, candT = [];
+          for (let dy = 3; dy <= H - 2; dy += 2.4) for (let k = 0; k <= 12; k++) candT.push({ x: mxT + (((k + 1) >> 1) * 2.0 * (k % 2 ? 1 : -1)), y: H - dy });
+          const cT = assyPickSpot(idT, candT, q => okPanel(q) && awayDrill(idT, q), marks);
+          if (cT) marks.push({ text: idT, x: cT.x, y: cT.y, h: hA });
           const mid = (xStart + xEnd) / 2;
           upperMarks.push({ text: `${partLabel}T`, cx: info.c0.x + info.ux * mid, cy: info.c0.y + info.uy * mid, nx: info.nx, ny: info.ny, off: hwm });
         }
         [{ r: sc, isStart: true }, { r: ec, isStart: false }].forEach(({ r, isStart }) => {
           if (!r || r.pairIdx == null) return;
-          const id = `K${r.pairIdx + 1}`, ex = (r.mateThick || thick) / 2;
+          const id = `#${r.pairIdx + 1}`, ex = (r.mateThick || thick) / 2;
           const cands = [];
           [4.5, 6.5, 8.5, 11 + ex].forEach(dx => [H / 2, H * 0.35, H * 0.65, H * 0.2, H * 0.8].forEach(y => cands.push({ x: isStart ? dx : L - dx, y })));
           const c = assyPickSpot(id, cands, q => okPanel(q) && awayDrill(id, q), marks);
@@ -5433,7 +5449,7 @@ function getAssemblyMapText() {
   if (tabs.length) seg.push(`tab ${tabs[0]}${tabs.length > 1 ? "…" + tabs[tabs.length - 1] : ""} ↔ slot berlabel sama di Deck 1`);
   if (up.length) seg.push(`tab atas ${up.join(", ")} ↔ slot berlabel sama di Deck 2`);
   if (thr.length) seg.push(`dinding menembus Deck 2: ${thr.join(", ")}`);
-  if (cor.size) seg.push("sudut " + [...cor.entries()].map(([k, v]) => `K${k + 1} (panel ${v.tab || "?"} tab ↔ panel ${v.slot || "?"} slot)`).join(", "));
+  if (cor.size) seg.push("sudut " + [...cor.entries()].map(([k, v]) => `#${k + 1} (panel ${v.tab || "?"} tab ↔ panel ${v.slot || "?"} slot)`).join(", "));
   return seg.join("; ") + ".";
 }
 function buildAssemblyChecklist() {
